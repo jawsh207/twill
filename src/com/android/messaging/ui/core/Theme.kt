@@ -64,17 +64,17 @@ internal fun Typography.withFontFamily(family: FontFamily): Typography = copy(
 
 /**
  * The same theme as Dialtone and Contacts: wallpaper (dynamic) colour following the system's
- * light/dark setting, Google Sans Flex, Material 3 Expressive. Colour roles:
+ * light/dark setting, Google Sans Flex, Material 3 Expressive. Colour roles match the system
+ * Settings app, so cards stand out the same way:
  *
- * - **Pages** (`background`, `surface`): surface container low.
+ * - **Pages** (`background`, `surface`): surface container.
  * - **Cards, rows, menus, others' bubbles**: `surfaceBright` (set where they're drawn).
- * - **Search bars**: `surfaceContainerHighest`.
+ * - **Search bars**: [searchBar], white in light mode like Settings' search bar.
  * - **Accent** (`primary`, `primaryContainer`...) only for highlights: FAB, switches, own
  *   bubbles, selection, links.
  *
- * Twill only: upstream's screens paint their pages and top bars with `surfaceContainer`
- * directly, so it is set to the page colour too (Twill has no bottom bar, the one thing that
- * keeps the default `surfaceContainer` in Dialtone). minSdk is 36, so dynamic colour is always
+ * Upstream's screens paint their pages and top bars with `surfaceContainer` directly, which is
+ * now the page colour anyway. minSdk is 36, so dynamic colour is always
  * available and Dialtone's fallback to the plain Material schemes isn't needed.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -107,9 +107,16 @@ fun AppTheme(
  */
 internal val LocalBarContainerColor = staticCompositionLocalOf { Color.Unspecified }
 
-/** Pages use surface container low (see [AppTheme]). */
+/** Pages use surface container, like the system Settings app (see [AppTheme]). */
 internal fun ColorScheme.withTwillSurfaces(): ColorScheme = copy(
-    background = surfaceContainerLow,
-    surface = surfaceContainerLow,
-    surfaceContainer = surfaceContainerLow,
+    background = surfaceContainer,
+    surface = surfaceContainer,
 )
+
+/**
+ * The search bar colour: white in light mode, like the system Settings app's search bar. In dark
+ * mode the matching role is the darkest surface and sinks into the page, so it stays a step
+ * lighter.
+ */
+internal val ColorScheme.searchBar: Color
+    @Composable get() = if (isSystemInDarkTheme()) surfaceContainerHighest else surfaceContainerLowest

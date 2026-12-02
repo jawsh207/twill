@@ -4,6 +4,11 @@ What's new in each Twill release. The Release workflow copies the section for th
 being released onto its GitHub release page, and refuses to release a version that has no
 section here. Write entries for people using the app, newest version first.
 
+## 1.3.1
+
+- Colours now match the system Settings app: pages are a shade deeper, so cards stand out from
+  them, and the search bar is white in light mode.
+
 ## 1.3.0
 
 - Delta Chat replies and reactions: long-press a message, as in Nostr chats. They work with

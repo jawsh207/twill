@@ -1,5 +1,6 @@
 package com.android.messaging.ui.twill.search
 
+import com.android.messaging.ui.core.searchBar
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -165,7 +166,7 @@ internal fun TwillInboxSearchBar(
                 .fillMaxWidth()
                 .height(SearchBarHeight)
                 .clip(SearchBarShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .background(MaterialTheme.colorScheme.searchBar)
                 .then(
                     if (search.isActive) {
                         Modifier

@@ -3,5 +3,5 @@
      (page = surface container low). Dark versions in values-night/twill_colors.xml. minSdk is 36,
      so the API 34 system colours are always there and no -v34 copies are needed. -->
 <resources>
-    <color name="twill_window_background">@android:color/system_surface_container_low_light</color>
+    <color name="twill_window_background">@android:color/system_surface_container_light</color>
 </resources>
