@@ -119,4 +119,5 @@ internal fun ColorScheme.withTwillSurfaces(): ColorScheme = copy(
  * lighter.
  */
 internal val ColorScheme.searchBar: Color
-    @Composable get() = if (isSystemInDarkTheme()) surfaceContainerHighest else surfaceContainerLowest
+    @Composable get() =
+        if (isSystemInDarkTheme()) surfaceContainerHighest else surfaceContainerLowest
