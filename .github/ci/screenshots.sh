@@ -73,6 +73,8 @@ NPUB=$(python3 .github/ci/nostr_key.py)
 KEYS=$(mktemp)
 NSEC=$(python3 .github/ci/nostr_dm.py account "$KEYS")
 echo "nostr test peer: $NPUB" >> "$OUT/log.txt"
+# Another app set this account's message relays: Twill must take them over, not replace them.
+python3 .github/ci/nostr_dm.py otherapp "$KEYS" >> "$OUT/log.txt" 2>&1
 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$PKG" >> "$OUT/log.txt" 2>&1
 sleep 3
 $UI tap "Settings"
@@ -115,8 +117,9 @@ $UI tap "Send message" || $UI dump "$OUT/nostr-chat.xml"
 adb shell input text "Hello%sfrom%sthe%soptimized%sbuild"
 sleep 1
 $UI tap "Send Message" || $UI dump "$OUT/nostr-send.xml"
-sleep 15
-shot "nostr-5-sent"
+# This key publishes no message relays, so Twill must say it can't be reached (NIP-17).
+sleep 10
+shot "nostr-5-not-set-up"
 back
 sleep 2
 shot "nostr-6-inbox"
@@ -229,6 +232,9 @@ shot "nostr-11g-delete-dialog"
 $UI tap "Delete for everyone" || $UI dump "$OUT/nostr-delete-dialog.xml"
 sleep 4
 shot "nostr-11h-deleted"
+# What Twill sent, read by separate code, and whether the relay list survived.
+python3 .github/ci/nostr_dm.py check "$KEYS" > "$OUT/nostr-check.txt" 2>&1 || true
+cat "$OUT/nostr-check.txt" >> "$OUT/log.txt"
 # The chat menu's disappearing-messages timer.
 $UI tap "More options" || $UI dump "$OUT/nostr-menu-timer.xml"
 sleep 1

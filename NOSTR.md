@@ -53,6 +53,13 @@ every push (`nostr-tests.yml`).
 - **Two messages with one second's timestamp** and more of them than a relay sends at once could
   still be cut short, as NIP-01 paging can't split a second.
 
+## Checking against separate code
+
+`screenshots.yml` runs Twill in an emulator against real relays and `nostr_dm.py`, a separate
+implementation of the same NIPs. Its `check` step opens what Twill sent and tests the seals, ids
+and authors (`nostr-check.txt` beside the screenshots), and looks at whether Twill kept message
+relays set by "another app".
+
 ## Checking against other apps
 
 Run before each release that touches messaging, with throwaway accounts, in both directions, with
