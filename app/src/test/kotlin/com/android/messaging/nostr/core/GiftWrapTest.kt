@@ -125,6 +125,15 @@ internal class GiftWrapTest {
     }
 
     @Test
+    fun aDisappearingMessageHasItsExpirationOnTheWrapOnly() = runBlocking {
+        val wrap = GiftWrap.wrap(hello.toJson(), bob.pubkey, alice, expiresAt = 9_000)
+        assertEquals("9000", wrap.tags.value("expiration"))
+        val seal = Event.parse(bob.nip44Decrypt(wrap.content, wrap.pubkey))!!
+        assertTrue(seal.tags.isEmpty())
+        assertEquals(9_000L, (open(wrap) as OpenedWrap.Message).expiresAt)
+    }
+
+    @Test
     fun aWrapForSomeoneElseIsInvalidWithOurOwnKey() = runBlocking {
         val notForBob = GiftWrap.wrap(hello.toJson(), mallory.pubkey, alice)
         assertTrue(open(notForBob) is OpenedWrap.Invalid)

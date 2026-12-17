@@ -252,6 +252,8 @@ internal class NostrMessenger @Inject constructor(
      * if there's none; it isn't taken back if the relays refuse it.
      */
     fun react(chatKey: String, messageId: String, emoji: String) {
+        // Tapping someone's custom emoji: only they have its picture, so it can't be sent on.
+        if (PrivateMessages.isCustomEmoji(emoji)) return
         appScope.launch(Dispatchers.IO) {
             val signer = signerProvider.signer() ?: return@launch
             val target = store.message(messageId) ?: return@launch
@@ -536,7 +538,7 @@ internal class NostrMessenger @Inject constructor(
                 target = messageId,
                 isFile = target.attachment != null,
             )
-            store.deleteMessage(messageId)
+            store.deleteForGood(messageId)
             try {
                 outbox.send(rumor, members, signer, expiresAt = null)
             } catch (exception: CancellationException) {
@@ -929,7 +931,7 @@ internal class NostrMessenger @Inject constructor(
         val isFromOtherDevice = isOutgoing && chatKey == me
 
         // A subject tag names (or renames) the chat.
-        if (received.subject != null && NostrChatKey.isGroup(chatKey)) {
+        if (received.subject != null) {
             store.setGroupName(chatKey, received.subject, atSeconds = received.createdAt)
         }
 

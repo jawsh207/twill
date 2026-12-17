@@ -74,6 +74,11 @@ internal object PrivateMessages {
     /** A like ("+" or nothing) shows as a purple heart. */
     const val LIKE = "\uD83D\uDC9C"
 
+    /** A custom emoji's name between colons (NIP-30). */
+    private val CUSTOM_EMOJI = Regex(":[A-Za-z0-9_-]+:")
+    private val WHITESPACE = Regex("\\s+")
+    private const val MAX_SUBJECT_LENGTH = 100
+
     /** A text message to [members], answering [replyTo] and naming the chat [subject] if given. */
     fun text(
         author: String,
@@ -160,7 +165,8 @@ internal object PrivateMessages {
         text = text,
         file = file,
         replyTo = eventIds(rumor).firstOrNull(),
-        subject = rumor.tags.value("subject"),
+        subject = rumor.tags.value("subject")
+            ?.replace(WHITESPACE, " ")?.trim()?.take(MAX_SUBJECT_LENGTH),
     )
 
     private fun eventIds(rumor: Draft) = rumor.tags.values("e").filter(Hex::isKey)
@@ -168,16 +174,28 @@ internal object PrivateMessages {
     /** NIP-25: the last `e` tag is the message reacted to. */
     private fun reactionOf(rumor: Draft): PrivateMessage? {
         val target = eventIds(rumor).lastOrNull() ?: return null
-        val emoji = reactionGlyph(rumor.content) ?: return null
+        val emoji = reactionGlyph(rumor) ?: return null
         return PrivateMessage.Reaction(rumor, target, emoji)
     }
 
-    /** What a reaction shows; dislikes ("-") and custom emoji (":name:") show nothing. */
-    private fun reactionGlyph(content: String): String? = when {
-        content == "+" || content.isEmpty() -> LIKE
-        content == "-" || content.startsWith(":") -> null
-        else -> content
+    /**
+     * What a reaction shows; dislikes ("-") show nothing. A custom emoji shows its name, since
+     * its picture is on a server that would learn who's reading.
+     */
+    private fun reactionGlyph(rumor: Draft): String? {
+        val content = rumor.content
+        return when {
+            content == "+" || content.isEmpty() -> LIKE
+            content == "-" -> null
+            isCustomEmoji(content) -> content.takeIf { content.trim(':') in customEmoji(rumor) }
+            else -> content
+        }
     }
+
+    /** The names a message defines in its `emoji` tags. */
+    private fun customEmoji(rumor: Draft): List<String> = rumor.tags.values("emoji")
+
+    fun isCustomEmoji(text: String): Boolean = CUSTOM_EMOJI.matches(text)
 
     private fun fileOf(rumor: Draft): PrivateFile? {
         val tags = rumor.tags

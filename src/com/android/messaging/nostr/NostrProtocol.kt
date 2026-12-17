@@ -138,13 +138,16 @@ internal class NostrProtocol @Inject constructor(
                 title = title,
                 subtitle = when {
                     isGroup -> context.getString(R.string.nostr_group_subtitle, members.size + 1)
+
+                    // Under the person's name, never in place of it: anyone can send any subject.
+                    group.name != null -> context.getString(R.string.nostr_chat_topic, group.name)
                     peer?.isVerified == true -> peer.detail.orEmpty()
                     else -> context.getString(
                         R.string.nostr_chat_subtitle,
                         NostrSignerProvider.shortNpub(chatId),
                     )
                 },
-                isSubtitleVerified = !isGroup && peer?.isVerified == true,
+                isSubtitleVerified = !isGroup && group.name == null && peer?.isVerified == true,
                 avatar = TwillAvatar(
                     name = title,
                     ref = if (isGroup) null else peer?.avatar?.ref,
@@ -183,7 +186,7 @@ internal class NostrProtocol @Inject constructor(
         messenger.sendNow(chatKey = chatId, text = text)
 
     override suspend fun deleteMessages(chatId: String, messageIds: List<String>) =
-        withContext(Dispatchers.IO) { messageIds.forEach(store::deleteMessage) }
+        withContext(Dispatchers.IO) { messageIds.forEach(store::deleteForGood) }
 
     override val canDeleteForEveryone: Boolean get() = true
 

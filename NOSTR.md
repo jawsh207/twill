@@ -19,16 +19,16 @@ every push (`nostr-tests.yml`).
 | **NIP-44** version 2 encryption, padding and checks | `Nip44` | `Nip44Test` (official vectors) | Done |
 | **NIP-59** a new throwaway key per wrap; random times up to two days back | `GiftWrap.wrap` | `GiftWrapTest` | Done |
 | **NIP-59** the seal's signature is checked | `GiftWrap.open` | `GiftWrapTest` | Done |
-| **NIP-59** seals have no tags | `GiftWrap.wrap` | | To do: disappearing messages put an expiration there |
+| **NIP-59** seals have no tags; one with an expiration, as NIP-17 suggests, is still accepted | `GiftWrap` | `GiftWrapTest` | Done |
 | **NIP-17** the message's author must be the seal's signer | `GiftWrap.open` | `GiftWrapTest` | Done |
 | **NIP-17** text, files, replies, reactions | `PrivateMessages` | `PrivateMessagesTest` | Done |
 | **NIP-17** the spec's example messages open | `GiftWrap.open` | `GiftWrapTest` | Done |
 | **NIP-17** send only to the relays a person lists (kind 10050), never anywhere else; "no list" and "couldn't find out" are different | `NostrRelayLists`, `NostrOutbox` | `NostrRelayListsTest`, `NostrOutboxTest` | Done |
 | **NIP-17** our own list is published widely, and another app's is taken over, never replaced, unless the user edits the relays in Twill | `NostrOwnRelayList` | `NostrOwnRelayListTest` | Done |
-| **NIP-17** deletions, only of the author's own messages | `NostrMessageStore.deleteFromSender` | | To do: lost when they arrive first |
-| **NIP-17** the newest `subject` names the chat | `NostrMessageStore.setGroupName` | | To do: groups only |
-| **NIP-40** disappearing messages are deleted on time | `NostrMessageStore.deleteExpired` | | Done |
-| **NIP-25** emoji reactions, likes, dislikes | `PrivateMessages.read` | `PrivateMessagesTest` | To do: custom emoji |
+| **NIP-17** deletions, only of the author's own messages, in any order | `NostrMessageStore.deleteFromSender` | `NostrMessageStoreTest` | Done |
+| **NIP-17** the newest `subject` names the chat: a group's title, or a line under the person's name | `NostrMessageStore.setGroupName`, `NostrProtocol.details` | `PrivateMessagesTest` | Done |
+| **NIP-40** disappearing messages carry an expiration on the wrap, and are deleted on time | `GiftWrap.wrap`, `NostrMessageStore.deleteExpired` | `GiftWrapTest` | Done |
+| **NIP-25** emoji reactions, likes, dislikes, and custom emoji (NIP-30) by name | `PrivateMessages.read` | `PrivateMessagesTest` | Done |
 | **NIP-01** ids and signatures of everything received | `RelayPool` | `RelayPoolTest` | Done |
 | **NIP-01** every stored message is fetched from every relay, however few it sends at once | `NostrInbox` | `NostrInboxTest` | Done |
 | **NIP-01** "not now" answers are tried again, refusals aren't | `PublishResult`, `NostrOutbox` | `NostrOutboxTest` | Done |
@@ -43,6 +43,13 @@ every push (`nostr-tests.yml`).
   once someone else has the message.
 - **How far back each sync looks:** three days before the relay was last read, and ten days once
   a day. A wrap's made-up time is up to two days early, and an unsent one may have waited three.
+- **Expiration goes on the wrap only.** NIP-17 suggests one on the seal as well, in case a seal
+  leaks; NIP-59 says seals have no tags, and apps that hold to that drop the message. Arriving
+  matters more.
+- **One-to-one subjects** are shown as a topic, never as the title, or anyone could pose as
+  someone else. Twill doesn't set them.
+- **Custom emoji** show their name, not their picture, which would be fetched from a server the
+  sender picked. They can't be tapped to send the same one.
 - **Two messages with one second's timestamp** and more of them than a relay sends at once could
   still be cut short, as NIP-01 paging can't split a second.
 

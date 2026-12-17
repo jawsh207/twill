@@ -113,6 +113,42 @@ internal class NostrMessageStoreTest {
     }
 
     @Test
+    fun aDeletionThatArrivesFirstStillCounts() {
+        store.deleteFromSender(bob, listOf("one", "reaction"), sender = bob)
+        assertFalse(store.insertMessage(message("one")))
+        assertFalse(store.insertReaction(bob, reaction("reaction", sender = bob)))
+        assertNull(store.message("one"))
+    }
+
+    @Test
+    fun nobodyCanDeleteWhatSomeoneElseWrote() {
+        val carol = "c".repeat(64)
+        store.insertMessage(message("here already"))
+        store.deleteFromSender(bob, listOf("here already", "later"), sender = carol)
+        assertTrue(store.insertMessage(message("later")))
+        assertEquals("Hello", store.message("here already")!!.content)
+        // Nor in another chat.
+        store.deleteFromSender("g:$bob,$carol", listOf("other chat"), sender = bob)
+        assertTrue(store.insertMessage(message("other chat")))
+    }
+
+    @Test
+    fun whatTheUserDeletedStaysAway() {
+        store.insertMessage(message("one"))
+        store.deleteForGood("one")
+        assertFalse(store.insertMessage(message("one")))
+    }
+
+    private fun reaction(id: String, sender: String) = NostrReaction(
+        id = id,
+        target = "one",
+        sender = sender,
+        emoji = "👍",
+        createdAtSeconds = 1_000,
+        isOutgoing = false,
+    )
+
+    @Test
     fun signingOutForgetsEverything() {
         store.insertMessage(message("one"))
         store.delivery.keepWrap(event("x"))

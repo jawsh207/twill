@@ -74,6 +74,29 @@ internal class PrivateMessagesTest {
     }
 
     @Test
+    fun customEmojiShowTheirNameWhenTheyreDefined() {
+        val known = listOf(
+            listOf("e", target),
+            listOf("emoji", "soapbox", "https://example.com/soapbox.png"),
+        )
+        fun emoji(content: String) =
+            (PrivateMessages.read(rumor(Kind.REACTION, known, content)) as? PrivateMessage.Reaction)
+                ?.emoji
+        assertEquals(":soapbox:", emoji(":soapbox:"))
+        assertNull(emoji(":other:"))
+        assertEquals(":)", emoji(":)"))
+    }
+
+    @Test
+    fun aSubjectIsOneShortLine() {
+        val tags = listOf(listOf("subject", " Lunch\n\non  Friday " + "x".repeat(500)))
+        val subject = (PrivateMessages.read(rumor(Kind.DM, tags, "Hi")) as PrivateMessage.Chat)
+            .subject!!
+        assertTrue(subject.startsWith("Lunch on Friday x"))
+        assertEquals(100, subject.length)
+    }
+
+    @Test
     fun ourReactionsAndDeletionsReadBack() {
         val reaction = PrivateMessages.reaction(me, listOf(bob), target, isFile = true, "👍")
         assertEquals("15", reaction.tags.value("k"))
