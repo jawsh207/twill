@@ -1,6 +1,8 @@
 package com.android.messaging.nostr
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.Uri
 import com.android.messaging.R
 import com.android.messaging.di.core.ApplicationCoroutineScope
@@ -19,10 +21,8 @@ import com.android.messaging.nostr.core.Signer
 import com.android.messaging.nostr.core.normalizeRelay
 import com.android.messaging.nostr.core.nowSeconds
 import com.android.messaging.nostr.core.sha256
-import com.android.messaging.nostr.core.values
 import com.android.messaging.nostr.net.Http
 import com.android.messaging.nostr.net.RelayPool
-import com.android.messaging.nostr.net.Subscription
 import com.android.messaging.twill.TwillAppVisibility
 import com.android.messaging.twill.TwillError
 import com.android.messaging.twill.TwillNotificationMessage
@@ -34,6 +34,7 @@ import java.io.File
 import java.net.URLEncoder
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -42,6 +43,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,7 +56,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -82,14 +84,31 @@ internal class NostrMessenger @Inject constructor(
         RelayPool(CoroutineScope(Dispatchers.IO + SupervisorJob()), signerProvider::signer)
     }
 
-    @Volatile
-    private var liveSub: Subscription? = null
+    private val relayLists: NostrRelayLists by lazy {
+        NostrRelayLists(
+            pool = pool,
+            store = store,
+            lookupRelays = {
+                normalizedRelays(accountStore.relays.value + accountStore.searchRelayUrls.value)
+            },
+        )
+    }
 
-    /** Gift wraps received and still being opened, so a one-off sync can wait for them. */
-    private val openingWraps = MutableStateFlow(0)
+    private val inbox: NostrInbox by lazy {
+        NostrInbox(pool, store.delivery, scope = appScope, onKept = ::openKeptWraps)
+    }
 
-    private val processMutex = Mutex()
-    private val dmRelayCache = ConcurrentHashMap<String, Pair<Long, List<String>>>()
+    private val outbox: NostrOutbox by lazy {
+        NostrOutbox(pool, store.delivery, relaysOf = ::relaysFor, onDelivery = ::onDelivery)
+    }
+
+    private val openMutex = Mutex()
+
+    /** Set when there are gift wraps to open, so any number arriving start one round. */
+    private val isOpeningQueued = AtomicBoolean()
+
+    /** Gift wraps that couldn't be opened or stored this time. They're tried again later. */
+    private val refusedWraps = ConcurrentHashMap.newKeySet<String>()
     private val profileRequests = ConcurrentHashMap.newKeySet<String>()
     private val profileFailures = ConcurrentHashMap<String, Long>()
 
@@ -117,12 +136,17 @@ internal class NostrMessenger @Inject constructor(
      * [com.android.messaging.twill.TwillRuntime].
      */
     fun install() {
+        val startedAt = nowSeconds()
         synchronized(this) {
             if (isInstalled) return
             isInstalled = true
         }
         // Disappearing messages that came due while Twill wasn't running.
-        appScope.launch(Dispatchers.IO) { store.deleteExpired() }
+        appScope.launch(Dispatchers.IO) {
+            store.deleteExpired()
+            store.failInterrupted(beforeSeconds = startedAt)
+        }
+        watchNetwork()
 
         appScope.launch {
             combine(
@@ -145,17 +169,17 @@ internal class NostrMessenger @Inject constructor(
             accountStore.account.collect { account ->
                 if (account == null) {
                     withContext(Dispatchers.IO) { store.clearAll() }
-                    dmRelayCache.clear()
+                    relayLists.forgetAll()
+                    refusedWraps.clear()
                     profileFailures.clear()
                 } else {
                     withContext(Dispatchers.IO) {
-                        // Messages older than the sign-in (the first sync fetches a month
-                        // of history) are not news, so they don't raise notifications.
-                        if (store.readState(STATE_NOTIFY_SINCE) == null) {
-                            store.writeState(
-                                STATE_NOTIFY_SINCE,
-                                (System.currentTimeMillis() / 1000).toString(),
-                            )
+                        // Messages older than the sign-in (the first sync fetches them all) are
+                        // not news: they're already read and don't raise notifications.
+                        if (store.readState(NostrMessageStore.STATE_NOTIFY_SINCE) == null) {
+                            val now = nowSeconds().toString()
+                            store.writeState(NostrMessageStore.STATE_NOTIFY_SINCE, now)
+                            store.writeState(NostrMessageStore.STATE_SIGNED_IN_AT, now)
                         }
                     }
                     refreshProfile(account.pubKeyHex)
@@ -188,8 +212,8 @@ internal class NostrMessenger @Inject constructor(
     }
 
     /**
-     * Connects briefly, collects anything new and disconnects again. Used by the periodic
-     * background check. Returns when the relays have sent everything stored or after a timeout.
+     * Connects briefly, sends what's waiting, collects anything new and disconnects again. Used by
+     * the periodic background check. Returns once everything is fetched, or after a timeout.
      */
     suspend fun syncOnce(timeoutMillis: Long = ONE_SHOT_SYNC_TIMEOUT_MILLIS) {
         val account = accountStore.account.value ?: return
@@ -198,10 +222,15 @@ internal class NostrMessenger @Inject constructor(
 
         val me = account.pubKeyHex
         pool.whileConnected {
-            pool.query(relays.toSet(), listOf(dmFilter(me)), timeoutMillis) { event, _ ->
-                onWrap(event, me)
+            refusedWraps.clear()
+            // Whatever was fetched is kept, so running out of time only means carrying on later.
+            withTimeoutOrNull(timeoutMillis) {
+                coroutineScope {
+                    launch { outbox.flushAll() }
+                    inbox.syncOnce(me, relays)
+                }
             }
-            withTimeoutOrNull(timeoutMillis) { openingWraps.first { it == 0 } }
+            withTimeoutOrNull(timeoutMillis) { openWraps(me) }
             // Let profile lookups started by new messages finish before hanging up.
             withTimeoutOrNull(FETCH_TIMEOUT_MILLIS * 2) {
                 refreshingProfiles.first { it.isEmpty() }
@@ -211,7 +240,7 @@ internal class NostrMessenger @Inject constructor(
 
     /**
      * Sends [text] to everyone in [chatKey], as an answer to [replyTo] if given. The message
-     * shows immediately as sending.
+     * shows immediately as sending, and stays so until a relay takes it (see [NostrOutbox]).
      */
     fun send(chatKey: String, text: String, replyTo: String? = null) {
         appScope.launch(Dispatchers.IO) {
@@ -221,8 +250,8 @@ internal class NostrMessenger @Inject constructor(
 
     /**
      * Reacts to [messageId] with [emoji] (NIP-25), sealed and gift-wrapped like the messages
-     * themselves, so only the chat's members see it. Shows at once; as in Zino, it isn't
-     * taken back if the relays refuse it.
+     * themselves, so only the chat's members see it. Shows at once, and waits for a connection
+     * if there's none; it isn't taken back if the relays refuse it.
      */
     fun react(chatKey: String, messageId: String, emoji: String) {
         appScope.launch(Dispatchers.IO) {
@@ -248,7 +277,7 @@ internal class NostrMessenger @Inject constructor(
                 ),
             )
             try {
-                deliver(rumor, members, signer, expiryFor(chatKey))
+                outbox.send(rumor, members, signer, expiryFor(chatKey))
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
@@ -270,9 +299,21 @@ internal class NostrMessenger @Inject constructor(
         appScope.launch(Dispatchers.IO) { sendAttachment(chatKey = chatKey, uri = uri) }
     }
 
-    /** Sends a failed message again. */
+    /**
+     * Sends a failed message again: the very same one when it was already written, so anyone who
+     * did get it doesn't see it twice. A file that never finished uploading starts over.
+     */
     fun retry(message: NostrMessage) {
         appScope.launch(Dispatchers.IO) {
+            val rumor = store.rumorJson(message.id)?.let(Event::parseRumor)
+            val signer = signerProvider.signer() ?: return@launch
+            // They may have set up their app since.
+            NostrChatKey.members(message.chatKey).forEach(relayLists::lookAgain)
+            if (rumor != null && rumor.id == message.id) {
+                store.updateStatus(message.id, NostrMessage.Status.Sending)
+                deliver(message.chatKey, rumor, signer, message.expiresAtSeconds)
+                return@launch
+            }
             val local = message.attachment?.localPath?.let(::File)?.takeIf { it.exists() }
             when {
                 message.attachment == null -> {
@@ -388,7 +429,7 @@ internal class NostrMessenger @Inject constructor(
     private suspend fun fetchNewestMetadata(pubKey: String): JSONObject? {
         val relays = (
             normalizedRelays(accountStore.relays.value) +
-                dmRelayCache[pubKey]?.second.orEmpty()
+                relayLists.known(pubKey)
             ).distinct()
         if (relays.isEmpty()) return null
 
@@ -499,7 +540,7 @@ internal class NostrMessenger @Inject constructor(
             )
             store.deleteMessage(messageId)
             try {
-                deliver(rumor, members, signer)
+                outbox.send(rumor, members, signer, expiresAt = null)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
@@ -531,13 +572,11 @@ internal class NostrMessenger @Inject constructor(
             null
         }
 
-        val rumor = PrivateMessages.text(
-            author = signer.pubkey,
-            members = members,
-            text = text,
-            replyTo = replyTo,
-            subject = subject,
-        )
+        // The same words twice in one second would be the same message, and the second would
+        // vanish everywhere, so it's dated a moment later.
+        val rumor = generateSequence(nowSeconds()) { it + 1 }.map { createdAt ->
+            PrivateMessages.text(signer.pubkey, members, text, replyTo, subject, createdAt)
+        }.first { store.message(it.id) == null }
 
         val expiresAt = expiryFor(chatKey)
         store.insertMessage(
@@ -553,14 +592,13 @@ internal class NostrMessenger @Inject constructor(
                 replyTo = replyTo,
                 expiresAtSeconds = expiresAt,
             ),
+            rumorJson = rumor.toJson(),
         )
         if (expiresAt != null) store.deleteExpired()
-        val delivered = deliver(rumor, members, signer, expiresAt)
-        if (delivered && subject != null) store.clearPendingGroupSubject(chatKey)
-        store.updateStatus(
-            id = rumor.id,
-            status = if (delivered) NostrMessage.Status.Sent else NostrMessage.Status.Failed,
-        )
+        // The message carries the name from here on, however long it takes to go out.
+        if (deliver(chatKey, rumor, signer, expiresAt) && subject != null) {
+            store.clearPendingGroupSubject(chatKey)
+        }
         members.forEach(::refreshProfile)
         store.addPeople(members, NostrPeopleSource.CHAT)
     }
@@ -665,15 +703,12 @@ internal class NostrMessenger @Inject constructor(
                 ),
                 expiresAtSeconds = expiresAt,
             ),
+            rumorJson = rumor.toJson(),
         )
         removePlaceholderKeepingFile(placeholderId)
         if (expiresAt != null) store.deleteExpired()
 
-        val delivered = deliver(rumor, members, signer, expiresAt)
-        store.updateStatus(
-            id = rumor.id,
-            status = if (delivered) NostrMessage.Status.Sent else NostrMessage.Status.Failed,
-        )
+        deliver(chatKey, rumor, signer, expiresAt)
     }
 
     private fun removePlaceholderKeepingFile(placeholderId: String) {
@@ -682,83 +717,78 @@ internal class NostrMessenger @Inject constructor(
         store.deleteMessage(placeholderId)
     }
 
-    /**
-     * Seals [rumor] for each member and for ourselves (NIP-59), and publishes each gift wrap to
-     * its recipient's DM relays. True if any other member's relays took it.
-     */
+    /** Seals and sends [rumor]. False if it couldn't be sealed, when nothing went out. */
     private suspend fun deliver(
+        chatKey: String,
         rumor: Draft,
-        members: List<String>,
         signer: Signer,
-        expiresAt: Long? = null,
-    ): Boolean {
-        val me = signer.pubkey
-        val myRelays = normalizedRelays(accountStore.relays.value)
-        val json = rumor.toJson()
-        val others = members.filter { it != me }.distinct()
-        val ownCopy = try {
-            GiftWrap.wrap(json, me, signer, expiresAt)
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            LogUtil.w(TAG, "Could not seal message: ${exception.javaClass.simpleName}")
-            return false
-        }
-        // Our own copy comes back through the subscription; no need to open it.
-        store.markWrapSeen(ownCopy.id)
-
-        var deliveredToSomeone = false
-        for (recipient in others) {
-            val wrap = try {
-                GiftWrap.wrap(json, recipient, signer, expiresAt)
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                LogUtil.w(TAG, "Could not seal message: ${exception.javaClass.simpleName}")
-                continue
-            }
-            val targets = dmRelaysOf(recipient).ifEmpty { myRelays }
-            val result = pool.publishFirst(wrap, targets.toSet())
-            if (result.ok) deliveredToSomeone = true
-        }
-        val ownResult = pool.publishFirst(ownCopy, myRelays.toSet())
-        // Notes to self only have our own wrap.
-        return if (others.isEmpty()) ownResult.ok else deliveredToSomeone
+        expiresAt: Long?,
+    ): Boolean = try {
+        outbox.send(rumor, NostrChatKey.members(chatKey), signer, expiresAt)
+        true
+    } catch (exception: CancellationException) {
+        throw exception
+    } catch (exception: Exception) {
+        LogUtil.w(TAG, "Could not seal message: ${exception.javaClass.simpleName}")
+        store.updateStatus(rumor.id, NostrMessage.Status.Failed)
+        false
     }
 
-    /** The relays [pubKey] reads DMs from (NIP-17 kind 10050), cached for an hour. */
-    private suspend fun dmRelaysOf(pubKey: String): List<String> {
-        dmRelayCache[pubKey]?.let { (fetchedAt, relays) ->
-            if (System.currentTimeMillis() - fetchedAt < DM_RELAY_CACHE_MILLIS) return relays
+    /** Where [pubKey]'s copy goes; our own goes to our message relays. */
+    private suspend fun relaysFor(pubKey: String): MessageRelays =
+        if (pubKey == accountStore.account.value?.pubKeyHex) {
+            MessageRelays.Listed(normalizedRelays(accountStore.relays.value))
+        } else {
+            relayLists.messageRelaysOf(pubKey)
         }
-        val lookup = normalizedRelays(
-            accountStore.relays.value + accountStore.searchRelayUrls.value,
-        )
-        if (lookup.isEmpty()) return emptyList()
 
-        val filter = Filter(kinds = listOf(Kind.DM_RELAYS), authors = listOf(pubKey))
-        val events = try {
-            fetchAll(lookup, filter)
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            emptyList()
+    /**
+     * A round of sending [rumorId] ended. It's sent once anyone has it, and failed once nobody
+     * has it and nothing is left to try; until then it keeps showing as sending. Reactions and
+     * deletions go through here too but have no message of their own to update.
+     */
+    private fun onDelivery(rumorId: String, delivery: Delivery) {
+        val message = store.message(rumorId) ?: return
+        val isSent = delivery.taken > 0 || message.status == NostrMessage.Status.Sent
+        if (isSent) {
+            store.updateStatus(rumorId, NostrMessage.Status.Sent)
+        } else if (delivery.isFailed) {
+            store.updateStatus(rumorId, NostrMessage.Status.Failed)
         }
-        val relays = events
-            .filter { it.kind == Kind.DM_RELAYS && it.pubkey == pubKey }
-            .maxByOrNull { it.createdAt }
-            ?.tags
-            ?.values("relay")
-            ?.mapNotNull(::normalizeRelay)
-            ?.distinct()
-            .orEmpty()
-        dmRelayCache[pubKey] = System.currentTimeMillis() to relays
-        return relays
+        val isMissed = delivery.unreachable + delivery.refused > 0
+        if (isSent && isMissed) {
+            _errors.tryEmit(TwillError.NotEveryoneReached)
+        } else if (delivery.isFailed && delivery.unreachable > 0) {
+            _errors.tryEmit(TwillError.NoMessageRelays)
+        }
+    }
+
+    /** Looks up where [chatKey]'s people receive messages, so the first one goes out faster. */
+    fun prepareChat(chatKey: String) {
+        if (accountStore.account.value == null) return
+        appScope.launch(Dispatchers.IO) {
+            NostrChatKey.members(chatKey).forEach { launch { relaysFor(it) } }
+        }
+    }
+
+    /** Reconnects at once when the phone's network comes back or changes, and sends what waited. */
+    private fun watchNetwork() {
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                pool.networkAvailable(network)
+                launchInAppScope { if (accountStore.account.value != null) outbox.flushAll() }
+            }
+
+            override fun onLost(network: Network) = pool.networkLost(network)
+        }
+        runCatching {
+            context.getSystemService(ConnectivityManager::class.java)
+                ?.registerDefaultNetworkCallback(callback)
+        }.onFailure { LogUtil.w(TAG, "Can't watch the network: ${it.javaClass.simpleName}") }
     }
 
     private suspend fun applyPlan(plan: ConnectionPlan) {
-        liveSub?.let(pool::close)
-        liveSub = null
+        withContext(Dispatchers.IO) { inbox.stop() }
         val relays = normalizedRelays(plan.relays)
         if (!plan.shouldConnect || plan.account == null || relays.isEmpty()) {
             pool.setActive(false)
@@ -768,24 +798,20 @@ internal class NostrMessenger @Inject constructor(
 
         val me = plan.account.pubKeyHex
         pool.setActive(true)
-        liveSub = pool.subscribe(relays.toSet(), listOf(dmFilter(me))) { event, _ ->
-            onWrap(event, me)
-        }
         _isConnected.value = true
-
-        publishOwnDmRelayListIfNeeded(relays)
-    }
-
-    private fun dmFilter(me: String): Filter {
-        val now = System.currentTimeMillis() / 1000
-        // Gift wraps carry a randomized timestamp up to two days in the past.
-        val since = store.lastSyncSeconds()?.minus(GIFT_WRAP_TIME_SKEW_SECONDS)
-            ?: (now - FIRST_SYNC_LOOKBACK_SECONDS)
-        return Filter(
-            kinds = listOf(Kind.GIFT_WRAP),
-            tags = mapOf("p" to listOf(me)),
-            since = since,
-        )
+        withContext(Dispatchers.IO) {
+            inbox.listen(me, relays)
+            // Amber may have been given permission since the last time.
+            refusedWraps.clear()
+            store.delivery.dropWrapsKeptFor(KEEP_REFUSED_SECONDS)
+            openKeptWraps()
+            publishOwnDmRelayListIfNeeded(relays)
+            while (true) {
+                outbox.flushAll()
+                delay(UPKEEP_INTERVAL_MILLIS)
+                inbox.tick()
+            }
+        }
     }
 
     /** Tells other clients which relays to send our DMs to (NIP-17 kind 10050). */
@@ -818,40 +844,58 @@ internal class NostrMessenger @Inject constructor(
         }
     }
 
-    /** Opens a received gift wrap off the socket thread, one at a time. */
-    private fun onWrap(event: Event, me: String) {
-        if (event.kind != Kind.GIFT_WRAP) return
-        openingWraps.update { it + 1 }
-        appScope.launch(Dispatchers.IO) {
-            try {
-                processMutex.withLock { processWrap(wrap = event, me = me) }
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                LogUtil.w(TAG, "Could not read message: ${exception.javaClass.simpleName}")
-            } finally {
-                openingWraps.update { it - 1 }
-            }
+    /** Opens the gift wraps waiting in the store, off the socket thread. */
+    private fun openKeptWraps() {
+        if (!isOpeningQueued.compareAndSet(false, true)) return
+        launchInAppScope {
+            accountStore.account.value?.let { openWraps(it.pubKeyHex) }
+                ?: isOpeningQueued.set(false)
         }
     }
 
-    private suspend fun processWrap(wrap: Event, me: String) {
-        if (store.hasSeenWrap(wrap.id)) return
-        val signer = signerProvider.signer() ?: return
-        val opened = when (val result = GiftWrap.open(wrap, signer)) {
-            // Left unseen, so it's tried again next time (Amber may need approval).
-            OpenedWrap.SignerUnavailable -> return
-
-            is OpenedWrap.Invalid -> {
-                LogUtil.w(TAG, "Dropped a gift wrap: ${result.reason}")
-                store.markWrapSeen(wrap.id)
-                return
-            }
-
-            is OpenedWrap.Message -> result
+    /** One at a time, until none are left but those the signer app refused. */
+    private suspend fun openWraps(me: String) = openMutex.withLock {
+        while (true) {
+            // Cleared first: a wrap arriving from here on starts another round.
+            isOpeningQueued.set(false)
+            val ids = store.delivery.keptWrapIds().filter { it !in refusedWraps }
+            if (ids.isEmpty()) break
+            ids.forEach { openWrap(it, me) }
         }
-        store.markWrapSeen(wrap.id)
-        store.setLastSyncSeconds(wrap.createdAt)
+    }
+
+    private suspend fun openWrap(id: String, me: String) {
+        val wrap = store.delivery.keptWrap(id)
+        if (wrap == null) {
+            // Unreadable, or gone since the list was made: either way there's nothing to open.
+            store.delivery.finishWrap(id)
+            return
+        }
+        val signer = signerProvider.signer()
+        val opened = signer?.let { GiftWrap.open(wrap, it) } ?: OpenedWrap.SignerUnavailable
+        if (opened == OpenedWrap.SignerUnavailable) {
+            refusedWraps += id
+            return
+        }
+        try {
+            when (opened) {
+                is OpenedWrap.Message -> receive(opened, me)
+                is OpenedWrap.Invalid -> LogUtil.w(TAG, "Dropped a gift wrap: ${opened.reason}")
+                OpenedWrap.SignerUnavailable -> Unit
+            }
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            // Opened but not stored (the phone is full, say): keep it and try again later.
+            LogUtil.w(TAG, "Could not store message: ${exception.javaClass.simpleName}")
+            refusedWraps += id
+            return
+        }
+        // Only now, so a message is never forgotten before it's stored.
+        store.delivery.finishWrap(id)
+    }
+
+    private suspend fun receive(opened: OpenedWrap.Message, me: String) {
         // NIP-40: a disappearing message whose time has already passed.
         if (opened.expiresAt != null && opened.expiresAt <= nowSeconds()) return
 
@@ -907,7 +951,8 @@ internal class NostrMessenger @Inject constructor(
             content = received.text,
             createdAtSeconds = received.createdAt,
             isOutgoing = isOutgoing,
-            isRead = isOutgoing && !(isFromOtherDevice && isNew),
+            isRead = (isOutgoing && !(isFromOtherDevice && isNew)) ||
+                received.createdAt < signedInAtSeconds(),
             status = NostrMessage.Status.Sent,
             attachment = attachment,
             expiresAtSeconds = expiresAt,
@@ -940,7 +985,10 @@ internal class NostrMessenger @Inject constructor(
     )
 
     private fun notifySinceSeconds(): Long =
-        store.readState(STATE_NOTIFY_SINCE)?.toLongOrNull() ?: Long.MAX_VALUE
+        store.readState(NostrMessageStore.STATE_NOTIFY_SINCE)?.toLongOrNull() ?: Long.MAX_VALUE
+
+    private fun signedInAtSeconds(): Long =
+        store.readState(NostrMessageStore.STATE_SIGNED_IN_AT)?.toLongOrNull() ?: 0L
 
     /** Posts a notification for [message] unless its chat is open on screen. */
     private suspend fun notify(message: NostrMessage) {
@@ -999,14 +1047,16 @@ internal class NostrMessenger @Inject constructor(
     private companion object {
         const val TAG = "NostrMessenger"
         const val STATE_PUBLISHED_RELAYS = "published_dm_relays"
-        const val STATE_NOTIFY_SINCE = "notify_since"
         const val PROFILE_RETRY_MILLIS = 10 * 60 * 1000L
         const val PUBKEY_HEX_LENGTH = 64
         const val FETCH_TIMEOUT_MILLIS = 8_000L
         const val ONE_SHOT_SYNC_TIMEOUT_MILLIS = 25_000L
-        const val DM_RELAY_CACHE_MILLIS = 60 * 60 * 1000L
         const val PROFILE_MAX_AGE_MILLIS = 24 * 60 * 60 * 1000L
-        const val GIFT_WRAP_TIME_SKEW_SECONDS = 2 * 24 * 60 * 60L + 3600L
-        const val FIRST_SYNC_LOOKBACK_SECONDS = 30 * 24 * 60 * 60L
+
+        /** How often, while connected, to try unsent messages and note that relays are read. */
+        const val UPKEEP_INTERVAL_MILLIS = 2 * 60 * 1000L
+
+        /** How long to keep messages the signer app won't open. */
+        const val KEEP_REFUSED_SECONDS = 60 * 24 * 60 * 60L
     }
 }

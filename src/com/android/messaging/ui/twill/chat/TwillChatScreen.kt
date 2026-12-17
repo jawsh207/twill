@@ -218,6 +218,8 @@ internal fun TwillChatScreen(
                 TwillError.FileTooLarge -> R.string.nostr_file_too_large
                 TwillError.DownloadFailed -> R.string.nostr_download_failed
                 TwillError.SendFailed -> R.string.twill_send_failed
+                TwillError.NoMessageRelays -> R.string.nostr_no_message_relays
+                TwillError.NotEveryoneReached -> R.string.nostr_not_everyone_reached
             }
             Toast.makeText(context, text, Toast.LENGTH_LONG).show()
         }

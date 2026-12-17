@@ -166,6 +166,7 @@ internal class NostrProtocol @Inject constructor(
 
     override fun onChatOpened(chatId: String) {
         NostrChatKey.members(chatId).forEach { messenger.refreshProfile(it) }
+        messenger.prepareChat(chatId)
     }
 
     override fun send(chatId: String, text: String) = messenger.send(chatKey = chatId, text = text)
