@@ -236,6 +236,9 @@ internal class NostrAccountStore @Inject constructor(
         updateRelays { current -> current - url }
     }
 
+    /** Uses the message relays another of the user's apps published. */
+    fun replaceRelays(urls: List<String>) = updateRelays { urls }
+
     private fun updateRelays(transform: (List<String>) -> List<String>) {
         synchronized(lock) {
             ensureLoaded()

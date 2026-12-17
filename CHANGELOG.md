@@ -16,6 +16,8 @@ section here. Write entries for people using the app, newest version first.
 - Nostr with Amber: a message Amber didn't open is kept and tried again instead of being lost.
 - Nostr: reconnects at once when you switch between Wi-Fi and mobile data.
 - Nostr: sending the same short message twice in a row no longer loses the second one.
+- Nostr: Twill now uses the message relays you set up in other Nostr apps, instead of replacing
+  them with its own. Changing them in Twill changes them for your other apps too.
 - Nostr: two more default search relays, used to find where people receive messages. You can
   remove them in Nostr Settings › Relays.
 

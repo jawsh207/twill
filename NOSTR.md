@@ -24,7 +24,7 @@ every push (`nostr-tests.yml`).
 | **NIP-17** text, files, replies, reactions | `PrivateMessages` | `PrivateMessagesTest` | Done |
 | **NIP-17** the spec's example messages open | `GiftWrap.open` | `GiftWrapTest` | Done |
 | **NIP-17** send only to the relays a person lists (kind 10050), never anywhere else; "no list" and "couldn't find out" are different | `NostrRelayLists`, `NostrOutbox` | `NostrRelayListsTest`, `NostrOutboxTest` | Done |
-| **NIP-17** publish our own list widely, without replacing another app's | `NostrMessenger` | | To do |
+| **NIP-17** our own list is published widely, and another app's is taken over, never replaced, unless the user edits the relays in Twill | `NostrOwnRelayList` | `NostrOwnRelayListTest` | Done |
 | **NIP-17** deletions, only of the author's own messages | `NostrMessageStore.deleteFromSender` | | To do: lost when they arrive first |
 | **NIP-17** the newest `subject` names the chat | `NostrMessageStore.setGroupName` | | To do: groups only |
 | **NIP-40** disappearing messages are deleted on time | `NostrMessageStore.deleteExpired` | | Done |
