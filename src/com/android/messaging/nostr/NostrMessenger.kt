@@ -85,13 +85,11 @@ internal class NostrMessenger @Inject constructor(
     }
 
     private val relayLists: NostrRelayLists by lazy {
-        NostrRelayLists(
-            pool = pool,
-            store = store,
-            lookupRelays = {
-                normalizedRelays(accountStore.relays.value + accountStore.searchRelayUrls.value)
-            },
-        )
+        NostrRelayLists(pool, store, lookupRelays = ::lookupRelays)
+    }
+
+    private val ownRelayList: NostrOwnRelayList by lazy {
+        NostrOwnRelayList(pool, relayLists, store, lookupRelays = ::lookupRelays)
     }
 
     private val inbox: NostrInbox by lazy {
@@ -734,6 +732,10 @@ internal class NostrMessenger @Inject constructor(
         false
     }
 
+    /** The relays asked for other people's lists, and where ours is published. */
+    private fun lookupRelays(): List<String> =
+        normalizedRelays(accountStore.relays.value + accountStore.searchRelayUrls.value)
+
     /** Where [pubKey]'s copy goes; our own goes to our message relays. */
     private suspend fun relaysFor(pubKey: String): MessageRelays =
         if (pubKey == accountStore.account.value?.pubKeyHex) {
@@ -805,42 +807,30 @@ internal class NostrMessenger @Inject constructor(
             refusedWraps.clear()
             store.delivery.dropWrapsKeptFor(KEEP_REFUSED_SECONDS)
             openKeptWraps()
-            publishOwnDmRelayListIfNeeded(relays)
             while (true) {
                 outbox.flushAll()
+                syncOwnRelayList(relays)
                 delay(UPKEEP_INTERVAL_MILLIS)
                 inbox.tick()
             }
         }
     }
 
-    /** Tells other clients which relays to send our DMs to (NIP-17 kind 10050). */
-    private fun publishOwnDmRelayListIfNeeded(relays: List<String>) {
-        val key = relays.joinToString(",")
-        if (store.readState(STATE_PUBLISHED_RELAYS) == key) return
-
-        appScope.launch(Dispatchers.IO) {
-            try {
-                val signer = signerProvider.signer() ?: return@launch
-                val event = signer.sign(
-                    Draft(
-                        pubkey = signer.pubkey,
-                        createdAt = nowSeconds(),
-                        kind = Kind.DM_RELAYS,
-                        tags = relays.map { listOf("relay", it) },
-                        content = "",
-                    ),
-                    background = true,
-                )
-                val results = pool.whileConnected { pool.publish(event, relays.toSet()) }
-                if (results.values.any { it.ok }) {
-                    store.writeState(STATE_PUBLISHED_RELAYS, key)
-                }
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                LogUtil.w(TAG, "Could not publish DM relay list: ${exception.javaClass.simpleName}")
-            }
+    /**
+     * Keeps our message relays and the published list in step (see [NostrOwnRelayList]). Taking
+     * over another app's list changes the settings, which reconnects with the new relays.
+     */
+    private suspend fun syncOwnRelayList(relays: List<String>) {
+        if (!pool.isOnline || !ownRelayList.isDue(relays)) return
+        // Several relays added or removed in a row are published once, as the last of them.
+        delay(EDIT_SETTLE_MILLIS)
+        try {
+            val signer = signerProvider.signer() ?: return
+            ownRelayList.sync(relays, signer)?.let { accountStore.replaceRelays(it) }
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            LogUtil.w(TAG, "Could not publish DM relay list: ${exception.javaClass.simpleName}")
         }
     }
 
@@ -1046,7 +1036,6 @@ internal class NostrMessenger @Inject constructor(
 
     private companion object {
         const val TAG = "NostrMessenger"
-        const val STATE_PUBLISHED_RELAYS = "published_dm_relays"
         const val PROFILE_RETRY_MILLIS = 10 * 60 * 1000L
         const val PUBKEY_HEX_LENGTH = 64
         const val FETCH_TIMEOUT_MILLIS = 8_000L
@@ -1055,6 +1044,8 @@ internal class NostrMessenger @Inject constructor(
 
         /** How often, while connected, to try unsent messages and note that relays are read. */
         const val UPKEEP_INTERVAL_MILLIS = 2 * 60 * 1000L
+
+        const val EDIT_SETTLE_MILLIS = 3_000L
 
         /** How long to keep messages the signer app won't open. */
         const val KEEP_REFUSED_SECONDS = 60 * 24 * 60 * 60L
