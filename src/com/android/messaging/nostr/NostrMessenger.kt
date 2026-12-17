@@ -7,19 +7,18 @@ import com.android.messaging.di.core.ApplicationCoroutineScope
 import com.android.messaging.nostr.core.Draft
 import com.android.messaging.nostr.core.Event
 import com.android.messaging.nostr.core.Filter
+import com.android.messaging.nostr.core.GiftWrap
 import com.android.messaging.nostr.core.Hex
-import com.android.messaging.nostr.core.Keys
 import com.android.messaging.nostr.core.Kind
-import com.android.messaging.nostr.core.LocalSigner
 import com.android.messaging.nostr.core.Nip19
-import com.android.messaging.nostr.core.Nip44
+import com.android.messaging.nostr.core.OpenedWrap
+import com.android.messaging.nostr.core.PrivateFile
+import com.android.messaging.nostr.core.PrivateMessage
+import com.android.messaging.nostr.core.PrivateMessages
 import com.android.messaging.nostr.core.Signer
-import com.android.messaging.nostr.core.Tags
 import com.android.messaging.nostr.core.normalizeRelay
 import com.android.messaging.nostr.core.nowSeconds
-import com.android.messaging.nostr.core.secureRandom
 import com.android.messaging.nostr.core.sha256
-import com.android.messaging.nostr.core.value
 import com.android.messaging.nostr.core.values
 import com.android.messaging.nostr.net.Http
 import com.android.messaging.nostr.net.RelayPool
@@ -230,14 +229,12 @@ internal class NostrMessenger @Inject constructor(
             val signer = signerProvider.signer() ?: return@launch
             val target = store.message(messageId) ?: return@launch
             val members = NostrChatKey.members(chatKey)
-            val kind = if (target.attachment != null) Kind.FILE_DM else Kind.DM
-            val rumor = Draft(
-                pubkey = signer.pubkey,
-                createdAt = nowSeconds(),
-                kind = Kind.REACTION,
-                tags = members.map { listOf("p", it) } +
-                    listOf(listOf("e", messageId), listOf("k", kind.toString())),
-                content = emoji,
+            val rumor = PrivateMessages.reaction(
+                author = signer.pubkey,
+                members = members,
+                target = messageId,
+                isFile = target.attachment != null,
+                emoji = emoji,
             )
             store.insertReaction(
                 chatKey,
@@ -494,14 +491,11 @@ internal class NostrMessenger @Inject constructor(
             val signer = signerProvider.signer() ?: return@launch
             val target = store.message(messageId)?.takeIf { it.isOutgoing } ?: return@launch
             val members = NostrChatKey.members(chatKey)
-            val kind = if (target.attachment != null) Kind.FILE_DM else Kind.DM
-            val rumor = Draft(
-                pubkey = signer.pubkey,
-                createdAt = nowSeconds(),
-                kind = Kind.DELETION,
-                tags = members.map { listOf("p", it) } +
-                    listOf(listOf("e", messageId), listOf("k", kind.toString())),
-                content = "",
+            val rumor = PrivateMessages.deletion(
+                author = signer.pubkey,
+                members = members,
+                target = messageId,
+                isFile = target.attachment != null,
             )
             store.deleteMessage(messageId)
             try {
@@ -537,17 +531,12 @@ internal class NostrMessenger @Inject constructor(
             null
         }
 
-        val rumor = Draft(
-            pubkey = signer.pubkey,
-            createdAt = nowSeconds(),
-            kind = Kind.DM,
-            // NIP-17: a reply names the message it answers in an `e` tag, as Zino does.
-            tags = members.map { listOf("p", it) } +
-                listOfNotNull(
-                    replyTo?.let { listOf("e", it) },
-                    subject?.let { listOf("subject", it) },
-                ),
-            content = text,
+        val rumor = PrivateMessages.text(
+            author = signer.pubkey,
+            members = members,
+            text = text,
+            replyTo = replyTo,
+            subject = subject,
         )
 
         val expiresAt = expiryFor(chatKey)
@@ -603,7 +592,7 @@ internal class NostrMessenger @Inject constructor(
             mimeType = prepared.mimeType,
             keyHex = Hex.encode(prepared.key),
             nonceHex = Hex.encode(prepared.nonce),
-            algorithm = FILE_ALGORITHM,
+            algorithm = PrivateMessages.FILE_ALGORITHM,
             encryptedHash = null,
             size = prepared.encrypted.size.toLong(),
             width = prepared.width,
@@ -632,23 +621,22 @@ internal class NostrMessenger @Inject constructor(
                 signer = signer,
             )
             val encryptedHash = Hex.encode(sha256(prepared.encrypted))
-            val tags = ArrayList<List<String>>()
-            members.forEach { tags += listOf("p", it) }
-            tags += listOf("file-type", prepared.mimeType)
-            tags += listOf("encryption-algorithm", FILE_ALGORITHM)
-            tags += listOf("decryption-key", Hex.encode(prepared.key))
-            tags += listOf("decryption-nonce", Hex.encode(prepared.nonce))
-            tags += listOf("x", encryptedHash)
-            tags += listOf("ox", prepared.originalHash)
-            tags += listOf("size", prepared.encrypted.size.toString())
-            if (prepared.width != null && prepared.height != null) {
-                tags += listOf("dim", "${prepared.width}x${prepared.height}")
-            }
-            Triple(
-                url,
-                encryptedHash,
-                Draft(signer.pubkey, nowSeconds(), Kind.FILE_DM, tags, url),
+            val rumor = PrivateMessages.file(
+                author = signer.pubkey,
+                members = members,
+                file = PrivateFile(
+                    url = url,
+                    mimeType = prepared.mimeType,
+                    keyHex = Hex.encode(prepared.key),
+                    nonceHex = Hex.encode(prepared.nonce),
+                    encryptedHash = encryptedHash,
+                    originalHash = prepared.originalHash,
+                    size = prepared.encrypted.size.toLong(),
+                    width = prepared.width,
+                    height = prepared.height,
+                ),
             )
+            Triple(url, encryptedHash, rumor)
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
@@ -709,7 +697,7 @@ internal class NostrMessenger @Inject constructor(
         val json = rumor.toJson()
         val others = members.filter { it != me }.distinct()
         val ownCopy = try {
-            wrapFor(json, me, signer, expiresAt)
+            GiftWrap.wrap(json, me, signer, expiresAt)
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
@@ -722,7 +710,7 @@ internal class NostrMessenger @Inject constructor(
         var deliveredToSomeone = false
         for (recipient in others) {
             val wrap = try {
-                wrapFor(json, recipient, signer, expiresAt)
+                GiftWrap.wrap(json, recipient, signer, expiresAt)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
@@ -737,39 +725,6 @@ internal class NostrMessenger @Inject constructor(
         // Notes to self only have our own wrap.
         return if (others.isEmpty()) ownResult.ok else deliveredToSomeone
     }
-
-    /**
-     * A NIP-59 gift wrap of [rumorJson] for [recipient]: sealed by us, wrapped by a throwaway
-     * key. A disappearing message ([expiresAt]) carries a NIP-40 expiration on the wrap and the
-     * seal, as NIP-17 describes, so relays and clients delete it then.
-     */
-    private suspend fun wrapFor(
-        rumorJson: String,
-        recipient: String,
-        signer: Signer,
-        expiresAt: Long? = null,
-    ): Event {
-        val expiration = listOfNotNull(expiresAt?.let { listOf("expiration", it.toString()) })
-        val sealContent = signer.nip44Encrypt(rumorJson, recipient)
-        val seal = signer.sign(
-            Draft(signer.pubkey, pastTime(), Kind.SEAL, expiration, sealContent),
-        )
-        val ephemeral = Keys.generate()
-        val wrapper = LocalSigner(ephemeral)
-        val content = Nip44.encrypt(seal.toJson(), Nip44.conversationKey(ephemeral, recipient))
-        return wrapper.signNow(
-            Draft(
-                wrapper.pubkey,
-                pastTime(),
-                Kind.GIFT_WRAP,
-                listOf(listOf("p", recipient)) + expiration,
-                content,
-            ),
-        )
-    }
-
-    /** Seals and wraps carry a random time in the last two days, hiding when it was sent. */
-    private fun pastTime() = nowSeconds() - secureRandom.nextInt(TWO_DAYS_SECONDS)
 
     /** The relays [pubKey] reads DMs from (NIP-17 kind 10050), cached for an hour. */
     private suspend fun dmRelaysOf(pubKey: String): List<String> {
@@ -883,111 +838,80 @@ internal class NostrMessenger @Inject constructor(
     private suspend fun processWrap(wrap: Event, me: String) {
         if (store.hasSeenWrap(wrap.id)) return
         val signer = signerProvider.signer() ?: return
+        val opened = when (val result = GiftWrap.open(wrap, signer)) {
+            // Left unseen, so it's tried again next time (Amber may need approval).
+            OpenedWrap.SignerUnavailable -> return
 
-        // If decryption fails because the signer isn't available (e.g. Amber needs approval),
-        // leave the wrap unseen so it is retried next time.
-        val sealJson = try {
-            signer.nip44Decrypt(wrap.content, wrap.pubkey)
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            if (signer is LocalSigner) store.markWrapSeen(wrap.id)
-            return
+            is OpenedWrap.Invalid -> {
+                LogUtil.w(TAG, "Dropped a gift wrap: ${result.reason}")
+                store.markWrapSeen(wrap.id)
+                return
+            }
+
+            is OpenedWrap.Message -> result
         }
-
-        val seal = Event.parse(sealJson)
-            // A seal has no tags, except the NIP-40 expiration NIP-17 puts on disappearing ones.
-            ?.takeIf { seal ->
-                seal.kind == Kind.SEAL && seal.isValid() &&
-                    seal.tags.all { it.firstOrNull() == "expiration" }
-            }
-        val rumor = seal?.let {
-            try {
-                Event.parseRumor(signer.nip44Decrypt(it.content, it.pubkey))
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                null
-            }
-        }?.takeIf { it.pubkey == seal.pubkey }
-
         store.markWrapSeen(wrap.id)
         store.setLastSyncSeconds(wrap.createdAt)
-        if (rumor == null) return
-        val kinds = setOf(Kind.DM, Kind.FILE_DM, Kind.REACTION, Kind.DELETION)
-        if (rumor.kind !in kinds) return
-        // NIP-40 on the wrap (or seal): a disappearing message, already gone if it's past due.
-        val expiresAt = (wrap.tags.value("expiration") ?: seal?.tags?.value("expiration"))
-            ?.toLongOrNull()
-        if (expiresAt != null && expiresAt <= nowSeconds()) {
-            store.markWrapSeen(wrap.id)
-            return
-        }
+        // NIP-40: a disappearing message whose time has already passed.
+        if (opened.expiresAt != null && opened.expiresAt <= nowSeconds()) return
 
-        val recipients = rumor.tags.valuesOf("p")
-        val chatKey = NostrChatKey.forParticipants(
-            participants = recipients + rumor.pubkey,
-            me = me
-        )
-        if (rumor.kind == Kind.DELETION) {
-            // NIP-17 deletion: only the author's own messages and reactions, in this chat.
-            val targets = rumor.tags.values("e").filter(Hex::isKey)
-            store.deleteFromSender(chatKey, targets, sender = rumor.pubkey)
-            store.markWrapSeen(wrap.id)
-            return
-        }
-        if (rumor.kind == Kind.REACTION) {
-            // NIP-17 carries NIP-25 reactions too: the last `e` tag is the message reacted to.
-            val target = rumor.tags.lastOrNull { it.size >= 2 && it[0] == "e" && Hex.isKey(it[1]) }
-                ?.get(1)
-            val emoji = reactionGlyph(rumor.content)
-            if (target != null && emoji != null) {
-                store.insertReaction(
-                    chatKey,
-                    NostrReaction(
-                        id = rumor.id,
-                        target = target,
-                        sender = rumor.pubkey,
-                        emoji = emoji,
-                        createdAtSeconds = rumor.createdAt,
-                        isOutgoing = rumor.pubkey == me,
-                    ),
-                )
+        val message = PrivateMessages.read(opened.rumor) ?: return
+        val chatKey = NostrChatKey.forParticipants(participants = message.people, me = me)
+        when (message) {
+            is PrivateMessage.Chat -> receiveChat(message, chatKey, me, opened.expiresAt)
+            is PrivateMessage.Reaction -> receiveReaction(message, chatKey, me)
+
+            // NIP-17: only the author's own messages and reactions, in this chat.
+            is PrivateMessage.Deletion -> {
+                store.deleteFromSender(chatKey, message.targets, sender = message.author)
             }
-            return
         }
-        val isOutgoing = rumor.pubkey == me
-        val isNew = rumor.createdAt >= notifySinceSeconds()
+    }
+
+    private fun receiveReaction(reaction: PrivateMessage.Reaction, chatKey: String, me: String) {
+        store.insertReaction(
+            chatKey,
+            NostrReaction(
+                id = reaction.id,
+                target = reaction.target,
+                sender = reaction.author,
+                emoji = reaction.emoji,
+                createdAtSeconds = reaction.createdAt,
+                isOutgoing = reaction.author == me,
+            ),
+        )
+    }
+
+    private suspend fun receiveChat(
+        received: PrivateMessage.Chat,
+        chatKey: String,
+        me: String,
+        expiresAt: Long?,
+    ) {
+        val isOutgoing = received.author == me
+        val isNew = received.createdAt >= notifySinceSeconds()
         // Notes to self written in another client count as news; Twill's own sends are
         // already stored by the time their echo arrives, so they never get here as new.
         val isFromOtherDevice = isOutgoing && chatKey == me
 
         // A subject tag names (or renames) the chat.
-        rumor.tags.valuesOf("subject").firstOrNull()?.let { subject ->
-            if (NostrChatKey.isGroup(chatKey)) {
-                store.setGroupName(chatKey = chatKey, name = subject, atSeconds = rumor.createdAt)
-            }
+        if (received.subject != null && NostrChatKey.isGroup(chatKey)) {
+            store.setGroupName(chatKey, received.subject, atSeconds = received.createdAt)
         }
 
-        val attachment = if (rumor.kind == Kind.FILE_DM) {
-            parseAttachment(rumor) ?: return
-        } else {
-            null
-        }
-
+        val attachment = received.file?.toAttachment()
         val message = NostrMessage(
-            id = rumor.id,
+            id = received.id,
             chatKey = chatKey,
-            senderPubKey = rumor.pubkey,
-            content = if (attachment != null) "" else rumor.content,
-            createdAtSeconds = rumor.createdAt,
+            senderPubKey = received.author,
+            content = received.text,
+            createdAtSeconds = received.createdAt,
             isOutgoing = isOutgoing,
             isRead = isOutgoing && !(isFromOtherDevice && isNew),
             status = NostrMessage.Status.Sent,
             attachment = attachment,
             expiresAtSeconds = expiresAt,
-            replyTo = rumor.tags.firstOrNull { it.size >= 2 && it[0] == "e" && Hex.isKey(it[1]) }
-                ?.get(1),
+            replyTo = received.replyTo,
         )
         if (store.insertMessage(message)) {
             if (expiresAt != null) store.deleteExpired()
@@ -996,52 +920,24 @@ internal class NostrMessenger @Inject constructor(
                 download(message)
             }
         }
-        refreshProfile(rumor.pubkey)
+        refreshProfile(received.author)
         NostrChatKey.members(chatKey).forEach(::refreshProfile)
         store.addPeople(NostrChatKey.members(chatKey), NostrPeopleSource.CHAT)
     }
 
-    /** Reads a kind 15 file message. Returns null if it can't be decrypted. */
-    private fun parseAttachment(rumor: Draft): NostrAttachment? {
-        val tags = rumor.tags
-        val algorithm = tags.valuesOf("encryption-algorithm").firstOrNull() ?: FILE_ALGORITHM
-        if (!algorithm.equals(FILE_ALGORITHM, ignoreCase = true)) return null
-        val key = tags.valuesOf("decryption-key").firstOrNull() ?: return null
-        val nonce = tags.valuesOf("decryption-nonce").firstOrNull() ?: return null
-        val url = rumor.content.trim().takeIf { it.startsWith("https://", ignoreCase = true) }
-            ?: return null
-        val dimensions = tags.valuesOf("dim").firstOrNull()
-            ?.split("x")
-            ?.mapNotNull { it.trim().toFloatOrNull()?.toInt() }
-            ?.takeIf { it.size == 2 && it[0] > 0 && it[1] > 0 }
-
-        return NostrAttachment(
-            url = url,
-            mimeType = tags.valuesOf("file-type").firstOrNull(),
-            keyHex = key,
-            nonceHex = nonce,
-            algorithm = algorithm,
-            encryptedHash = tags.valuesOf("x").firstOrNull(),
-            size = tags.valuesOf("size").firstOrNull()?.toLongOrNull(),
-            width = dimensions?.get(0),
-            height = dimensions?.get(1),
-            fileName = null,
-            localPath = null,
-        )
-    }
-
-    /**
-     * What a reaction shows, as in Zino: a like ("+" or empty) is a purple heart; dislikes ("-")
-     * and custom emoji (":name:") show nothing.
-     */
-    private fun reactionGlyph(content: String): String? = when {
-        content == "+" || content.isEmpty() -> DEFAULT_REACTION
-        content == "-" || content.startsWith(":") -> null
-        else -> content
-    }
-
-    private fun Tags.valuesOf(name: String): List<String> =
-        filter { tag -> tag.size > 1 && tag[0] == name }.map { tag -> tag[1] }.distinct()
+    private fun PrivateFile.toAttachment() = NostrAttachment(
+        url = url,
+        mimeType = mimeType,
+        keyHex = keyHex,
+        nonceHex = nonceHex,
+        algorithm = PrivateMessages.FILE_ALGORITHM,
+        encryptedHash = encryptedHash,
+        size = size,
+        width = width,
+        height = height,
+        fileName = null,
+        localPath = null,
+    )
 
     private fun notifySinceSeconds(): Long =
         store.readState(STATE_NOTIFY_SINCE)?.toLongOrNull() ?: Long.MAX_VALUE
@@ -1106,9 +1002,6 @@ internal class NostrMessenger @Inject constructor(
         const val STATE_NOTIFY_SINCE = "notify_since"
         const val PROFILE_RETRY_MILLIS = 10 * 60 * 1000L
         const val PUBKEY_HEX_LENGTH = 64
-        const val FILE_ALGORITHM = "aes-gcm"
-        const val DEFAULT_REACTION = "\uD83D\uDC9C"
-        const val TWO_DAYS_SECONDS = 2 * 24 * 60 * 60
         const val FETCH_TIMEOUT_MILLIS = 8_000L
         const val ONE_SHOT_SYNC_TIMEOUT_MILLIS = 25_000L
         const val DM_RELAY_CACHE_MILLIS = 60 * 60 * 1000L
