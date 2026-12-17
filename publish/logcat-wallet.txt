@@ -1,0 +1,985 @@
+12-17 08:23:46.477  5608  5608 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:23:46.482  5608  5608 I AndroidRuntime: Using default boot image
+12-17 08:23:46.482  5608  5608 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:23:46.599  5608  5608 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:23:47.652  5608  5608 D AndroidRuntime: Shutting down VM
+12-17 08:23:48.582  5111  5140 I TwillRelays: connecting
+12-17 08:23:49.187  5111  5659 I TwillRelays: wss://indexer.coracle.social connected
+12-17 08:23:49.420  5111  5656 I TwillRelays: wss://search.nos.today connected
+12-17 08:23:49.422  5111  5635 I TwillRelays: wss://relay.damus.io connection: handshake refused: HTTP/1.1 503 Service Unavailable
+12-17 08:23:49.527  5111  5658 I TwillRelays: wss://purplepag.es connected
+12-17 08:23:49.545  5111  5656 I TwillRelays: wss://search.nos.today closed: error: search filter is required
+12-17 08:23:49.568  5111  5643 I TwillRelays: wss://nos.lol connected
+12-17 08:23:49.641  5111  5657 I TwillRelays: wss://relay.noswhere.com connected
+12-17 08:23:49.804  5111  5647 I TwillRelays: wss://relay.primal.net connected
+12-17 08:23:51.741  5111  5656 I TwillRelays: wss://search.nos.today closed: error: search filter is required
+12-17 08:23:51.773  5111  5685 I TwillRelays: wss://relay.damus.io connection: handshake refused: HTTP/1.1 503 Service Unavailable
+12-17 08:23:53.707  5694  5694 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:23:53.713  5694  5694 I AndroidRuntime: Using default boot image
+12-17 08:23:53.713  5694  5694 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:23:53.823  5694  5694 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:23:54.909  5694  5694 D AndroidRuntime: Shutting down VM
+12-17 08:23:57.042  5111  5655 I TwillRelays: wss://relay.nostr.band connection: failed to connect to relay.nostr.band/95.216.33.150 (port 443) from /10.0.2.16 (port 51976) after 8000ms
+12-17 08:23:57.177  5111  5656 I TwillRelays: wss://search.nos.today closed: error: search filter is required
+12-17 08:23:57.299  5111  5656 I TwillRelays: wss://search.nos.today closed: error: search filter is required
+12-17 08:23:57.420  5111  5656 I TwillRelays: wss://search.nos.today closed: error: search filter is required
+12-17 08:23:57.542  5111  5656 I TwillRelays: wss://search.nos.today closed: error: search filter is required
+12-17 08:23:57.663  5111  5656 I TwillRelays: wss://search.nos.today closed: error: search filter is required
+12-17 08:24:02.362  5740  5740 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:24:02.367  5740  5740 I AndroidRuntime: Using default boot image
+12-17 08:24:02.367  5740  5740 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:24:02.502  5740  5740 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:24:03.549  5740  5740 D AndroidRuntime: Shutting down VM
+12-17 08:24:05.067  5111  5716 I TwillRelays: wss://relay.nostr.band connection: failed to connect to relay.nostr.band/95.216.33.150 (port 443) from /10.0.2.16 (port 39308) after 8000ms
+12-17 08:24:10.452  5773  5773 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:24:10.457  5773  5773 I AndroidRuntime: Using default boot image
+12-17 08:24:10.457  5773  5773 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:24:10.608  5773  5773 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:24:11.671  5773  5773 D AndroidRuntime: Shutting down VM
+12-17 08:24:13.706  5795  5795 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:24:13.710  5795  5795 I AndroidRuntime: Using default boot image
+12-17 08:24:13.710  5795  5795 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:24:13.821  5795  5795 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:24:14.858  5795  5795 D AndroidRuntime: Shutting down VM
+12-17 08:24:17.859  5817  5817 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:24:17.863  5817  5817 I AndroidRuntime: Using default boot image
+12-17 08:24:17.863  5817  5817 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:24:17.976  5817  5817 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:24:19.035  5817  5817 D AndroidRuntime: Shutting down VM
+12-17 08:24:31.426  5921  5921 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:24:31.432  5921  5921 I AndroidRuntime: Using default boot image
+12-17 08:24:31.432  5921  5921 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:24:31.609  5921  5921 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:24:32.667  5921  5921 D AndroidRuntime: Shutting down VM
+12-17 08:24:33.993  5111  5656 I TwillRelays: wss://search.nos.today closed: error: search filter is required
+12-17 08:24:41.704  5952  5952 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:24:41.709  5952  5952 I AndroidRuntime: Using default boot image
+12-17 08:24:41.709  5952  5952 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:24:41.824  5952  5952 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:24:41.940  5111  5945 I TwillRelays: wss://relay.nostr.band connection: failed to connect to relay.nostr.band/95.216.33.150 (port 443) from /10.0.2.16 (port 52174) after 8000ms
+12-17 08:24:42.876  5952  5952 D AndroidRuntime: Shutting down VM
+12-17 08:24:47.680  5989  5989 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:24:47.689  5989  5989 I AndroidRuntime: Using default boot image
+12-17 08:24:47.690  5989  5989 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:24:47.988  5989  5989 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:24:49.054  5989  5989 D AndroidRuntime: Shutting down VM
+12-17 08:25:09.619  6105  6129 I TwillRelays: connecting
+12-17 08:25:10.303  6105  6136 I TwillRelays: wss://relay.primal.net connected
+12-17 08:25:10.391  6105  6135 I TwillRelays: wss://nos.lol connected
+12-17 08:25:13.611  6159  6159 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:25:13.616  6159  6159 I AndroidRuntime: Using default boot image
+12-17 08:25:13.616  6159  6159 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:25:13.761  6159  6159 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:25:14.881  6159  6159 D AndroidRuntime: Shutting down VM
+12-17 08:25:19.408  6183  6183 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:25:19.412  6183  6183 I AndroidRuntime: Using default boot image
+12-17 08:25:19.412  6183  6183 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:25:19.534  6183  6183 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:25:20.590  6183  6183 D AndroidRuntime: Shutting down VM
+12-17 08:25:22.615  6205  6205 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:25:22.619  6205  6205 I AndroidRuntime: Using default boot image
+12-17 08:25:22.619  6205  6205 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:25:22.727  6205  6205 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:25:23.760  6205  6205 D AndroidRuntime: Shutting down VM
+12-17 08:25:26.775  6228  6228 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:25:26.781  6228  6228 I AndroidRuntime: Using default boot image
+12-17 08:25:26.781  6228  6228 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:25:26.892  6228  6228 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:25:27.968  6228  6228 D AndroidRuntime: Shutting down VM
+12-17 08:25:36.527  6269  6269 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:25:36.532  6269  6269 I AndroidRuntime: Using default boot image
+12-17 08:25:36.532  6269  6269 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:25:36.686  6269  6269 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:25:37.729  6269  6269 D AndroidRuntime: Shutting down VM
+12-17 08:26:15.818  6381  6381 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:26:15.824  6381  6381 I AndroidRuntime: Using default boot image
+12-17 08:26:15.824  6381  6381 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:26:15.976  6381  6381 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:26:17.122  6381  6381 D AndroidRuntime: Shutting down VM
+12-17 08:26:18.126  6397  6397 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:26:18.130  6397  6397 I AndroidRuntime: Using default boot image
+12-17 08:26:18.130  6397  6397 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:26:18.245  6397  6397 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:26:19.364  6397  6397 D AndroidRuntime: Shutting down VM
+12-17 08:26:26.396  6446  6446 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:26:26.402  6446  6446 I AndroidRuntime: Using default boot image
+12-17 08:26:26.402  6446  6446 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:26:26.536  6446  6446 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:26:27.742  6446  6446 D AndroidRuntime: Shutting down VM
+12-17 08:26:29.115  6105  6470 I TwillRelays: wss://search.nos.today connected
+12-17 08:26:29.222  6105  6473 I TwillRelays: wss://indexer.coracle.social connected
+12-17 08:26:29.246  6105  6470 I TwillRelays: wss://search.nos.today closed: error: search filter is required
+12-17 08:26:29.432  6105  6472 I TwillRelays: wss://purplepag.es connected
+12-17 08:26:29.722  6105  6471 I TwillRelays: wss://relay.noswhere.com connected
+12-17 08:26:36.723  6105  6469 I TwillRelays: wss://relay.nostr.band connection: failed to connect to relay.nostr.band/95.216.33.150 (port 443) from /10.0.2.16 (port 46644) after 8000ms
+12-17 08:26:37.009  6105  6517 I TwillRelays: wss://relay.damus.io connected
+12-17 08:26:48.205  6599  6599 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:26:48.210  6599  6599 I AndroidRuntime: Using default boot image
+12-17 08:26:48.211  6599  6599 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:26:48.365  6599  6599 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:26:49.424  6599  6599 D AndroidRuntime: Shutting down VM
+12-17 08:27:01.037  6648  6648 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:27:01.042  6648  6648 I AndroidRuntime: Using default boot image
+12-17 08:27:01.042  6648  6648 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:27:01.182  6648  6648 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:27:02.252  6648  6648 D AndroidRuntime: Shutting down VM
+12-17 08:27:08.609  6105  6472 I TwillRelays: wss://purplepag.es connection: Software caused connection abort
+12-17 08:27:08.609  6105  6470 I TwillRelays: wss://search.nos.today connection: Software caused connection abort
+12-17 08:27:08.610  6105  6136 I TwillRelays: wss://relay.primal.net connection: Software caused connection abort
+12-17 08:27:08.610  6105  6473 I TwillRelays: wss://indexer.coracle.social connection: Software caused connection abort
+12-17 08:27:08.611  6105  6517 I TwillRelays: wss://relay.damus.io connection: Software caused connection abort
+12-17 08:27:08.611  6105  6135 I TwillRelays: wss://nos.lol connection: Software caused connection abort
+12-17 08:27:08.611  6105  6471 I TwillRelays: wss://relay.noswhere.com connection: Software caused connection abort
+12-17 08:27:11.726  6105  6689 I TwillRelays: wss://relay.primal.net connected
+12-17 08:27:11.888  6105  6697 I TwillRelays: wss://nos.lol connected
+12-17 08:27:14.429  6704  6704 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:27:14.434  6704  6704 I AndroidRuntime: Using default boot image
+12-17 08:27:14.434  6704  6704 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:27:14.581  6704  6704 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:27:15.659  6704  6704 D AndroidRuntime: Shutting down VM
+12-17 08:27:39.805  6742  6742 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:27:39.810  6742  6742 I AndroidRuntime: Using default boot image
+12-17 08:27:39.810  6742  6742 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:27:39.950  6742  6742 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:27:41.014  6742  6742 D AndroidRuntime: Shutting down VM
+12-17 08:27:47.928  6772  6772 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:27:47.934  6772  6772 I AndroidRuntime: Using default boot image
+12-17 08:27:47.934  6772  6772 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:27:48.080  6772  6772 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:27:49.157  6772  6772 D AndroidRuntime: Shutting down VM
+12-17 08:27:50.584  6105  6795 I TwillRelays: wss://relay.damus.io connected
+12-17 08:27:56.197  6803  6803 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:27:56.200  6803  6803 I AndroidRuntime: Using default boot image
+12-17 08:27:56.200  6803  6803 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:27:56.313  6803  6803 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:27:57.396  6803  6803 D AndroidRuntime: Shutting down VM
+12-17 08:28:01.897  6829  6829 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:28:01.903  6829  6829 I AndroidRuntime: Using default boot image
+12-17 08:28:01.903  6829  6829 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:28:02.034  6829  6829 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:28:03.091  6829  6829 D AndroidRuntime: Shutting down VM
+12-17 08:28:06.090  6852  6852 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:28:06.097  6852  6852 I AndroidRuntime: Using default boot image
+12-17 08:28:06.097  6852  6852 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:28:06.204  6852  6852 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:28:07.265  6852  6852 D AndroidRuntime: Shutting down VM
+12-17 08:28:14.158  6888  6888 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:28:14.170  6888  6888 I AndroidRuntime: Using default boot image
+12-17 08:28:14.170  6888  6888 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:28:14.319  6888  6888 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:28:15.404  6888  6888 D AndroidRuntime: Shutting down VM
+12-17 08:28:54.854  6962  6962 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:28:54.858  6962  6962 I AndroidRuntime: Using default boot image
+12-17 08:28:54.858  6962  6962 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:28:54.999  6962  6962 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:28:56.113  6962  6962 D AndroidRuntime: Shutting down VM
+12-17 08:29:01.092  6986  6986 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:29:01.097  6986  6986 I AndroidRuntime: Using default boot image
+12-17 08:29:01.097  6986  6986 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:29:01.203  6986  6986 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:29:02.256  6986  6986 D AndroidRuntime: Shutting down VM
+12-17 08:29:07.662  7017  7017 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:29:07.668  7017  7017 I AndroidRuntime: Using default boot image
+12-17 08:29:07.668  7017  7017 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:29:07.812  7017  7017 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:29:08.847  7017  7017 D AndroidRuntime: Shutting down VM
+12-17 08:29:10.202  6105  7039 I TwillRelays: wss://relay.damus.io connected
+12-17 08:29:10.388  6105  7039 I TwillRelays: wss://relay.damus.io refused kind 1059: banned: too many rate-limit violations, try again later
+12-17 08:29:19.223  7055  7055 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:29:19.228  7055  7055 I AndroidRuntime: Using default boot image
+12-17 08:29:19.228  7055  7055 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:29:19.371  7055  7055 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:29:20.434  7055  7055 D AndroidRuntime: Shutting down VM
+12-17 08:29:22.905  7080  7080 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:29:22.912  7080  7080 I AndroidRuntime: Using default boot image
+12-17 08:29:22.912  7080  7080 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:29:23.050  7080  7080 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:29:24.110  7080  7080 D AndroidRuntime: Shutting down VM
+12-17 08:29:29.504  7110  7110 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:29:29.509  7110  7110 I AndroidRuntime: Using default boot image
+12-17 08:29:29.509  7110  7110 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:29:29.654  7110  7110 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:29:30.737  7110  7110 D AndroidRuntime: Shutting down VM
+12-17 08:29:33.757  7132  7132 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:29:33.761  7132  7132 I AndroidRuntime: Using default boot image
+12-17 08:29:33.761  7132  7132 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:29:33.865  7132  7132 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:29:34.916  7132  7132 D AndroidRuntime: Shutting down VM
+12-17 08:29:38.050  7159  7159 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:29:38.062  7159  7159 I AndroidRuntime: Using default boot image
+12-17 08:29:38.062  7159  7159 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:29:38.184  7159  7159 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:29:39.244  7159  7159 D AndroidRuntime: Shutting down VM
+12-17 08:29:46.662  7189  7189 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:29:46.666  7189  7189 I AndroidRuntime: Using default boot image
+12-17 08:29:46.666  7189  7189 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:29:46.810  7189  7189 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:29:47.852  7189  7189 D AndroidRuntime: Shutting down VM
+12-17 08:30:23.721   621  1276 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=nostr+walletconnect://9235f29a5bfbca93ccdb62b81007113f2d0604380b0908d0813794df4afb3999/... flg=0x10000000 xflg=0x4 cmp=app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity} with LAUNCH_MULTIPLE from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-17 08:30:23.722  1025  1058 V WindowManagerShell: Transition requested (#24): android.os.BinderProxy@be39717 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=11 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=app.twill.perf cmp=app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity } baseActivity=ComponentInfo{app.twill.perf/com.android.messaging.ui.MainActivity} topActivity=ComponentInfo{app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity} origActivity=ComponentInfo{app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity} realActivity=ComponentInfo{app.twill.perf/com.android.messaging.ui.MainActivity} numActivities=2 lastActiveTime=623992 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@aba8704} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{7a6e4ed com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=true isActivityStackTransparent=false lastNonFullscreenBounds=Rect(276, 696 - 805, 1776) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 24 }
+12-17 08:30:23.766   621  1807 D CoreBackPreview: Window{773ec99 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@98e2b3f, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-17 08:30:23.844   621  1805 D CoreBackPreview: Window{10db955 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8539cf8, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-17 08:30:23.844   621  1805 D CoreBackPreview: Window{10db955 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@53d95d1, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+12-17 08:30:24.154  1025  1058 V WindowManagerShell:         {m=OPEN f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{211465117 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity)/@0x81ddf22 sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=-1->0 r=-1->0:-1 bc=ffffffff component=app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity opt={t=FROM_STYLE mUserId=0}}
+12-17 08:30:24.158   621   666 I ActivityTaskManager: Displayed app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity for user 0: +422ms
+12-17 08:30:24.158   621   666 V WindowManager: Sent Transition (#24) createdAt=12-17 08:30:23.717 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=11 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=app.twill.perf cmp=app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity } baseActivity=ComponentInfo{app.twill.perf/com.android.messaging.ui.MainActivity} topActivity=ComponentInfo{app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity} origActivity=ComponentInfo{app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity} realActivity=ComponentInfo{app.twill.perf/com.android.messaging.ui.MainActivity} numActivities=2 lastActiveTime=623992 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{79c4b87 Task{df81fcb #11 type=standard A=10216:app.twill.perf}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{3fc2e09 com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=true isActivityStackTransparent=false lastNonFullscreenBounds=Rect(276, 696 - 805, 1776) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 24 }
+12-17 08:30:24.158   621   666 V WindowManager:         {m=OPEN f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{211465117 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity)/@0xb8bdbd3 sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=-1->0 r=-1->0:-1 bc=ffffffff component=app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity opt={t=FROM_STYLE mUserId=0}}
+12-17 08:30:24.159  1025  1058 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=24 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=OPEN f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{211465117 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity)/@0x81ddf22 sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=-1->0 r=-1->0:-1 bc=ffffffff component=app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity opt={t=FROM_STYLE mUserId=0}}]}
+12-17 08:30:24.159  1025  1058 V WindowManagerShell: start default transition animation, info = {id=24 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=OPEN f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{211465117 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity)/@0x81ddf22 sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=-1->0 r=-1->0:-1 bc=ffffffff component=app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity opt={t=FROM_STYLE mUserId=0}}]}
+12-17 08:30:24.278   621  1276 D CoreBackPreview: Window{10db955 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@643428, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+12-17 08:30:24.402   621  1807 D CoreBackPreview: Window{10db955 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a9a406c, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+12-17 08:30:25.217   621  1655 D CoreBackPreview: Window{10db955 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e7650b1, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+12-17 08:30:25.217   621  1655 D CoreBackPreview: Window{10db955 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@edc7996, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+12-17 08:30:29.782  7244  7244 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:30:29.788  7244  7244 I AndroidRuntime: Using default boot image
+12-17 08:30:29.788  7244  7244 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:30:29.936  7244  7244 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:30:30.994  7244  7244 D AndroidRuntime: Shutting down VM
+12-17 08:30:32.072  6105  6128 I TwillWallet: open: 2 relays, info=true
+12-17 08:30:32.081  6105  6128 I TwillWallet: call get_info: request df5b1810
+12-17 08:30:32.364  6105  7268 I NostrMessenger: Request kind 23194 to 2 relays: accepted
+12-17 08:30:32.896  6105  6128 I TwillWallet: call get_info: response 77adc800
+12-17 08:30:32.907  6105  6128 I TwillWallet: call get_info: request 89b96096
+12-17 08:30:33.206  6105  7266 I NostrMessenger: Request kind 23194 to 2 relays: accepted
+12-17 08:30:33.575  6105  7266 I TwillWallet: call get_info: response c0ad1bfe
+12-17 08:30:33.576  6105  7266 I TwillWallet: call get_balance: request 6e58d973
+12-17 08:30:33.856  6105  6128 I NostrMessenger: Request kind 23194 to 2 relays: accepted
+12-17 08:30:34.223  6105  7267 I TwillWallet: call get_balance: response 8ec45c84
+12-17 08:30:34.239   621   666 V WindowManager:         {m=CLOSE f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{211465117 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity)/@0xb8bdbd3 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 bc=ffffffff component=app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity opt={t=FROM_STYLE mUserId=0}}
+12-17 08:30:34.247  1025  1058 V WindowManagerShell:         {m=CLOSE f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{211465117 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity)/@0xf8bdcff sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 bc=ffffffff component=app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity opt={t=FROM_STYLE mUserId=0}}
+12-17 08:30:34.250  1025  1058 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=25 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=CLOSE f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{211465117 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity)/@0xf8bdcff sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 bc=ffffffff component=app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity opt={t=FROM_STYLE mUserId=0}}]}
+12-17 08:30:34.252  1025  1058 V WindowManagerShell: start default transition animation, info = {id=25 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=CLOSE f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{211465117 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity)/@0xf8bdcff sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 bc=ffffffff component=app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity opt={t=FROM_STYLE mUserId=0}}]}
+12-17 08:30:34.432  6105  6105 D VRI[NostrWalletLinkActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-17 08:30:34.432  6105  6105 D VRI[NostrWalletLinkActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-17 08:30:45.895  7293  7293 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:30:45.900  7293  7293 I AndroidRuntime: Using default boot image
+12-17 08:30:45.900  7293  7293 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:30:46.040  7293  7293 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:30:47.101  7293  7293 D AndroidRuntime: Shutting down VM
+12-17 08:30:58.557  7319  7319 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:30:58.562  7319  7319 I AndroidRuntime: Using default boot image
+12-17 08:30:58.562  7319  7319 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:30:58.713  7319  7319 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:30:59.776  7319  7319 D AndroidRuntime: Shutting down VM
+12-17 08:31:00.735  7335  7335 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:31:00.740  7335  7335 I AndroidRuntime: Using default boot image
+12-17 08:31:00.740  7335  7335 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:31:00.887  7335  7335 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:31:01.948  7335  7335 D AndroidRuntime: Shutting down VM
+12-17 08:31:04.921  7352  7352 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:31:04.926  7352  7352 I AndroidRuntime: Using default boot image
+12-17 08:31:04.926  7352  7352 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:31:05.035  7352  7352 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:31:06.074  7352  7352 D AndroidRuntime: Shutting down VM
+12-17 08:31:09.032  7368  7368 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:31:09.036  7368  7368 I AndroidRuntime: Using default boot image
+12-17 08:31:09.036  7368  7368 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:31:09.143  7368  7368 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:31:10.196  7368  7368 D AndroidRuntime: Shutting down VM
+12-17 08:31:13.132  7385  7385 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:31:13.137  7385  7385 I AndroidRuntime: Using default boot image
+12-17 08:31:13.137  7385  7385 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:31:13.245  7385  7385 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:31:14.314  7385  7385 D AndroidRuntime: Shutting down VM
+12-17 08:31:17.250  7402  7402 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:31:17.255  7402  7402 I AndroidRuntime: Using default boot image
+12-17 08:31:17.255  7402  7402 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:31:17.368  7402  7402 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:31:18.472  7402  7402 D AndroidRuntime: Shutting down VM
+12-17 08:31:21.466  7420  7420 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:31:21.469  7420  7420 I AndroidRuntime: Using default boot image
+12-17 08:31:21.469  7420  7420 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:31:21.577  7420  7420 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:31:22.638  7420  7420 D AndroidRuntime: Shutting down VM
+12-17 08:31:28.644  7491  7491 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:31:28.649  7491  7491 I AndroidRuntime: Using default boot image
+12-17 08:31:28.649  7491  7491 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:31:28.777  7491  7491 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:31:29.834  7491  7491 D AndroidRuntime: Shutting down VM
+12-17 08:31:32.783  7513  7513 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:31:32.787  7513  7513 I AndroidRuntime: Using default boot image
+12-17 08:31:32.787  7513  7513 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:31:32.898  7513  7513 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:31:34.027  7513  7513 D AndroidRuntime: Shutting down VM
+12-17 08:31:37.024  7530  7530 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:31:37.029  7530  7530 I AndroidRuntime: Using default boot image
+12-17 08:31:37.029  7530  7530 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:31:37.137  7530  7530 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:31:38.189  7530  7530 D AndroidRuntime: Shutting down VM
+12-17 08:31:41.141  7546  7546 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:31:41.144  7546  7546 I AndroidRuntime: Using default boot image
+12-17 08:31:41.145  7546  7546 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:31:41.257  7546  7546 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:31:42.329  7546  7546 D AndroidRuntime: Shutting down VM
+12-17 08:31:45.269  7563  7563 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:31:45.274  7563  7563 I AndroidRuntime: Using default boot image
+12-17 08:31:45.274  7563  7563 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:31:45.381  7563  7563 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:31:46.498  7563  7563 D AndroidRuntime: Shutting down VM
+12-17 08:31:49.473  7579  7579 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:31:49.483  7579  7579 I AndroidRuntime: Using default boot image
+12-17 08:31:49.483  7579  7579 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:31:49.614  7579  7579 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:31:50.667  7579  7579 D AndroidRuntime: Shutting down VM
+12-17 08:31:53.658  7595  7595 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:31:53.665  7595  7595 I AndroidRuntime: Using default boot image
+12-17 08:31:53.665  7595  7595 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:31:53.775  7595  7595 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:31:54.832  7595  7595 D AndroidRuntime: Shutting down VM
+12-17 08:31:57.777  7611  7611 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:31:57.781  7611  7611 I AndroidRuntime: Using default boot image
+12-17 08:31:57.781  7611  7611 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:31:57.902  7611  7611 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:31:59.016  7611  7611 D AndroidRuntime: Shutting down VM
+12-17 08:32:01.977  7627  7627 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:32:01.982  7627  7627 I AndroidRuntime: Using default boot image
+12-17 08:32:01.982  7627  7627 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:32:02.118  7627  7627 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:32:03.164  7627  7627 D AndroidRuntime: Shutting down VM
+12-17 08:32:06.131  7644  7644 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:32:06.136  7644  7644 I AndroidRuntime: Using default boot image
+12-17 08:32:06.136  7644  7644 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:32:06.247  7644  7644 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:32:07.331  7644  7644 D AndroidRuntime: Shutting down VM
+12-17 08:32:10.266  7660  7660 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:32:10.271  7660  7660 I AndroidRuntime: Using default boot image
+12-17 08:32:10.271  7660  7660 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:32:10.379  7660  7660 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:32:11.454  7660  7660 D AndroidRuntime: Shutting down VM
+12-17 08:32:14.403  7676  7676 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:32:14.408  7676  7676 I AndroidRuntime: Using default boot image
+12-17 08:32:14.408  7676  7676 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:32:14.546  7676  7676 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:32:15.597  7676  7676 D AndroidRuntime: Shutting down VM
+12-17 08:32:37.717  7731  7731 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:32:37.722  7731  7731 I AndroidRuntime: Using default boot image
+12-17 08:32:37.722  7731  7731 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:32:37.866  7731  7731 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:32:38.921  7731  7731 D AndroidRuntime: Shutting down VM
+12-17 08:32:41.853  7747  7747 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:32:41.858  7747  7747 I AndroidRuntime: Using default boot image
+12-17 08:32:41.858  7747  7747 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:32:41.967  7747  7747 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:32:43.002  7747  7747 D AndroidRuntime: Shutting down VM
+12-17 08:32:45.934  7762  7762 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:32:45.937  7762  7762 I AndroidRuntime: Using default boot image
+12-17 08:32:45.937  7762  7762 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:32:46.046  7762  7762 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:32:47.104  7762  7762 D AndroidRuntime: Shutting down VM
+12-17 08:32:50.053  7777  7777 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:32:50.058  7777  7777 I AndroidRuntime: Using default boot image
+12-17 08:32:50.058  7777  7777 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:32:50.163  7777  7777 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:32:51.219  7777  7777 D AndroidRuntime: Shutting down VM
+12-17 08:32:54.166  7792  7792 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:32:54.171  7792  7792 I AndroidRuntime: Using default boot image
+12-17 08:32:54.171  7792  7792 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:32:54.275  7792  7792 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:32:55.319  7792  7792 D AndroidRuntime: Shutting down VM
+12-17 08:32:58.272  7807  7807 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:32:58.276  7807  7807 I AndroidRuntime: Using default boot image
+12-17 08:32:58.276  7807  7807 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:32:58.384  7807  7807 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:32:59.432  7807  7807 D AndroidRuntime: Shutting down VM
+12-17 08:33:16.542  6105  6697 I TwillRelays: wss://nos.lol connection: Software caused connection abort
+12-17 08:33:16.544  6105  6689 I TwillRelays: wss://relay.primal.net connection: Software caused connection abort
+12-17 08:33:16.674  7854  7854 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:33:16.679  7854  7854 I AndroidRuntime: Using default boot image
+12-17 08:33:16.679  7854  7854 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:33:16.814  7854  7854 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:33:17.851  7854  7854 D AndroidRuntime: Shutting down VM
+12-17 08:33:18.704  6105  7867 I TwillRelays: wss://relay.primal.net connection: Unable to resolve host "relay.primal.net": No address associated with hostname
+12-17 08:33:19.032  6105  7871 I TwillRelays: wss://nos.lol connection: Unable to resolve host "nos.lol": No address associated with hostname
+12-17 08:33:20.815  7873  7873 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:33:20.819  7873  7873 I AndroidRuntime: Using default boot image
+12-17 08:33:20.819  7873  7873 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:33:20.929  7873  7873 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:33:21.976  7873  7873 D AndroidRuntime: Shutting down VM
+12-17 08:33:24.919  7889  7889 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:33:24.923  7889  7889 I AndroidRuntime: Using default boot image
+12-17 08:33:24.924  7889  7889 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:33:25.030  7889  7889 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:33:26.060  7889  7889 D AndroidRuntime: Shutting down VM
+12-17 08:33:29.000  7905  7905 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:33:29.006  7905  7905 I AndroidRuntime: Using default boot image
+12-17 08:33:29.006  7905  7905 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:33:29.112  7905  7905 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:33:30.166  7905  7905 D AndroidRuntime: Shutting down VM
+12-17 08:33:33.101  7921  7921 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:33:33.105  7921  7921 I AndroidRuntime: Using default boot image
+12-17 08:33:33.105  7921  7921 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:33:33.217  7921  7921 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:33:34.264  7921  7921 D AndroidRuntime: Shutting down VM
+12-17 08:33:37.217  7937  7937 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:33:37.222  7937  7937 I AndroidRuntime: Using default boot image
+12-17 08:33:37.222  7937  7937 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:33:37.331  7937  7937 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:33:38.368  7937  7937 D AndroidRuntime: Shutting down VM
+12-17 08:33:41.345  7953  7953 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:33:41.348  7953  7953 I AndroidRuntime: Using default boot image
+12-17 08:33:41.348  7953  7953 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:33:41.455  7953  7953 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:33:42.495  7953  7953 D AndroidRuntime: Shutting down VM
+12-17 08:33:45.435  7969  7969 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:33:45.438  7969  7969 I AndroidRuntime: Using default boot image
+12-17 08:33:45.439  7969  7969 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:33:45.541  7969  7969 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:33:46.587  7969  7969 D AndroidRuntime: Shutting down VM
+12-17 08:33:49.522  7985  7985 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:33:49.525  7985  7985 I AndroidRuntime: Using default boot image
+12-17 08:33:49.525  7985  7985 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:33:49.630  7985  7985 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:33:50.681  7985  7985 D AndroidRuntime: Shutting down VM
+12-17 08:33:53.611  8001  8001 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:33:53.616  8001  8001 I AndroidRuntime: Using default boot image
+12-17 08:33:53.616  8001  8001 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:33:53.726  8001  8001 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:33:54.759  8001  8001 D AndroidRuntime: Shutting down VM
+12-17 08:33:57.695  8017  8017 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:33:57.700  8017  8017 I AndroidRuntime: Using default boot image
+12-17 08:33:57.700  8017  8017 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:33:57.808  8017  8017 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:33:58.880  8017  8017 D AndroidRuntime: Shutting down VM
+12-17 08:34:01.822  8032  8032 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:34:01.826  8032  8032 I AndroidRuntime: Using default boot image
+12-17 08:34:01.826  8032  8032 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:34:01.937  8032  8032 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:34:02.965  8032  8032 D AndroidRuntime: Shutting down VM
+12-17 08:34:05.936  8048  8048 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:34:05.940  8048  8048 I AndroidRuntime: Using default boot image
+12-17 08:34:05.940  8048  8048 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:34:06.047  8048  8048 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:34:07.081  8048  8048 D AndroidRuntime: Shutting down VM
+12-17 08:34:11.048  8063  8063 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:34:11.053  8063  8063 I AndroidRuntime: Using default boot image
+12-17 08:34:11.053  8063  8063 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:34:11.160  8063  8063 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:34:12.222  8063  8063 D AndroidRuntime: Shutting down VM
+12-17 08:34:15.163  8079  8079 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:34:15.167  8079  8079 I AndroidRuntime: Using default boot image
+12-17 08:34:15.167  8079  8079 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:34:15.272  8079  8079 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:34:16.305  8079  8079 D AndroidRuntime: Shutting down VM
+12-17 08:34:19.265  8095  8095 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:34:19.269  8095  8095 I AndroidRuntime: Using default boot image
+12-17 08:34:19.269  8095  8095 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:34:19.378  8095  8095 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:34:20.427  8095  8095 D AndroidRuntime: Shutting down VM
+12-17 08:34:23.365  8111  8111 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:34:23.368  8111  8111 I AndroidRuntime: Using default boot image
+12-17 08:34:23.368  8111  8111 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:34:23.473  8111  8111 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:34:24.527  8111  8111 D AndroidRuntime: Shutting down VM
+12-17 08:34:27.461  8126  8126 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:34:27.465  8126  8126 I AndroidRuntime: Using default boot image
+12-17 08:34:27.465  8126  8126 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:34:27.568  8126  8126 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:34:28.614  8126  8126 D AndroidRuntime: Shutting down VM
+12-17 08:34:31.572  8142  8142 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:34:31.577  8142  8142 I AndroidRuntime: Using default boot image
+12-17 08:34:31.577  8142  8142 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:34:31.680  8142  8142 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:34:32.710  8142  8142 D AndroidRuntime: Shutting down VM
+12-17 08:34:35.676  8159  8159 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:34:35.680  8159  8159 I AndroidRuntime: Using default boot image
+12-17 08:34:35.680  8159  8159 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:34:35.792  8159  8159 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:34:36.832  8159  8159 D AndroidRuntime: Shutting down VM
+12-17 08:34:42.779  8181  8181 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:34:42.785  8181  8181 I AndroidRuntime: Using default boot image
+12-17 08:34:42.785  8181  8181 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:34:42.925  8181  8181 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:34:43.977  8181  8181 D AndroidRuntime: Shutting down VM
+12-17 08:34:46.912  8197  8197 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:34:46.916  8197  8197 I AndroidRuntime: Using default boot image
+12-17 08:34:46.916  8197  8197 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:34:47.022  8197  8197 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:34:48.093  8197  8197 D AndroidRuntime: Shutting down VM
+12-17 08:34:51.032  8213  8213 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:34:51.036  8213  8213 I AndroidRuntime: Using default boot image
+12-17 08:34:51.036  8213  8213 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:34:51.142  8213  8213 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:34:52.180  8213  8213 D AndroidRuntime: Shutting down VM
+12-17 08:34:55.109  8228  8228 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:34:55.114  8228  8228 I AndroidRuntime: Using default boot image
+12-17 08:34:55.114  8228  8228 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:34:55.227  8228  8228 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:34:56.263  8228  8228 D AndroidRuntime: Shutting down VM
+12-17 08:34:59.191  8244  8244 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:34:59.196  8244  8244 I AndroidRuntime: Using default boot image
+12-17 08:34:59.196  8244  8244 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:34:59.305  8244  8244 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:35:00.345  8244  8244 D AndroidRuntime: Shutting down VM
+12-17 08:35:03.281  8259  8259 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:35:03.285  8259  8259 I AndroidRuntime: Using default boot image
+12-17 08:35:03.285  8259  8259 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:35:03.397  8259  8259 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:35:04.437  8259  8259 D AndroidRuntime: Shutting down VM
+12-17 08:35:24.390  8289  8289 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:35:24.396  8289  8289 I AndroidRuntime: Using default boot image
+12-17 08:35:24.396  8289  8289 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:35:24.537  8289  8289 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:35:25.588  8289  8289 D AndroidRuntime: Shutting down VM
+12-17 08:35:28.525  8305  8305 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:35:28.530  8305  8305 I AndroidRuntime: Using default boot image
+12-17 08:35:28.530  8305  8305 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:35:28.641  8305  8305 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:35:29.689  8305  8305 D AndroidRuntime: Shutting down VM
+12-17 08:35:32.641  8321  8321 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:35:32.645  8321  8321 I AndroidRuntime: Using default boot image
+12-17 08:35:32.645  8321  8321 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:35:32.752  8321  8321 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:35:33.783  8321  8321 D AndroidRuntime: Shutting down VM
+12-17 08:35:36.716  8336  8336 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:35:36.721  8336  8336 I AndroidRuntime: Using default boot image
+12-17 08:35:36.722  8336  8336 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:35:36.828  8336  8336 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:35:37.856  8336  8336 D AndroidRuntime: Shutting down VM
+12-17 08:35:40.787  8352  8352 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:35:40.790  8352  8352 I AndroidRuntime: Using default boot image
+12-17 08:35:40.790  8352  8352 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:35:40.897  8352  8352 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:35:41.927  8352  8352 D AndroidRuntime: Shutting down VM
+12-17 08:35:44.866  8368  8368 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:35:44.871  8368  8368 I AndroidRuntime: Using default boot image
+12-17 08:35:44.871  8368  8368 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:35:44.975  8368  8368 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:35:46.004  8368  8368 D AndroidRuntime: Shutting down VM
+12-17 08:35:48.968  8384  8384 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:35:48.973  8384  8384 I AndroidRuntime: Using default boot image
+12-17 08:35:48.973  8384  8384 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:35:49.079  8384  8384 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:35:50.109  8384  8384 D AndroidRuntime: Shutting down VM
+12-17 08:35:56.045  8407  8407 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:35:56.051  8407  8407 I AndroidRuntime: Using default boot image
+12-17 08:35:56.051  8407  8407 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:35:56.188  8407  8407 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:35:57.250  8407  8407 D AndroidRuntime: Shutting down VM
+12-17 08:36:00.179  8423  8423 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:36:00.184  8423  8423 I AndroidRuntime: Using default boot image
+12-17 08:36:00.184  8423  8423 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:36:00.292  8423  8423 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:36:01.329  8423  8423 D AndroidRuntime: Shutting down VM
+12-17 08:36:04.264  8440  8440 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:36:04.269  8440  8440 I AndroidRuntime: Using default boot image
+12-17 08:36:04.269  8440  8440 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:36:04.379  8440  8440 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:36:05.441  8440  8440 D AndroidRuntime: Shutting down VM
+12-17 08:36:08.376  8455  8455 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:36:08.381  8455  8455 I AndroidRuntime: Using default boot image
+12-17 08:36:08.381  8455  8455 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:36:08.489  8455  8455 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:36:09.539  8455  8455 D AndroidRuntime: Shutting down VM
+12-17 08:36:12.476  8471  8471 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:36:12.480  8471  8471 I AndroidRuntime: Using default boot image
+12-17 08:36:12.480  8471  8471 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:36:12.585  8471  8471 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:36:13.615  8471  8471 D AndroidRuntime: Shutting down VM
+12-17 08:36:16.549  8487  8487 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:36:16.553  8487  8487 I AndroidRuntime: Using default boot image
+12-17 08:36:16.553  8487  8487 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:36:16.662  8487  8487 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:36:17.711  8487  8487 D AndroidRuntime: Shutting down VM
+12-17 08:36:50.596  8556  8556 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:36:50.602  8556  8556 I AndroidRuntime: Using default boot image
+12-17 08:36:50.602  8556  8556 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:36:50.729  8556  8556 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:36:51.802  8556  8556 D AndroidRuntime: Shutting down VM
+12-17 08:36:54.744  8573  8573 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:36:54.748  8573  8573 I AndroidRuntime: Using default boot image
+12-17 08:36:54.748  8573  8573 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:36:54.855  8573  8573 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:36:55.898  8573  8573 D AndroidRuntime: Shutting down VM
+12-17 08:36:58.839  8591  8591 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:36:58.843  8591  8591 I AndroidRuntime: Using default boot image
+12-17 08:36:58.843  8591  8591 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:36:58.955  8591  8591 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:36:59.998  8591  8591 D AndroidRuntime: Shutting down VM
+12-17 08:37:02.956  8608  8608 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:37:02.960  8608  8608 I AndroidRuntime: Using default boot image
+12-17 08:37:02.960  8608  8608 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:37:03.068  8608  8608 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:37:04.122  8608  8608 D AndroidRuntime: Shutting down VM
+12-17 08:37:07.059  8623  8623 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:37:07.063  8623  8623 I AndroidRuntime: Using default boot image
+12-17 08:37:07.063  8623  8623 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:37:07.171  8623  8623 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:37:08.219  8623  8623 D AndroidRuntime: Shutting down VM
+12-17 08:37:11.154  8639  8639 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:37:11.160  8639  8639 I AndroidRuntime: Using default boot image
+12-17 08:37:11.160  8639  8639 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:37:11.268  8639  8639 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:37:12.311  8639  8639 D AndroidRuntime: Shutting down VM
+12-17 08:37:15.275  8655  8655 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:37:15.280  8655  8655 I AndroidRuntime: Using default boot image
+12-17 08:37:15.281  8655  8655 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:37:15.388  8655  8655 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:37:16.433  8655  8655 D AndroidRuntime: Shutting down VM
+12-17 08:37:21.375  8678  8678 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:37:21.382  8678  8678 I AndroidRuntime: Using default boot image
+12-17 08:37:21.382  8678  8678 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:37:21.502  8678  8678 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:37:22.581  8678  8678 D AndroidRuntime: Shutting down VM
+12-17 08:37:25.524  8694  8694 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:37:25.529  8694  8694 I AndroidRuntime: Using default boot image
+12-17 08:37:25.529  8694  8694 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:37:25.635  8694  8694 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:37:26.667  8694  8694 D AndroidRuntime: Shutting down VM
+12-17 08:37:29.630  8710  8710 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:37:29.633  8710  8710 I AndroidRuntime: Using default boot image
+12-17 08:37:29.633  8710  8710 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:37:29.738  8710  8710 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:37:30.781  8710  8710 D AndroidRuntime: Shutting down VM
+12-17 08:37:33.717  8725  8725 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:37:33.721  8725  8725 I AndroidRuntime: Using default boot image
+12-17 08:37:33.721  8725  8725 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:37:33.827  8725  8725 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:37:34.880  8725  8725 D AndroidRuntime: Shutting down VM
+12-17 08:37:37.814  8741  8741 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:37:37.819  8741  8741 I AndroidRuntime: Using default boot image
+12-17 08:37:37.819  8741  8741 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:37:37.926  8741  8741 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:37:38.981  8741  8741 D AndroidRuntime: Shutting down VM
+12-17 08:37:41.918  8756  8756 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:37:41.924  8756  8756 I AndroidRuntime: Using default boot image
+12-17 08:37:41.924  8756  8756 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:37:42.032  8756  8756 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:37:43.066  8756  8756 D AndroidRuntime: Shutting down VM
+12-17 08:37:46.052  8771  8771 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:37:46.057  8771  8771 I AndroidRuntime: Using default boot image
+12-17 08:37:46.057  8771  8771 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:37:46.159  8771  8771 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:37:47.200  8771  8771 D AndroidRuntime: Shutting down VM
+12-17 08:37:56.137  8794  8794 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:37:56.143  8794  8794 I AndroidRuntime: Using default boot image
+12-17 08:37:56.143  8794  8794 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:37:56.262  8794  8794 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:37:57.310  8794  8794 D AndroidRuntime: Shutting down VM
+12-17 08:38:06.519  8838  8866 I TwillRelays: connecting
+12-17 08:38:07.215  8838  8871 I TwillRelays: wss://relay.primal.net connected
+12-17 08:38:07.488  8838  8870 I TwillRelays: wss://nos.lol connected
+12-17 08:38:09.409  8894  8894 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:38:09.415  8894  8894 I AndroidRuntime: Using default boot image
+12-17 08:38:09.415  8894  8894 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:38:09.529  8894  8894 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:38:10.604  8894  8894 D AndroidRuntime: Shutting down VM
+12-17 08:38:12.625  8918  8918 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:38:12.629  8918  8918 I AndroidRuntime: Using default boot image
+12-17 08:38:12.629  8918  8918 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:38:12.734  8918  8918 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:38:13.789  8918  8918 D AndroidRuntime: Shutting down VM
+12-17 08:38:28.543  8971  8971 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:38:28.548  8971  8971 I AndroidRuntime: Using default boot image
+12-17 08:38:28.548  8971  8971 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:38:28.663  8971  8971 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:38:29.737  8971  8971 D AndroidRuntime: Shutting down VM
+12-17 08:38:42.530  9019  9019 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:38:42.534  9019  9019 I AndroidRuntime: Using default boot image
+12-17 08:38:42.534  9019  9019 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:38:42.648  9019  9019 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:38:43.702  9019  9019 D AndroidRuntime: Shutting down VM
+12-17 08:38:49.061  9049  9049 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:38:49.065  9049  9049 I AndroidRuntime: Using default boot image
+12-17 08:38:49.065  9049  9049 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:38:49.182  9049  9049 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:38:50.228  9049  9049 D AndroidRuntime: Shutting down VM
+12-17 08:38:58.028  9093  9093 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:38:58.032  9093  9093 I AndroidRuntime: Using default boot image
+12-17 08:38:58.032  9093  9093 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:38:58.142  9093  9093 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:38:59.179  9093  9093 D AndroidRuntime: Shutting down VM
+12-17 08:39:03.221  9119  9119 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:39:03.226  9119  9119 I AndroidRuntime: Using default boot image
+12-17 08:39:03.226  9119  9119 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:39:03.330  9119  9119 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:39:04.374  9119  9119 D AndroidRuntime: Shutting down VM
+12-17 08:39:13.106  9167  9167 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:39:13.111  9167  9167 I AndroidRuntime: Using default boot image
+12-17 08:39:13.111  9167  9167 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:39:13.228  9167  9167 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:39:14.279  9167  9167 D AndroidRuntime: Shutting down VM
+12-17 08:39:20.693  9197  9197 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:39:20.697  9197  9197 I AndroidRuntime: Using default boot image
+12-17 08:39:20.697  9197  9197 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:39:20.814  9197  9197 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:39:21.858  9197  9197 D AndroidRuntime: Shutting down VM
+12-17 08:39:27.269  9226  9226 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:39:27.273  9226  9226 I AndroidRuntime: Using default boot image
+12-17 08:39:27.273  9226  9226 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:39:27.386  9226  9226 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:39:28.437  9226  9226 D AndroidRuntime: Shutting down VM
+12-17 08:39:30.715  9249  9284 I TwillRelays: wss://relay.primal.net connected
+12-17 08:39:30.827  9249  9283 I TwillRelays: wss://nos.lol connected
+12-17 08:39:43.901  9325  9325 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:39:43.909  9325  9325 I AndroidRuntime: Using default boot image
+12-17 08:39:43.909  9325  9325 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:39:44.047  9325  9325 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:39:45.095  9325  9325 D AndroidRuntime: Shutting down VM
+12-17 08:39:49.104  9348  9348 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:39:49.108  9348  9348 I AndroidRuntime: Using default boot image
+12-17 08:39:49.109  9348  9348 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:39:49.219  9348  9348 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:39:50.281  9348  9348 D AndroidRuntime: Shutting down VM
+12-17 08:39:59.253  9382  9382 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:39:59.259  9382  9382 I AndroidRuntime: Using default boot image
+12-17 08:39:59.259  9382  9382 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:39:59.381  9382  9382 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:40:00.431  9382  9382 D AndroidRuntime: Shutting down VM
+12-17 08:40:06.847  9412  9412 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:40:06.852  9412  9412 I AndroidRuntime: Using default boot image
+12-17 08:40:06.853  9412  9412 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:40:06.982  9412  9412 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:40:08.076  9412  9412 D AndroidRuntime: Shutting down VM
+12-17 08:40:13.506  9441  9441 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:40:13.511  9441  9441 I AndroidRuntime: Using default boot image
+12-17 08:40:13.511  9441  9441 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:40:13.639  9441  9441 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:40:14.762  9441  9441 D AndroidRuntime: Shutting down VM
+12-17 08:40:17.748  9249  9270 I TwillRelays: connecting
+12-17 08:40:18.334  9249  9474 I TwillRelays: wss://nos.lol connected
+12-17 08:40:18.502  9249  9475 I TwillRelays: wss://relay.primal.net connected
+12-17 08:40:23.126  9526  9526 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:40:23.132  9526  9526 I AndroidRuntime: Using default boot image
+12-17 08:40:23.132  9526  9526 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:40:23.245  9526  9526 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:40:24.329  9526  9526 D AndroidRuntime: Shutting down VM
+12-17 08:40:31.058  9249  9474 I TwillRelays: wss://nos.lol connection: Software caused connection abort
+12-17 08:40:31.058  9249  9475 I TwillRelays: wss://relay.primal.net connection: Software caused connection abort
+12-17 08:40:35.442  9249  9605 I TwillRelays: wss://relay.primal.net connection: Unable to resolve host "relay.primal.net": No address associated with hostname
+12-17 08:40:35.665  9249  9607 I TwillRelays: wss://nos.lol connection: Unable to resolve host "nos.lol": No address associated with hostname
+12-17 08:40:53.498  9663  9691 I TwillRelays: connecting
+12-17 08:40:54.266  9663  9708 I TwillRelays: wss://relay.primal.net connected
+12-17 08:40:54.470  9663  9703 I TwillRelays: wss://nos.lol connected
+12-17 08:40:56.741  9729  9729 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:40:56.747  9729  9729 I AndroidRuntime: Using default boot image
+12-17 08:40:56.747  9729  9729 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:40:56.875  9729  9729 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:40:57.959  9729  9729 D AndroidRuntime: Shutting down VM
+12-17 08:41:05.530  9767  9767 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:41:05.534  9767  9767 I AndroidRuntime: Using default boot image
+12-17 08:41:05.534  9767  9767 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:41:05.697  9767  9767 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:41:06.744  9767  9767 D AndroidRuntime: Shutting down VM
+12-17 08:41:15.377  9808  9834 I TwillRelays: connecting
+12-17 08:41:16.077  9808  9850 I TwillRelays: wss://relay.primal.net connected
+12-17 08:41:16.187  9808  9845 I TwillRelays: wss://nos.lol connected
+12-17 08:41:18.282  9865  9865 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:41:18.290  9865  9865 I AndroidRuntime: Using default boot image
+12-17 08:41:18.290  9865  9865 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:41:18.410  9865  9865 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:41:19.514  9865  9865 D AndroidRuntime: Shutting down VM
+12-17 08:41:22.901  9897  9897 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:41:22.906  9897  9897 I AndroidRuntime: Using default boot image
+12-17 08:41:22.906  9897  9897 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:41:23.034  9897  9897 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:41:24.087  9897  9897 D AndroidRuntime: Shutting down VM
+12-17 08:41:27.501  9927  9927 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:41:27.506  9927  9927 I AndroidRuntime: Using default boot image
+12-17 08:41:27.506  9927  9927 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:41:27.630  9927  9927 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:41:28.680  9927  9927 D AndroidRuntime: Shutting down VM
+12-17 08:41:33.078  9961  9961 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:41:33.082  9961  9961 I AndroidRuntime: Using default boot image
+12-17 08:41:33.082  9961  9961 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:41:33.207  9961  9961 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:41:34.258  9961  9961 D AndroidRuntime: Shutting down VM
+12-17 08:41:39.674 10000 10000 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:41:39.679 10000 10000 I AndroidRuntime: Using default boot image
+12-17 08:41:39.679 10000 10000 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:41:39.800 10000 10000 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:41:40.847 10000 10000 D AndroidRuntime: Shutting down VM
+12-17 08:41:41.982  9808  9840 I TwillWallet: open: 2 relays, info=true
+12-17 08:41:41.984  9808  9840 I TwillWallet: call get_info: request d9a2655c
+12-17 08:41:42.291  9808  9840 I NostrMessenger: Request kind 23194 to 2 relays: accepted
+12-17 08:41:44.256  9808  9841 I TwillWallet: call get_balance: request 367b8778
+12-17 08:41:45.270 10034 10034 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:41:45.275 10034 10034 I AndroidRuntime: Using default boot image
+12-17 08:41:45.275 10034 10034 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:41:45.394 10034 10034 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:41:46.434 10034 10034 D AndroidRuntime: Shutting down VM
+12-17 08:41:51.892 10073 10073 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:41:51.897 10073 10073 I AndroidRuntime: Using default boot image
+12-17 08:41:51.897 10073 10073 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:41:52.021 10073 10073 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:41:53.067 10073 10073 D AndroidRuntime: Shutting down VM
+12-17 08:42:01.604  9808  9850 I TwillRelays: wss://relay.primal.net connection: Software caused connection abort
+12-17 08:42:01.605  9808  9845 I TwillRelays: wss://nos.lol connection: Software caused connection abort
+12-17 08:42:04.197  9808 10126 I TwillRelays: wss://relay.primal.net connection: Unable to resolve host "relay.primal.net": No address associated with hostname
+12-17 08:42:04.502  9808 10128 I TwillRelays: wss://nos.lol connection: Unable to resolve host "nos.lol": No address associated with hostname
+12-17 08:42:17.308 10243 10273 I TwillRelays: connecting
+12-17 08:42:18.007 10243 10281 I TwillRelays: wss://relay.primal.net connected
+12-17 08:42:18.357 10243 10280 I TwillRelays: wss://nos.lol connected
+12-17 08:42:20.638 10307 10307 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:42:20.643 10307 10307 I AndroidRuntime: Using default boot image
+12-17 08:42:20.643 10307 10307 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:42:20.774 10307 10307 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:42:21.868 10307 10307 D AndroidRuntime: Shutting down VM
+12-17 08:42:29.680 10345 10345 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:42:29.685 10345 10345 I AndroidRuntime: Using default boot image
+12-17 08:42:29.685 10345 10345 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:42:29.863 10345 10345 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:42:30.900 10345 10345 D AndroidRuntime: Shutting down VM
+12-17 08:42:38.925 10387 10417 I TwillRelays: connecting
+12-17 08:42:39.745 10387 10427 I TwillRelays: wss://relay.primal.net connected
+12-17 08:42:39.753 10387 10422 I TwillRelays: wss://nos.lol connected
+12-17 08:42:41.957 10445 10445 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:42:41.962 10445 10445 I AndroidRuntime: Using default boot image
+12-17 08:42:41.962 10445 10445 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:42:42.086 10445 10445 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:42:43.181 10445 10445 D AndroidRuntime: Shutting down VM
+12-17 08:42:46.614 10476 10476 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:42:46.620 10476 10476 I AndroidRuntime: Using default boot image
+12-17 08:42:46.620 10476 10476 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:42:46.751 10476 10476 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:42:47.816 10476 10476 D AndroidRuntime: Shutting down VM
+12-17 08:42:51.231 10506 10506 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:42:51.237 10506 10506 I AndroidRuntime: Using default boot image
+12-17 08:42:51.237 10506 10506 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:42:51.366 10506 10506 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:42:52.435 10506 10506 D AndroidRuntime: Shutting down VM
+12-17 08:42:56.879 10541 10541 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:42:56.886 10541 10541 I AndroidRuntime: Using default boot image
+12-17 08:42:56.886 10541 10541 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:42:57.013 10541 10541 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:42:58.069 10541 10541 D AndroidRuntime: Shutting down VM
+12-17 08:43:03.520 10580 10580 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:43:03.524 10580 10580 I AndroidRuntime: Using default boot image
+12-17 08:43:03.524 10580 10580 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:43:03.654 10580 10580 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:43:04.716 10580 10580 D AndroidRuntime: Shutting down VM
+12-17 08:43:05.937 10387 10413 I TwillWallet: open: 2 relays, info=true
+12-17 08:43:05.939 10387 10413 I TwillWallet: call get_info: request 9c7c73c2
+12-17 08:43:06.243 10387 10413 I NostrMessenger: Request kind 23194 to 2 relays: accepted
+12-17 08:43:08.177 10387 10413 I TwillWallet: call get_balance: request a250022b
+12-17 08:43:09.126 10616 10616 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:43:09.130 10616 10616 I AndroidRuntime: Using default boot image
+12-17 08:43:09.130 10616 10616 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:43:09.257 10616 10616 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:43:10.301 10616 10616 D AndroidRuntime: Shutting down VM
+12-17 08:43:15.758 10655 10655 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:43:15.763 10655 10655 I AndroidRuntime: Using default boot image
+12-17 08:43:15.763 10655 10655 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:43:15.891 10655 10655 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:43:16.953 10655 10655 D AndroidRuntime: Shutting down VM
+12-17 08:43:25.449 10387 10427 I TwillRelays: wss://relay.primal.net connection: Software caused connection abort
+12-17 08:43:25.451 10387 10422 I TwillRelays: wss://nos.lol connection: Software caused connection abort
+12-17 08:43:27.876 10387 10708 I TwillRelays: wss://relay.primal.net connection: Unable to resolve host "relay.primal.net": No address associated with hostname
+12-17 08:43:28.076 10387 10710 I TwillRelays: wss://nos.lol connection: Unable to resolve host "nos.lol": No address associated with hostname
+12-17 08:43:51.518 10838 10866 I TwillRelays: connecting
+12-17 08:43:52.210 10838 10875 I TwillRelays: wss://relay.primal.net connected
+12-17 08:43:52.486 10838 10874 I TwillRelays: wss://nos.lol connected
+12-17 08:43:54.845 10900 10900 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:43:54.850 10900 10900 I AndroidRuntime: Using default boot image
+12-17 08:43:54.850 10900 10900 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:43:54.973 10900 10900 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:43:56.106 10900 10900 D AndroidRuntime: Shutting down VM
+12-17 08:44:03.978 10941 10941 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:44:03.985 10941 10941 I AndroidRuntime: Using default boot image
+12-17 08:44:03.985 10941 10941 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:44:04.141 10941 10941 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:44:05.191 10941 10941 D AndroidRuntime: Shutting down VM
+12-17 08:44:13.190 10983 11019 I TwillRelays: connecting
+12-17 08:44:13.921 10983 11023 I TwillRelays: wss://relay.primal.net connected
+12-17 08:44:14.041 10983 11022 I TwillRelays: wss://nos.lol connected
+12-17 08:44:16.125 11042 11042 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:44:16.130 11042 11042 I AndroidRuntime: Using default boot image
+12-17 08:44:16.130 11042 11042 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:44:16.257 11042 11042 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:44:17.346 11042 11042 D AndroidRuntime: Shutting down VM
+12-17 08:44:20.749 11073 11073 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:44:20.754 11073 11073 I AndroidRuntime: Using default boot image
+12-17 08:44:20.754 11073 11073 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:44:20.880 11073 11073 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:44:21.962 11073 11073 D AndroidRuntime: Shutting down VM
+12-17 08:44:25.342 11102 11102 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:44:25.348 11102 11102 I AndroidRuntime: Using default boot image
+12-17 08:44:25.349 11102 11102 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:44:25.475 11102 11102 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:44:26.528 11102 11102 D AndroidRuntime: Shutting down VM
+12-17 08:44:30.927 11137 11137 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:44:30.932 11137 11137 I AndroidRuntime: Using default boot image
+12-17 08:44:30.932 11137 11137 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:44:31.056 11137 11137 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:44:32.107 11137 11137 D AndroidRuntime: Shutting down VM
+12-17 08:44:37.553 11176 11176 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:44:37.557 11176 11176 I AndroidRuntime: Using default boot image
+12-17 08:44:37.557 11176 11176 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:44:37.684 11176 11176 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:44:38.747 11176 11176 D AndroidRuntime: Shutting down VM
+12-17 08:44:39.884 10983 11010 I TwillWallet: open: 2 relays, info=true
+12-17 08:44:39.885 10983 11010 I TwillWallet: call get_info: request 11c629af
+12-17 08:44:40.164 10983 11012 I NostrMessenger: Request kind 23194 to 2 relays: accepted
+12-17 08:44:42.166 10983 11020 I TwillWallet: call get_balance: request 779b0a74
+12-17 08:44:43.183 11211 11211 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:44:43.188 11211 11211 I AndroidRuntime: Using default boot image
+12-17 08:44:43.188 11211 11211 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:44:43.318 11211 11211 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:44:44.365 11211 11211 D AndroidRuntime: Shutting down VM
+12-17 08:44:49.770 11250 11250 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:44:49.774 11250 11250 I AndroidRuntime: Using default boot image
+12-17 08:44:49.774 11250 11250 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:44:49.898 11250 11250 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:44:50.955 11250 11250 D AndroidRuntime: Shutting down VM
+12-17 08:44:59.528 10983 11023 I TwillRelays: wss://relay.primal.net connection: Software caused connection abort
+12-17 08:44:59.528 10983 11022 I TwillRelays: wss://nos.lol connection: Software caused connection abort
+12-17 08:45:01.894 10983 11302 I TwillRelays: wss://nos.lol connection: Unable to resolve host "nos.lol": No address associated with hostname
+12-17 08:45:02.014 10983 11304 I TwillRelays: wss://relay.primal.net connection: Unable to resolve host "relay.primal.net": No address associated with hostname
+12-17 08:45:15.338 11393 11421 I TwillRelays: connecting
+12-17 08:45:16.020 11393 11430 I TwillRelays: wss://relay.primal.net connected
+12-17 08:45:16.155 11393 11429 I TwillRelays: wss://nos.lol connected
+12-17 08:45:18.561 11458 11458 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:45:18.566 11458 11458 I AndroidRuntime: Using default boot image
+12-17 08:45:18.566 11458 11458 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:45:18.680 11458 11458 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:45:19.744 11458 11458 D AndroidRuntime: Shutting down VM
+12-17 08:45:27.241 11497 11497 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:45:27.245 11497 11497 I AndroidRuntime: Using default boot image
+12-17 08:45:27.245 11497 11497 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:45:27.376 11497 11497 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:45:28.458 11497 11497 D AndroidRuntime: Shutting down VM
+12-17 08:45:36.561 11540 11565 I TwillRelays: connecting
+12-17 08:45:37.255 11540 11576 I TwillRelays: wss://relay.primal.net connected
+12-17 08:45:37.436 11540 11575 I TwillRelays: wss://nos.lol connected
+12-17 08:45:39.448 11594 11594 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:45:39.453 11594 11594 I AndroidRuntime: Using default boot image
+12-17 08:45:39.453 11594 11594 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:45:39.572 11594 11594 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:45:40.645 11594 11594 D AndroidRuntime: Shutting down VM
+12-17 08:45:44.045 11625 11625 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:45:44.050 11625 11625 I AndroidRuntime: Using default boot image
+12-17 08:45:44.050 11625 11625 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:45:44.167 11625 11625 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:45:45.236 11625 11625 D AndroidRuntime: Shutting down VM
+12-17 08:45:48.631 11656 11656 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:45:48.636 11656 11656 I AndroidRuntime: Using default boot image
+12-17 08:45:48.636 11656 11656 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:45:48.749 11656 11656 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:45:49.797 11656 11656 D AndroidRuntime: Shutting down VM
+12-17 08:45:54.211 11690 11690 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:45:54.217 11690 11690 I AndroidRuntime: Using default boot image
+12-17 08:45:54.217 11690 11690 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:45:54.334 11690 11690 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:45:55.402 11690 11690 D AndroidRuntime: Shutting down VM
+12-17 08:46:00.831 11729 11729 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:46:00.835 11729 11729 I AndroidRuntime: Using default boot image
+12-17 08:46:00.835 11729 11729 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:46:00.949 11729 11729 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:46:02.019 11729 11729 D AndroidRuntime: Shutting down VM
+12-17 08:46:03.179 11540 11573 I TwillWallet: open: 2 relays, info=true
+12-17 08:46:03.181 11540 11573 I TwillWallet: call get_info: request 8fe26e75
+12-17 08:46:03.473 11540 11571 I NostrMessenger: Request kind 23194 to 2 relays: accepted
+12-17 08:46:05.420 11540 11572 I TwillWallet: call get_balance: request 4804a058
+12-17 08:46:06.443 11764 11764 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:46:06.447 11764 11764 I AndroidRuntime: Using default boot image
+12-17 08:46:06.447 11764 11764 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:46:06.554 11764 11764 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:46:07.585 11764 11764 D AndroidRuntime: Shutting down VM
+12-17 08:46:12.990 11803 11803 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 08:46:12.993 11803 11803 I AndroidRuntime: Using default boot image
+12-17 08:46:12.994 11803 11803 I AndroidRuntime: Leaving lock profiling enabled
+12-17 08:46:13.102 11803 11803 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-17 08:46:14.144 11803 11803 D AndroidRuntime: Shutting down VM
+12-17 08:46:22.701 11540 11575 I TwillRelays: wss://nos.lol connection: Software caused connection abort
+12-17 08:46:22.702 11540 11576 I TwillRelays: wss://relay.primal.net connection: Software caused connection abort
+12-17 08:46:24.934 11540 11857 I TwillRelays: wss://relay.primal.net connection: Unable to resolve host "relay.primal.net": No address associated with hostname
+12-17 08:46:25.588 11540 11859 I TwillRelays: wss://nos.lol connection: Unable to resolve host "nos.lol": No address associated with hostname

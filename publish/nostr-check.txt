@@ -1,0 +1,9 @@
+ACCOUNT npub1kznwd5x2cgx336257ruddfhxdeztd3tdd005nxlx90rmzjgeuxfqwccawu
+FROM SOMEONE ELSE 5a6f0ecad8333ee12f9b340275f28c5d1d9287b6e749e3d78f105b6b6b1ecfc0 kind 14
+FROM SOMEONE ELSE 817549dcdd99b4ea90c6cc8c737cf7751662d556cf395e13dbe04134c8d11b9f kind 14
+FROM SOMEONE ELSE c62a30d925a181aac4fa5da087464f6356c7bfb280725c5a5d334da7719cbbf2 kind 14
+OPENED (1797495988, 14, 'Sounds good', [], [])
+OPENED (1797496070, 7, '👍', [['e', '43fafe1b2efd298388fbe415b185e071c8cd0a57419660de7f6ce927870f9185'], ['k', '14']], [])
+OPENED (1797496096, 14, '1 works', [['e', 'ad51de89fde08613cee8e49292787d99af133cb70c69f63420dd2cf783fe558b']], [])
+OPENED (1797496149, 5, '', [['e', 'd7d2e068377dd424ad1c94dca5a4de6f971d20b88f2f89f4076c4b2f5043f047'], ['k', '14']], [])
+RELAY LIST kept ['wss://nos.lol', 'wss://relay.primal.net']

@@ -1,0 +1,290 @@
+Performing Streamed Install
+Success
+first-run: topResumedActivity=ActivityRecord{222377999 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+first-run-sent: topResumedActivity=ActivityRecord{169419066 u0 app.twill.perf/com.android.messaging.ui.MainActivity
+sms-bubble-1-menu: topResumedActivity=ActivityRecord{169419066 u0 app.twill.perf/com.android.messaging.ui.MainActivity
+sms-bubble-2-open: topResumedActivity=ActivityRecord{138491206 u0 app.twill.perf/com.android.messaging.ui.conversation.ConversationActivity
+sms-bubble-3-collapsed: topResumedActivity=ActivityRecord{169419066 u0 app.twill.perf/com.android.messaging.ui.MainActivity
+nostr test peer: npub1v633ugfjcvdc4cvfmxvz2mxns9sjlqsdtqep0d76exsftyju5t7s0ldqar
+wss://relay.damus.io ["OK","697fb03dcc5905c58b952ccfe416f9ba0698da4cdfb27339c3ff287212563db2",true,""]
+wss://nos.lol ["OK","697fb03dcc5905c58b952ccfe416f9ba0698da4cdfb27339c3ff287212563db2",true,""]
+wss://relay.primal.net ["OK","697fb03dcc5905c58b952ccfe416f9ba0698da4cdfb27339c3ff287212563db2",true,""]
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=app.twill.perf }
+Status: ok
+LaunchState: COLD
+Activity: app.twill.perf/com.android.messaging.ui.MainActivity
+TotalTime: 2023
+WaitTime: 2030
+Complete
+nostr-1-key-dialog: topResumedActivity=ActivityRecord{9189732 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-2-signed-in: topResumedActivity=ActivityRecord{9189732 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-3-picker: topResumedActivity=ActivityRecord{9189732 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-4-new-chat: topResumedActivity=ActivityRecord{9189732 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-5-not-set-up: topResumedActivity=ActivityRecord{9189732 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-6-inbox: topResumedActivity=ActivityRecord{9189732 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=app.twill.perf }
+Status: ok
+LaunchState: COLD
+Activity: app.twill.perf/com.android.messaging.ui.MainActivity
+TotalTime: 2405
+WaitTime: 2420
+Complete
+nostr-7-suggestions: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wss://relay.damus.io failed: server rejected WebSocket connection: HTTP 503
+wss://relay.primal.net ["OK","5f3b0f7e84039bb210e457d23f98960b20556c5b2fba02e012ee9460e5fe9add",true,""]
+wss://nos.lol ["OK","5f3b0f7e84039bb210e457d23f98960b20556c5b2fba02e012ee9460e5fe9add",true,""]
+wss://relay.primal.net ["OK","3ff4cefa630cf85f9c3e3d3500217076c7e1e81d2bdaaf0518d68138c70ba9da",true,""]
+wss://nos.lol ["OK","3ff4cefa630cf85f9c3e3d3500217076c7e1e81d2bdaaf0518d68138c70ba9da",true,""]
+wss://relay.primal.net ["OK","830c0c72a3b4a11711a5a287b2a505a528b2204a96245c4b943f2d5994c73f61",true,""]
+wss://nos.lol ["OK","830c0c72a3b4a11711a5a287b2a505a528b2204a96245c4b943f2d5994c73f61",true,""]
+wss://relay.damus.io ["OK","2fd8d262804d775693ba67f26a7d5da5adaaf04fe38c243157d354dcc8500c8b",true,""]
+wss://relay.damus.io ["OK","8c22bbae731a12bf3620a36bb3663a7e46a69f5e198370d71417ddb955353c2e",true,""]
+wss://relay.damus.io ["OK","b9f225cb97da79518951bba3428eb830e23dac49f602bcf0b12f243c2c2153fd",true,""]
+wss://relay.primal.net ["OK","2fd8d262804d775693ba67f26a7d5da5adaaf04fe38c243157d354dcc8500c8b",true,""]
+wss://nos.lol ["OK","2fd8d262804d775693ba67f26a7d5da5adaaf04fe38c243157d354dcc8500c8b",true,""]
+wss://relay.primal.net ["OK","8c22bbae731a12bf3620a36bb3663a7e46a69f5e198370d71417ddb955353c2e",true,""]
+wss://nos.lol ["OK","8c22bbae731a12bf3620a36bb3663a7e46a69f5e198370d71417ddb955353c2e",true,""]
+wss://nos.lol ["OK","b9f225cb97da79518951bba3428eb830e23dac49f602bcf0b12f243c2c2153fd",true,""]
+wss://relay.primal.net ["OK","b9f225cb97da79518951bba3428eb830e23dac49f602bcf0b12f243c2c2153fd",true,""]
+wss://relay.damus.io ["OK","58d915f9754c7264a8d2144d6738ef088a07f28ff6f812eb10c657fc47284613",true,""]
+wss://relay.damus.io ["OK","bf86d264faadb09f08c6817b4636879068b05bae5f337fb46de0961e43fb35e3",true,""]
+wss://relay.damus.io ["OK","e8fa558b5b64f5e5482017f2e98cb9c09978ecd56b40126b6046ca799971253f",false,"rate-limited: you are noting too much"]
+wss://relay.primal.net ["OK","58d915f9754c7264a8d2144d6738ef088a07f28ff6f812eb10c657fc47284613",true,""]
+wss://nos.lol ["OK","58d915f9754c7264a8d2144d6738ef088a07f28ff6f812eb10c657fc47284613",true,""]
+wss://nos.lol ["OK","bf86d264faadb09f08c6817b4636879068b05bae5f337fb46de0961e43fb35e3",true,""]
+wss://relay.primal.net ["OK","bf86d264faadb09f08c6817b4636879068b05bae5f337fb46de0961e43fb35e3",true,""]
+wss://nos.lol ["OK","e8fa558b5b64f5e5482017f2e98cb9c09978ecd56b40126b6046ca799971253f",true,""]
+wss://relay.primal.net ["OK","e8fa558b5b64f5e5482017f2e98cb9c09978ecd56b40126b6046ca799971253f",true,""]
+nostr-8-notification: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-9-reply-typing: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-10-replied: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-8a-bubble: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+nostr-8b-bubble-open: topResumedActivity=ActivityRecord{177622819 u0 app.twill.perf/com.android.messaging.ui.conversation.ConversationActivity
+nostr-8c-bubble-closed: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=app.twill.perf }
+Warning: Activity not started, its current task has been brought to the front
+Status: ok
+LaunchState: HOT
+Activity: app.twill.perf/com.android.messaging.ui.MainActivity
+TotalTime: 1125
+WaitTime: 1131
+Complete
+nostr-11-chat-after-reply: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wss://relay.damus.io ["OK","6c6a9fe4528168e1fc8d532e2a2cfc463e618973ad51b1b0d601b0c160b4c6ec",true,""]
+wss://relay.damus.io ["OK","5dd23f84a0252ae8f0da8469e497a652cf6d6cb249b65e5d5547e670db4e8f4c",true,""]
+wss://relay.damus.io ["OK","0c4b15d86ae90f1a1476e549b324c9957488d589dc8902c630225146b1a539a5",true,""]
+wss://relay.primal.net ["OK","6c6a9fe4528168e1fc8d532e2a2cfc463e618973ad51b1b0d601b0c160b4c6ec",true,""]
+wss://nos.lol ["OK","6c6a9fe4528168e1fc8d532e2a2cfc463e618973ad51b1b0d601b0c160b4c6ec",true,""]
+wss://relay.primal.net ["OK","5dd23f84a0252ae8f0da8469e497a652cf6d6cb249b65e5d5547e670db4e8f4c",true,""]
+wss://nos.lol ["OK","5dd23f84a0252ae8f0da8469e497a652cf6d6cb249b65e5d5547e670db4e8f4c",true,""]
+wss://nos.lol ["OK","0c4b15d86ae90f1a1476e549b324c9957488d589dc8902c630225146b1a539a5",true,""]
+wss://relay.primal.net ["OK","0c4b15d86ae90f1a1476e549b324c9957488d589dc8902c630225146b1a539a5",true,""]
+wss://relay.damus.io ["OK","b89b8e5a2adb0be97553c1e42fd7e68a81837171101fb53bb7f3ff7e40801313",true,""]
+wss://relay.damus.io ["OK","6c71c05579f1224e94101e44d186abab5139a6a81d1417e11ddc216959671567",true,""]
+wss://relay.damus.io ["OK","9e9354c927a3e2ca84daf51783b447457bc0312ed37a1f37aad07d6178b2b3cc",false,"rate-limited: you are noting too much"]
+wss://nos.lol ["OK","b89b8e5a2adb0be97553c1e42fd7e68a81837171101fb53bb7f3ff7e40801313",true,""]
+wss://relay.primal.net ["OK","b89b8e5a2adb0be97553c1e42fd7e68a81837171101fb53bb7f3ff7e40801313",true,""]
+wss://nos.lol ["OK","6c71c05579f1224e94101e44d186abab5139a6a81d1417e11ddc216959671567",true,""]
+wss://relay.primal.net ["OK","6c71c05579f1224e94101e44d186abab5139a6a81d1417e11ddc216959671567",true,""]
+wss://relay.primal.net ["OK","9e9354c927a3e2ca84daf51783b447457bc0312ed37a1f37aad07d6178b2b3cc",true,""]
+wss://nos.lol ["OK","9e9354c927a3e2ca84daf51783b447457bc0312ed37a1f37aad07d6178b2b3cc",true,""]
+nostr-11a-incoming-reply-reaction: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-11b-message-actions: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-11c-replying: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-11d-replied-reacted: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wss://relay.damus.io ["OK","c9c6c90e729faa7e383f8a85c255e3904d97914f133f26202ed517d0af3d8476",true,""]
+wss://relay.damus.io ["OK","334e33530e7da345802916e2a8ef7b27a8cf7b76b5baa078840557dbb10a53e3",true,""]
+wss://relay.damus.io ["OK","01b548cff6609a7cf97c74c22b97cf27e51431d001d71e00f068263f6859ba39",false,"rate-limited: you are noting too much"]
+wss://nos.lol ["OK","c9c6c90e729faa7e383f8a85c255e3904d97914f133f26202ed517d0af3d8476",true,""]
+wss://relay.primal.net ["OK","c9c6c90e729faa7e383f8a85c255e3904d97914f133f26202ed517d0af3d8476",true,""]
+wss://relay.primal.net ["OK","334e33530e7da345802916e2a8ef7b27a8cf7b76b5baa078840557dbb10a53e3",true,""]
+wss://nos.lol ["OK","334e33530e7da345802916e2a8ef7b27a8cf7b76b5baa078840557dbb10a53e3",true,""]
+wss://nos.lol ["OK","01b548cff6609a7cf97c74c22b97cf27e51431d001d71e00f068263f6859ba39",true,""]
+wss://relay.primal.net ["OK","01b548cff6609a7cf97c74c22b97cf27e51431d001d71e00f068263f6859ba39",true,""]
+nostr-11e-expiring: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wss://relay.damus.io ["OK","e50c804d888dddcffc6b6f8b1f33ffc60a1070936082f8e43626ebe10d1ea31e",false,"rate-limited: you are noting too much"]
+wss://relay.damus.io ["OK","d4bfa3af5ae8408c0e2ecb884bc65ca70e0bc0a3a6d72fc58675719cb145cd88",false,"banned: too many rate-limit violations, 
+wss://relay.damus.io ["OK","2e8d30b4e46ca0ce2e311c6aeea921e567e32d252de9d73867e786e831ee825e",false,"banned: too many rate-limit violations, 
+wss://relay.primal.net ["OK","e50c804d888dddcffc6b6f8b1f33ffc60a1070936082f8e43626ebe10d1ea31e",true,""]
+wss://nos.lol ["OK","e50c804d888dddcffc6b6f8b1f33ffc60a1070936082f8e43626ebe10d1ea31e",true,""]
+wss://relay.primal.net ["OK","d4bfa3af5ae8408c0e2ecb884bc65ca70e0bc0a3a6d72fc58675719cb145cd88",true,""]
+wss://nos.lol ["OK","d4bfa3af5ae8408c0e2ecb884bc65ca70e0bc0a3a6d72fc58675719cb145cd88",true,""]
+wss://relay.primal.net ["OK","2e8d30b4e46ca0ce2e311c6aeea921e567e32d252de9d73867e786e831ee825e",true,""]
+wss://nos.lol ["OK","2e8d30b4e46ca0ce2e311c6aeea921e567e32d252de9d73867e786e831ee825e",true,""]
+nostr-11f-reply-unsent: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-11g-delete-dialog: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-11h-deleted: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+ACCOUNT npub1kznwd5x2cgx336257ruddfhxdeztd3tdd005nxlx90rmzjgeuxfqwccawu
+FROM SOMEONE ELSE 5a6f0ecad8333ee12f9b340275f28c5d1d9287b6e749e3d78f105b6b6b1ecfc0 kind 14
+FROM SOMEONE ELSE 817549dcdd99b4ea90c6cc8c737cf7751662d556cf395e13dbe04134c8d11b9f kind 14
+FROM SOMEONE ELSE c62a30d925a181aac4fa5da087464f6356c7bfb280725c5a5d334da7719cbbf2 kind 14
+OPENED (1797495988, 14, 'Sounds good', [], [])
+OPENED (1797496070, 7, '👍', [['e', '43fafe1b2efd298388fbe415b185e071c8cd0a57419660de7f6ce927870f9185'], ['k', '14']], [])
+OPENED (1797496096, 14, '1 works', [['e', 'ad51de89fde08613cee8e49292787d99af133cb70c69f63420dd2cf783fe558b']], [])
+OPENED (1797496149, 5, '', [['e', 'd7d2e068377dd424ad1c94dca5a4de6f971d20b88f2f89f4076c4b2f5043f047'], ['k', '14']], [])
+RELAY LIST kept ['wss://nos.lol', 'wss://relay.primal.net']
+nostr-11i-timer-dialog: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-11j-send-longpress: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-11k-schedule-dialog: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-11l-expired: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+Starting: Intent { act=android.intent.action.VIEW dat=nostr+walletconnect://9235f29a5bfbca93ccdb62b81007113f2d0604380b0908d0813794df4afb3999/... }
+Status: ok
+LaunchState: WARM
+Activity: app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity
+TotalTime: 422
+WaitTime: 472
+Complete
+nostr-12-wallet-link: topResumedActivity=ActivityRecord{211465117 u0 app.twill.perf/com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity
+nostr-12a-connecting: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-12b-connecting: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-12c-connected: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-12-wallet-connected: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+settings-nostr-relays: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+settings-main: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+settings-sms: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+settings-sms-2: topResumedActivity=ActivityRecord{138316442 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+nostr-13-pay-confirm: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+nostr-14-paying: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+nostr-15-paid: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+nostr-16-zap-sheet: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+nostr-17-zapping: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+nostr-18-zap-result-1: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+nostr-18-zap-result-2: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+nostr-18-zap-result-3: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+nostr-18-zap-result-4: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+nostr-19-menu: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+nostr-20-bubble-from-menu: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+nostr-21-bubble-collapsed: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=app.twill.perf }
+Status: ok
+LaunchState: COLD
+Activity: app.twill.perf/com.android.messaging.ui.MainActivity
+TotalTime: 1762
+WaitTime: 1765
+Complete
+bottom-bar-1-setting: topResumedActivity=ActivityRecord{151814938 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+bottom-bar-2-sms: topResumedActivity=ActivityRecord{151814938 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+bottom-bar-3-nostr-swiped: topResumedActivity=ActivityRecord{151814938 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+bottom-bar-4-start-chat: topResumedActivity=ActivityRecord{151814938 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+bottom-bar-5-back-to-sms: topResumedActivity=ActivityRecord{151814938 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+bottom-bar-6-nostr-tapped: topResumedActivity=ActivityRecord{151814938 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+widget-list-picker-search: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+widget-list-picker: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+widget-list-picked: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+widget-list-added: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+widget-conversation-picker-search: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+widget-conversation-picker: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+widget-conversation-picked: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+widget-conversation-picker: topResumedActivity=ActivityRecord{49957461 u0 app.twill.perf/com.android.messaging.ui.WidgetPickConversationActivity
+widget-conversation-added: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+{"android.theme.customization.theme_style":"MONOCHROMATIC","android.theme.customization.color_source":"preset","android.theme.customization.system_palette":"808080","android.theme.customization.accent_color":"808080","_applied_timestamp":1797496833510}
+other-light-00-system-settings: topResumedActivity=ActivityRecord{42604231 u0 com.android.settings/.homepage.SettingsHomepageActivity
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=app.twill.perf }
+Status: ok
+LaunchState: COLD
+Activity: app.twill.perf/com.android.messaging.ui.MainActivity
+TotalTime: 1921
+WaitTime: 1922
+Complete
+other-light-01-conversation-list: topResumedActivity=ActivityRecord{38235736 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-light-02-search: topResumedActivity=ActivityRecord{38235736 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-light-02-search-opened: topResumedActivity=ActivityRecord{38235736 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=app.twill.perf }
+Status: ok
+LaunchState: COLD
+Activity: app.twill.perf/com.android.messaging.ui.MainActivity
+TotalTime: 1825
+WaitTime: 1938
+Complete
+other-light-03-twill-settings: topResumedActivity=ActivityRecord{134648237 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-light-04-sms-settings: topResumedActivity=ActivityRecord{134648237 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-light-04-archived: topResumedActivity=ActivityRecord{134648237 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-light-04-blocked: topResumedActivity=ActivityRecord{134648237 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-light-05-nostr-settings: topResumedActivity=ActivityRecord{134648237 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-light-06-deltachat-settings: topResumedActivity=ActivityRecord{134648237 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-light-07-conversation: topResumedActivity=ActivityRecord{134648237 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-light-08-widgets: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+other-light-09-widgets-page-2: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+other-dark-00-system-settings: topResumedActivity=ActivityRecord{261872502 u0 com.android.settings/.homepage.SettingsHomepageActivity
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=app.twill.perf }
+Status: ok
+LaunchState: COLD
+Activity: app.twill.perf/com.android.messaging.ui.MainActivity
+TotalTime: 1942
+WaitTime: 1944
+Complete
+other-dark-01-conversation-list: topResumedActivity=ActivityRecord{51981565 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-dark-02-search: topResumedActivity=ActivityRecord{51981565 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-dark-02-search-opened: topResumedActivity=ActivityRecord{51981565 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=app.twill.perf }
+Status: ok
+LaunchState: COLD
+Activity: app.twill.perf/com.android.messaging.ui.MainActivity
+TotalTime: 2392
+WaitTime: 2410
+Complete
+other-dark-03-twill-settings: topResumedActivity=ActivityRecord{57226858 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-dark-04-sms-settings: topResumedActivity=ActivityRecord{57226858 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-dark-04-archived: topResumedActivity=ActivityRecord{57226858 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-dark-04-blocked: topResumedActivity=ActivityRecord{57226858 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-dark-05-nostr-settings: topResumedActivity=ActivityRecord{57226858 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-dark-06-deltachat-settings: topResumedActivity=ActivityRecord{57226858 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-dark-07-conversation: topResumedActivity=ActivityRecord{57226858 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+other-dark-08-widgets: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+other-dark-09-widgets-page-2: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+{"android.theme.customization.theme_style":"TONAL_SPOT","android.theme.customization.color_source":"home_wallpaper","_applied_timestamp":1797497010949}
+wallpaper-light-00-system-settings: topResumedActivity=ActivityRecord{262104654 u0 com.android.settings/.homepage.SettingsHomepageActivity
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=app.twill.perf }
+Status: ok
+LaunchState: COLD
+Activity: app.twill.perf/com.android.messaging.ui.MainActivity
+TotalTime: 2131
+WaitTime: 2177
+Complete
+wallpaper-light-01-conversation-list: topResumedActivity=ActivityRecord{113960580 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-light-02-search: topResumedActivity=ActivityRecord{113960580 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-light-02-search-opened: topResumedActivity=ActivityRecord{113960580 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=app.twill.perf }
+Status: ok
+LaunchState: COLD
+Activity: app.twill.perf/com.android.messaging.ui.MainActivity
+TotalTime: 2117
+WaitTime: 2125
+Complete
+wallpaper-light-03-twill-settings: topResumedActivity=ActivityRecord{53455614 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-light-04-sms-settings: topResumedActivity=ActivityRecord{53455614 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-light-04-archived: topResumedActivity=ActivityRecord{53455614 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-light-04-blocked: topResumedActivity=ActivityRecord{53455614 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-light-05-nostr-settings: topResumedActivity=ActivityRecord{53455614 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-light-06-deltachat-settings: topResumedActivity=ActivityRecord{53455614 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-light-07-conversation: topResumedActivity=ActivityRecord{53455614 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-light-08-widgets: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+wallpaper-light-09-widgets-page-2: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+wallpaper-dark-00-system-settings: topResumedActivity=ActivityRecord{255989090 u0 com.android.settings/.homepage.SettingsHomepageActivity
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=app.twill.perf }
+Status: ok
+LaunchState: COLD
+Activity: app.twill.perf/com.android.messaging.ui.MainActivity
+TotalTime: 1815
+WaitTime: 1817
+Complete
+wallpaper-dark-01-conversation-list: topResumedActivity=ActivityRecord{78570739 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-dark-02-search: topResumedActivity=ActivityRecord{78570739 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-dark-02-search-opened: topResumedActivity=ActivityRecord{78570739 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=app.twill.perf }
+Status: ok
+LaunchState: COLD
+Activity: app.twill.perf/com.android.messaging.ui.MainActivity
+TotalTime: 2071
+WaitTime: 2159
+Complete
+wallpaper-dark-03-twill-settings: topResumedActivity=ActivityRecord{117194251 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-dark-04-sms-settings: topResumedActivity=ActivityRecord{117194251 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-dark-04-archived: topResumedActivity=ActivityRecord{117194251 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-dark-04-blocked: topResumedActivity=ActivityRecord{117194251 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-dark-05-nostr-settings: topResumedActivity=ActivityRecord{117194251 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-dark-06-deltachat-settings: topResumedActivity=ActivityRecord{117194251 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-dark-07-conversation: topResumedActivity=ActivityRecord{117194251 u0 app.twill.perf/com.android.messaging.ui.conversationlist.ConversationListActivity
+wallpaper-dark-08-widgets: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+wallpaper-dark-09-widgets-page-2: topResumedActivity=ActivityRecord{212143157 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+{"android.theme.customization.theme_style":"TONAL_SPOT","android.theme.customization.color_source":"home_wallpaper","_applied_timestamp":1797497010949}

@@ -1,0 +1,21 @@
+wallet info on wss://nos.lol ["OK","a3586427f7a59b8190d2c4b1c4940010b3fd45ffde12cd73e826398e5fde8787",true,""]
+wallet info on wss://relay.primal.net ["OK","a3586427f7a59b8190d2c4b1c4940010b3fd45ffde12cd73e826398e5fde8787",true,""]
+wallet info on wss://relay.damus.io ["OK","a3586427f7a59b8190d2c4b1c4940010b3fd45ffde12cd73e826398e5fde8787",false,"banned: too many rate-limit violations, 
+wallet relay wss://relay.nostr.band failed: timed out during opening handshake
+wallet relay wss://nos.lol ['EOSE', 'nwc']
+wallet relay wss://relay.primal.net ['EOSE', 'nwc']
+wallet relay wss://nos.lol ['EVENT', 'nwc', {'content': 'AqyRei9ZxDPbkRzIhg6XBC5vdVw6Vs2zNRwMmMoUCBOg0xmcDSlRA+zNqhujKh6kg2nz/wuNJJqseIz0VHkMDHIyNj4KGW/Wrqcn8HtEx7BQKNyt44WyMeg2ucXCxkWI58
+wallet request: get_info
+wallet relay wss://relay.primal.net ['EVENT', 'nwc', {'content': 'AqyRei9ZxDPbkRzIhg6XBC5vdVw6Vs2zNRwMmMoUCBOg0xmcDSlRA+zNqhujKh6kg2nz/wuNJJqseIz0VHkMDHIyNj4KGW/Wrqcn8HtEx7BQKNyt44WyMeg2ucXCxkWI58
+wallet relay wss://nos.lol ['OK', '77adc8003f0f8e58ab3c904c2b188c6acd9abbbc0d344d4bd0cb791d8f29dd3c', True, '']
+wallet relay wss://relay.primal.net ['OK', '77adc8003f0f8e58ab3c904c2b188c6acd9abbbc0d344d4bd0cb791d8f29dd3c', True, '']
+wallet relay wss://nos.lol ['EVENT', 'nwc', {'content': 'At39N6mHqR4HPZcXpl/92KTgL1AAfk6LeX9qbtb1WZjH6OxPChNPD5GRR8Po6tcuREMOOUmmydqyUtKSBu/kXKqVV81oedfKk+oZNPOcbKac9vmv+5BE1UwcNu3GBlFsfd
+wallet request: get_info
+wallet relay wss://relay.primal.net ['EVENT', 'nwc', {'content': 'At39N6mHqR4HPZcXpl/92KTgL1AAfk6LeX9qbtb1WZjH6OxPChNPD5GRR8Po6tcuREMOOUmmydqyUtKSBu/kXKqVV81oedfKk+oZNPOcbKac9vmv+5BE1UwcNu3GBlFsfd
+wallet relay wss://nos.lol ['OK', 'c0ad1bfe8afa9ff2060f232b857cebd794622818bddc8f7f0ba85da0da9c41f9', True, '']
+wallet relay wss://relay.primal.net ['OK', 'c0ad1bfe8afa9ff2060f232b857cebd794622818bddc8f7f0ba85da0da9c41f9', True, '']
+wallet relay wss://nos.lol ['EVENT', 'nwc', {'content': 'Ag5Mjbqt4+QY9aHpw2rg0Iz+jj6Lmj2T73Faop9rcljNSR5dXVZkAW9OHCYpvtEjE7MWjCMvsmLMob0KuUWDuatLYtP0WWba85LTDJHAJ0/okUh0YBvrKDR2+zUu1Fcvtw
+wallet request: get_balance
+wallet relay wss://relay.primal.net ['EVENT', 'nwc', {'content': 'Ag5Mjbqt4+QY9aHpw2rg0Iz+jj6Lmj2T73Faop9rcljNSR5dXVZkAW9OHCYpvtEjE7MWjCMvsmLMob0KuUWDuatLYtP0WWba85LTDJHAJ0/okUh0YBvrKDR2+zUu1Fcvtw
+wallet relay wss://nos.lol ['OK', '8ec45c84a26e9778883abc012caec58d2a886d6ceb3971fa66fc03cd9a6d2caa', True, '']
+wallet relay wss://relay.primal.net ['OK', '8ec45c84a26e9778883abc012caec58d2a886d6ceb3971fa66fc03cd9a6d2caa', True, '']
