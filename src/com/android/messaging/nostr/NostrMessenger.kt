@@ -10,7 +10,6 @@ import com.android.messaging.nostr.core.Filter
 import com.android.messaging.nostr.core.GiftWrap
 import com.android.messaging.nostr.core.Hex
 import com.android.messaging.nostr.core.Kind
-import com.android.messaging.nostr.core.LocalSigner
 import com.android.messaging.nostr.core.Nip19
 import com.android.messaging.nostr.core.OpenedWrap
 import com.android.messaging.nostr.core.PrivateFile
