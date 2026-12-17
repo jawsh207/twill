@@ -4,6 +4,9 @@
   nostr_dm.py account <keyfile>       make the emulator account's key; prints its nsec
   nostr_dm.py send <keyfile> <text>   send <text> to that account from a test sender
                                       (named "Robin Test"), gift-wrapped (NIP-17/44/59)
+  nostr_dm.py otherapp <keyfile>      publish message relays for that account, as another app would
+  nostr_dm.py check <keyfile>         open what the account sent the test sender with this
+                                      separate NIP-17 code, and show the account's relay list
   nostr_dm.py wallet <keyfile> <linkfile> <seconds>
                                       run a test Nostr Wallet Connect service (NIP-47) for
                                       that long; writes its connection link to <linkfile>.
@@ -30,6 +33,8 @@ G = (0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798,
      0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8)
 RELAYS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net"]
 SENDER_NAME = "Robin Test"
+# Set by "another app" before signing in to Twill, which must keep it (NIP-17, kind 10050).
+OTHER_APP_RELAYS = ["wss://nos.lol", "wss://relay.primal.net"]
 
 
 def add(a, b):
@@ -82,6 +87,15 @@ def schnorr_sign(priv, msg):
     rx = r[0].to_bytes(32, "big")
     e = int.from_bytes(tagged("BIP0340/challenge", rx + px + msg), "big") % N
     return (rx + ((k + e * d) % N).to_bytes(32, "big")).hex()
+
+
+def schnorr_verify(pub_hex, msg, sig_hex):
+    sig, x = bytes.fromhex(sig_hex), int(pub_hex, 16)
+    r, s = int.from_bytes(sig[:32], "big"), int.from_bytes(sig[32:], "big")
+    digest = tagged("BIP0340/challenge", sig[:32] + bytes.fromhex(pub_hex) + msg)
+    e = int.from_bytes(digest, "big") % N
+    point = add(mul(s, G), mul(N - e, lift_x(x)))
+    return point is not None and point[1] % 2 == 0 and point[0] == r
 
 
 # ---- NIP-44 v2 ----
@@ -190,6 +204,61 @@ async def publish(events):
             print(url, "failed:", exc)
 
     await asyncio.gather(*(one(url) for url in RELAYS))
+
+
+async def fetch(filters):
+    """Every stored event matching any of [filters], from all relays, by id."""
+    import websockets
+
+    found = {}
+
+    async def one(url):
+        try:
+            async with websockets.connect(url, open_timeout=10) as ws:
+                await ws.send(json.dumps(["REQ", "check"] + filters))
+                while True:
+                    message = json.loads(await asyncio.wait_for(ws.recv(), 10))
+                    if message[0] == "EVENT":
+                        found[message[2]["id"]] = message[2]
+                    elif message[0] in ("EOSE", "CLOSED"):
+                        return
+        except Exception as exc:  # noqa: BLE001
+            print(url, "failed:", exc)
+
+    await asyncio.gather(*(one(url) for url in RELAYS))
+    return list(found.values())
+
+
+def check(account, sender):
+    """Opens the account's messages to the sender as any other NIP-17 app would."""
+    me, peer = xonly(sender).hex(), xonly(account).hex()
+    events = asyncio.run(fetch([{"kinds": [1059], "#p": [me]},
+                                {"kinds": [10050], "authors": [peer]}]))
+    print("ACCOUNT", bech32("npub", bytes.fromhex(peer)))
+    opened = []
+    for wrap in (ev for ev in events if ev["kind"] == 1059):
+        seal = json.loads(nip44_decrypt(wrap["content"], sender, wrap["pubkey"]))
+        assert seal["kind"] == 13 and seal["id"] == event_id(seal), "bad seal"
+        assert schnorr_verify(seal["pubkey"], bytes.fromhex(seal["id"]), seal["sig"]), "bad signature"
+        rumor = json.loads(nip44_decrypt(seal["content"], sender, seal["pubkey"]))
+        assert rumor["pubkey"] == seal["pubkey"], "author doesn't match the seal"
+        if seal["pubkey"] != peer:
+            # The sender's profile is public, so anyone may write to it. Not Twill's message.
+            print("FROM SOMEONE ELSE", seal["pubkey"], "kind", rumor["kind"])
+            continue
+        assert seal["tags"] == [], "a seal must have no tags (NIP-59)"
+        assert rumor["id"] == event_id(rumor), "wrong message id"
+        assert "sig" not in rumor, "the message inside must be unsigned (NIP-59)"
+        opened.append((rumor["created_at"], rumor["kind"], rumor["content"],
+                       [t for t in rumor["tags"] if t[0] != "p"],
+                       [t for t in wrap["tags"] if t[0] != "p"]))
+    assert opened, "nothing from Twill arrived"
+    for message in sorted(opened):
+        print("OPENED", message)
+    lists = sorted((ev for ev in events if ev["kind"] == 10050), key=lambda ev: ev["created_at"])
+    relays = [t[1] for t in lists[-1]["tags"] if t[0] == "relay"] if lists else []
+    kept = relays == OTHER_APP_RELAYS
+    print("RELAY LIST", "kept" if kept else "REPLACED", relays)
 
 
 # ---- bech32 (nsec) ----
@@ -356,6 +425,15 @@ def main():
         wallet = secrets.randbelow(N - 1) + 1
         client = secrets.randbelow(N - 1) + 1
         asyncio.run(run_wallet(wallet, client, int(sys.argv[4]), sys.argv[3]))
+    elif command in ("otherapp", "check"):
+        with open(keyfile) as f:
+            keys = json.load(f)
+        account, sender = int(keys["account"], 16), int(keys["sender"], 16)
+        if command == "check":
+            check(account, sender)
+        else:
+            tags = [["relay", url] for url in OTHER_APP_RELAYS]
+            asyncio.run(publish([signed(account, 10050, "", tags)]))
     elif command in ("send", "reply", "react", "expiring", "unsend"):
         # send: a message. reply: a message answering the first one sent (NIP-17 "e" tag).
         # react: an emoji on the first message sent (NIP-25 inside NIP-17, as Zino sends).
@@ -388,7 +466,9 @@ def main():
             keys["first"] = gift_wrap.last_rumor_id
             with open(keyfile, "w") as f:
                 json.dump(keys, f)
-        asyncio.run(publish([profile, dm]))
+        # Without this list nobody may message the sender (NIP-17).
+        inbox = signed(sender, 10050, "", [["relay", url] for url in RELAYS])
+        asyncio.run(publish([profile, inbox, dm]))
 
 
 if __name__ == "__main__":

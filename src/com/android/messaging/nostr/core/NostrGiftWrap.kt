@@ -29,7 +29,9 @@ internal object GiftWrap {
 
     /**
      * Wraps [rumorJson] for [recipient]. [signer] seals it; the wrapper key is new each time. A
-     * disappearing message ([expiresAt]) carries a NIP-40 expiration.
+     * disappearing message ([expiresAt]) carries a NIP-40 expiration on the wrap only: NIP-17
+     * suggests one on the seal too, but NIP-59 says seals have no tags, and some apps drop those
+     * that do.
      */
     suspend fun wrap(
         rumorJson: String,
@@ -43,7 +45,7 @@ internal object GiftWrap {
                 pubkey = signer.pubkey,
                 createdAt = pastTime(),
                 kind = Kind.SEAL,
-                tags = expiration,
+                tags = emptyList(),
                 content = signer.nip44Encrypt(rumorJson, recipient),
             ),
         )

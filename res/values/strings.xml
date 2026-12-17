@@ -971,6 +971,7 @@
     <string name="nostr_remove_relay">Remove relay</string>
     <string name="nostr_relay_invalid">That isn\'t a valid relay address</string>
     <string name="nostr_chat_subtitle">Nostr · %s</string>
+    <string name="nostr_chat_topic">Topic: <xliff:g id="topic">%s</xliff:g></string>
     <string name="nostr_chat_empty">Messages are end-to-end encrypted with Nostr (NIP-17). Say hello.</string>
     <string name="nostr_status_sending">Sending…</string>
     <string name="nostr_status_failed">Not sent. Tap to retry</string>

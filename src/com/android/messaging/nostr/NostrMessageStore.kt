@@ -168,7 +168,10 @@ internal object NostrPeopleSource {
     const val CLOSE = CHAT or FOLLOW or LEGACY_DM
 }
 
-/** A Nostr group chat's name, as set by its members (the NIP-17 `subject` tag). */
+/**
+ * A Nostr chat's name, as set by anyone in it (the NIP-17 `subject` tag): a group's name, or
+ * what a one-to-one chat is about.
+ */
 @Immutable
 internal data class NostrGroupInfo(
     val chatKey: String,
@@ -514,10 +517,12 @@ internal class NostrMessageStore @Inject constructor(
     }
 
     /**
-     * Inserts a message unless one with the same id already exists. Returns true if added.
-     * [rumorJson] is what our own message said exactly, kept so trying again sends the same one.
+     * Inserts a message unless one with the same id already exists. Returns true if added. One
+     * that was deleted, even before it arrived, isn't added. [rumorJson] is what our own message
+     * said exactly, kept so trying again sends the same one.
      */
     fun insertMessage(message: NostrMessage, rumorJson: String? = null): Boolean {
+        if (isDeleted(message.id, message.chatKey, message.senderPubKey)) return false
         val rowId = helper.writableDatabase.insertWithOnConflict(
             "messages",
             null,
@@ -528,8 +533,9 @@ internal class NostrMessageStore @Inject constructor(
         return rowId != -1L
     }
 
-    /** Adds a reaction in [chatKey] unless already stored. Returns true if added. */
+    /** Adds a reaction in [chatKey] unless stored or deleted already. True if added. */
     fun insertReaction(chatKey: String, reaction: NostrReaction): Boolean {
+        if (isDeleted(reaction.id, chatKey, reaction.sender)) return false
         val values = ContentValues().apply {
             put("id", reaction.id)
             put("peer", chatKey)
@@ -608,12 +614,14 @@ internal class NostrMessageStore @Inject constructor(
 
     /**
      * Removes the messages and reactions among [ids] that [sender] wrote in [chatKey]: a
-     * NIP-17 deletion, which may only take back the deleter's own messages.
+     * NIP-17 deletion, which may only take back the deleter's own messages. Relays send in no
+     * particular order, so one that arrives before its message is remembered until it does.
      */
     fun deleteFromSender(chatKey: String, ids: List<String>, sender: String) {
         if (ids.isEmpty()) return
         val db = helper.writableDatabase
         ids.forEach { id ->
+            rememberDeleted(id, chatKey, sender)
             val message = message(id)
             if (message != null && message.chatKey == chatKey && message.senderPubKey == sender) {
                 deleteMessage(id)
@@ -626,6 +634,33 @@ internal class NostrMessageStore @Inject constructor(
         }
         notifyChanged(chatKey)
     }
+
+    /** Deletes the message [id], which stays away even if it's ever sent to us again. */
+    fun deleteForGood(id: String) {
+        message(id)?.let { rememberDeleted(id, it.chatKey, it.senderPubKey) }
+        deleteMessage(id)
+    }
+
+    /** Kept with chat and sender, so nobody can delete what someone else wrote. */
+    private fun rememberDeleted(id: String, chatKey: String, sender: String) {
+        val values = ContentValues().apply {
+            put("id", id)
+            put("peer", chatKey)
+            put("sender", sender)
+        }
+        helper.writableDatabase.insertWithOnConflict(
+            "deleted",
+            null,
+            values,
+            SQLiteDatabase.CONFLICT_IGNORE,
+        )
+    }
+
+    private fun isDeleted(id: String, chatKey: String, sender: String): Boolean =
+        helper.readableDatabase.rawQuery(
+            "SELECT 1 FROM deleted WHERE id = ? AND peer = ? AND sender = ?",
+            arrayOf(id, chatKey, sender),
+        ).use { it.moveToFirst() }
 
     fun markConversationRead(chatKey: String) {
         val updated = helper.writableDatabase.update(
@@ -797,6 +832,7 @@ internal class NostrMessageStore @Inject constructor(
             "people",
             "reactions",
             "timers",
+            "deleted",
         )
         tables.forEach { table -> db.delete(table, null, null) }
         notifyChanged()
@@ -1083,6 +1119,7 @@ internal class NostrMessageStore @Inject constructor(
             upgradeToVersion4(db)
             upgradeToVersion5(db)
             upgradeToVersion6(db)
+            upgradeToVersion7(db)
         }
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -1091,6 +1128,15 @@ internal class NostrMessageStore @Inject constructor(
             if (oldVersion < 4) upgradeToVersion4(db)
             if (oldVersion < 5) upgradeToVersion5(db)
             if (oldVersion < 6) upgradeToVersion6(db)
+            if (oldVersion < 7) upgradeToVersion7(db)
+        }
+
+        /** Version 7: what was deleted, so it can't come back or arrive late. */
+        private fun upgradeToVersion7(db: SQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE deleted (id TEXT NOT NULL, peer TEXT NOT NULL, " +
+                    "sender TEXT NOT NULL, PRIMARY KEY (id, peer, sender))",
+            )
         }
 
         /**
@@ -1183,7 +1229,7 @@ internal class NostrMessageStore @Inject constructor(
         /** When the user signed in: messages from before are history, not unread (seconds). */
         const val STATE_SIGNED_IN_AT = "signed_in_at"
         private const val DATABASE_NAME = "nostr.db"
-        private const val DATABASE_VERSION = 6
+        private const val DATABASE_VERSION = 7
         private const val PUBKEY_HEX_LENGTH = 64
         private const val BULK_MISS_AGE_MILLIS = 24 * 60 * 60 * 1000L + 60_000L
         private const val MAX_SEARCH_HITS = 500
