@@ -1,6 +1,5 @@
 package com.android.messaging.ui.twill.search
 
-import com.android.messaging.ui.core.searchBar
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -63,6 +62,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.messaging.R
+import com.android.messaging.ui.core.searchBar
 import com.android.messaging.ui.twill.inbox.TwillCards
 import com.android.messaging.ui.twill.inbox.TwillInboxSearchItem
 import com.android.messaging.ui.twill.inbox.TwillInboxSearchResults
