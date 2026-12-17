@@ -81,9 +81,10 @@ internal object PrivateMessages {
         text: String,
         replyTo: String? = null,
         subject: String? = null,
+        createdAt: Long = nowSeconds(),
     ) = Draft(
         pubkey = author,
-        createdAt = nowSeconds(),
+        createdAt = createdAt,
         kind = Kind.DM,
         tags = people(members) + listOfNotNull(
             replyTo?.let { listOf("e", it) },

@@ -182,8 +182,11 @@ internal data class NostrGroupInfo(
 @Singleton
 internal class NostrMessageStore @Inject constructor(
     @param:ApplicationContext context: Context,
-) {
+) : StateStore {
     private val helper = Helper(context)
+
+    /** Messages on their way in and out (see [NostrInbox] and [NostrOutbox]). */
+    val delivery = NostrDeliveryTables { helper.writableDatabase }
     private val changes = MutableStateFlow(0L)
 
     /** Per-chat counters, so an open chat only re-reads its messages when they change. */
@@ -510,28 +513,15 @@ internal class NostrMessageStore @Inject constructor(
         }
     }
 
-    fun hasSeenWrap(wrapId: String): Boolean {
-        helper.readableDatabase.rawQuery(
-            "SELECT 1 FROM seen_wraps WHERE id = ? LIMIT 1",
-            arrayOf(wrapId),
-        ).use { return it.moveToFirst() }
-    }
-
-    fun markWrapSeen(wrapId: String) {
-        helper.writableDatabase.insertWithOnConflict(
-            "seen_wraps",
-            null,
-            ContentValues().apply { put("id", wrapId) },
-            SQLiteDatabase.CONFLICT_IGNORE,
-        )
-    }
-
-    /** Inserts a message unless one with the same id already exists. Returns true if added. */
-    fun insertMessage(message: NostrMessage): Boolean {
+    /**
+     * Inserts a message unless one with the same id already exists. Returns true if added.
+     * [rumorJson] is what our own message said exactly, kept so trying again sends the same one.
+     */
+    fun insertMessage(message: NostrMessage, rumorJson: String? = null): Boolean {
         val rowId = helper.writableDatabase.insertWithOnConflict(
             "messages",
             null,
-            message.toValues(),
+            message.toValues().apply { put("rumor", rumorJson) },
             SQLiteDatabase.CONFLICT_IGNORE,
         )
         if (rowId != -1L) notifyChanged(message.chatKey)
@@ -566,6 +556,27 @@ internal class NostrMessageStore @Inject constructor(
         ).use { cursor -> if (cursor.moveToFirst()) cursor.toMessage() else null }
     }
 
+    /** What our own message [id] said exactly, if it was kept. */
+    fun rumorJson(id: String): String? = helper.readableDatabase.rawQuery(
+        "SELECT rumor FROM messages WHERE id = ?",
+        arrayOf(id),
+    ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+
+    /**
+     * Marks messages cut off while sending (Twill was closed during an upload, say) as not sent.
+     * Those with copies still in the outbox are left alone: they go out by themselves.
+     */
+    fun failInterrupted(beforeSeconds: Long) {
+        val failed = ContentValues().apply { put("status", NostrMessage.Status.Failed.code) }
+        val changed = helper.writableDatabase.update(
+            "messages",
+            failed,
+            "status = ? AND created_at < ? AND id NOT IN (SELECT rumor_id FROM outbox)",
+            arrayOf(NostrMessage.Status.Sending.code.toString(), beforeSeconds.toString()),
+        )
+        if (changed > 0) notifyChanged()
+    }
+
     fun updateStatus(id: String, status: NostrMessage.Status) {
         helper.writableDatabase.update(
             "messages",
@@ -589,6 +600,7 @@ internal class NostrMessageStore @Inject constructor(
     fun deleteMessage(id: String) {
         val message = message(id)
         message?.attachment?.localPath?.let { File(it).delete() }
+        delivery.cancelOutgoing(id)
         helper.writableDatabase.delete("messages", "id = ?", arrayOf(id))
         helper.writableDatabase.delete("reactions", "target = ?", arrayOf(id))
         notifyChanged(message?.chatKey)
@@ -661,6 +673,10 @@ internal class NostrMessageStore @Inject constructor(
             "SELECT local_path FROM messages WHERE peer = ? AND local_path IS NOT NULL",
             arrayOf(chatKey),
         ).use { cursor -> while (cursor.moveToNext()) File(cursor.getString(0)).delete() }
+        db.execSQL(
+            "DELETE FROM outbox WHERE rumor_id IN (SELECT id FROM messages WHERE peer = ?)",
+            arrayOf(chatKey),
+        )
         db.delete("messages", "peer = ?", arrayOf(chatKey))
         db.delete("reactions", "peer = ?", arrayOf(chatKey))
         db.delete("pinned", "peer = ?", arrayOf(chatKey))
@@ -745,15 +761,7 @@ internal class NostrMessageStore @Inject constructor(
         )
     }
 
-    /** Newest gift wrap time seen, used as the `since` for the next subscription. */
-    fun lastSyncSeconds(): Long? = readState("last_sync")?.toLongOrNull()
-
-    fun setLastSyncSeconds(value: Long) {
-        val current = lastSyncSeconds() ?: 0L
-        if (value > current) writeState("last_sync", value.toString())
-    }
-
-    fun readState(key: String): String? {
+    override fun readState(key: String): String? {
         helper.readableDatabase.rawQuery(
             "SELECT value FROM state WHERE key = ?",
             arrayOf(key),
@@ -762,7 +770,7 @@ internal class NostrMessageStore @Inject constructor(
         }
     }
 
-    fun writeState(key: String, value: String) {
+    override fun writeState(key: String, value: String) {
         helper.writableDatabase.insertWithOnConflict(
             "state",
             null,
@@ -779,7 +787,7 @@ internal class NostrMessageStore @Inject constructor(
         val db = helper.writableDatabase
         db.rawQuery("SELECT local_path FROM messages WHERE local_path IS NOT NULL", null)
             .use { cursor -> while (cursor.moveToNext()) File(cursor.getString(0)).delete() }
-        listOf(
+        val tables = NostrDeliveryTables.TABLES + listOf(
             "messages",
             "seen_wraps",
             "profiles",
@@ -789,9 +797,8 @@ internal class NostrMessageStore @Inject constructor(
             "people",
             "reactions",
             "timers",
-        ).forEach { table ->
-            db.delete(table, null, null)
-        }
+        )
+        tables.forEach { table -> db.delete(table, null, null) }
         notifyChanged()
         chatVersions.values.forEach { it.value += 1 }
     }
@@ -1075,6 +1082,7 @@ internal class NostrMessageStore @Inject constructor(
             upgradeToVersion3(db)
             upgradeToVersion4(db)
             upgradeToVersion5(db)
+            upgradeToVersion6(db)
         }
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -1082,6 +1090,30 @@ internal class NostrMessageStore @Inject constructor(
             if (oldVersion < 3) upgradeToVersion3(db)
             if (oldVersion < 4) upgradeToVersion4(db)
             if (oldVersion < 5) upgradeToVersion5(db)
+            if (oldVersion < 6) upgradeToVersion6(db)
+        }
+
+        /**
+         * Version 6: nothing is lost on the way in or out (see [NostrDeliveryTables]), and failed
+         * messages are sent again exactly as they were. The time of the last sync, shared by all
+         * relays until now, gives way to one per relay, so each is read from the start once:
+         * messages missed before turn up. They're shown as unread but don't raise notifications.
+         */
+        private fun upgradeToVersion6(db: SQLiteDatabase) {
+            NostrDeliveryTables.create(db)
+            db.execSQL("ALTER TABLE messages ADD COLUMN rumor TEXT")
+            // Notifications used to start at the sign-in, so that's when it was.
+            db.execSQL(
+                "INSERT OR REPLACE INTO state (key, value) " +
+                    "SELECT '$STATE_SIGNED_IN_AT', value FROM state " +
+                    "WHERE key = '$STATE_NOTIFY_SINCE'",
+            )
+            db.execSQL(
+                "INSERT OR REPLACE INTO state (key, value) " +
+                    "SELECT '$STATE_NOTIFY_SINCE', MAX(CAST(value AS INTEGER)) FROM state " +
+                    "WHERE key IN ('last_sync', '$STATE_NOTIFY_SINCE') HAVING COUNT(*) > 0",
+            )
+            db.execSQL("DELETE FROM state WHERE key = 'last_sync'")
         }
 
         /** Version 5: disappearing messages (NIP-17 with NIP-40 expiration), per-chat timers. */
@@ -1144,14 +1176,19 @@ internal class NostrMessageStore @Inject constructor(
         }
     }
 
-    private companion object {
-        const val DATABASE_NAME = "nostr.db"
-        const val DATABASE_VERSION = 5
-        const val PUBKEY_HEX_LENGTH = 64
-        const val BULK_MISS_AGE_MILLIS = 24 * 60 * 60 * 1000L + 60_000L
-        const val MAX_SEARCH_HITS = 500
-        const val MAX_GLOBAL_SEARCH_HITS = 100
-        const val KIND_TEXT = 14
-        const val KIND_FILE = 15
+    companion object {
+        /** Older messages don't raise notifications (`state` key, seconds). */
+        const val STATE_NOTIFY_SINCE = "notify_since"
+
+        /** When the user signed in: messages from before are history, not unread (seconds). */
+        const val STATE_SIGNED_IN_AT = "signed_in_at"
+        private const val DATABASE_NAME = "nostr.db"
+        private const val DATABASE_VERSION = 6
+        private const val PUBKEY_HEX_LENGTH = 64
+        private const val BULK_MISS_AGE_MILLIS = 24 * 60 * 60 * 1000L + 60_000L
+        private const val MAX_SEARCH_HITS = 500
+        private const val MAX_GLOBAL_SEARCH_HITS = 100
+        private const val KIND_TEXT = 14
+        private const val KIND_FILE = 15
     }
 }

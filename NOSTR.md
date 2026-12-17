@@ -23,16 +23,28 @@ every push (`nostr-tests.yml`).
 | **NIP-17** the message's author must be the seal's signer | `GiftWrap.open` | `GiftWrapTest` | Done |
 | **NIP-17** text, files, replies, reactions | `PrivateMessages` | `PrivateMessagesTest` | Done |
 | **NIP-17** the spec's example messages open | `GiftWrap.open` | `GiftWrapTest` | Done |
-| **NIP-17** send only to the relays a person lists (kind 10050) | `NostrMessenger.dmRelaysOf` | | To do: falls back to the user's own relays |
+| **NIP-17** send only to the relays a person lists (kind 10050), never anywhere else; "no list" and "couldn't find out" are different | `NostrRelayLists`, `NostrOutbox` | `NostrRelayListsTest`, `NostrOutboxTest` | Done |
 | **NIP-17** publish our own list widely, without replacing another app's | `NostrMessenger` | | To do |
 | **NIP-17** deletions, only of the author's own messages | `NostrMessageStore.deleteFromSender` | | To do: lost when they arrive first |
 | **NIP-17** the newest `subject` names the chat | `NostrMessageStore.setGroupName` | | To do: groups only |
 | **NIP-40** disappearing messages are deleted on time | `NostrMessageStore.deleteExpired` | | Done |
 | **NIP-25** emoji reactions, likes, dislikes | `PrivateMessages.read` | `PrivateMessagesTest` | To do: custom emoji |
 | **NIP-01** ids and signatures of everything received | `RelayPool` | `RelayPoolTest` | Done |
-| **NIP-01** every stored message is fetched, however few a relay sends at once | `NostrMessenger.dmFilter` | | To do |
-| **NIP-42** sign in when a relay asks | `RelayPool` | `RelayPoolTest` | Done |
-| **NIP-55** a signer app that refuses is asked again | `GiftWrap.open` | `GiftWrapTest` | To do: not kept past the next sync |
+| **NIP-01** every stored message is fetched from every relay, however few it sends at once | `NostrInbox` | `NostrInboxTest` | Done |
+| **NIP-01** "not now" answers are tried again, refusals aren't | `PublishResult`, `NostrOutbox` | `NostrOutboxTest` | Done |
+| **NIP-67** a relay's "that was everything" ends the paging | `RelayPool` | `NostrInboxTest` | Done |
+| **NIP-42** sign in when a relay asks, and up front on our own message relays | `RelayPool` | `RelayPoolTest`, `NostrInboxTest` | Done |
+| **NIP-55** messages a signer app won't open are kept (60 days) and tried again | `GiftWrap.open`, `NostrMessenger.openWraps` | `GiftWrapTest` | Done |
+
+## Choices where the specs leave room
+
+- **Unsent messages** are kept for three days and the same event is sent each time, so relays and
+  apps that did get an earlier try keep only one copy. A copy for our own relays goes out only
+  once someone else has the message.
+- **How far back each sync looks:** three days before the relay was last read, and ten days once
+  a day. A wrap's made-up time is up to two days early, and an unsent one may have waited three.
+- **Two messages with one second's timestamp** and more of them than a relay sends at once could
+  still be cut short, as NIP-01 paging can't split a second.
 
 ## Checking against other apps
 

@@ -1030,6 +1030,8 @@
     <string name="nostr_upload_failed">Couldn\'t send the attachment. Check your media server in Nostr Settings</string>
     <string name="nostr_file_too_large">That file is too large. The limit is 25 MB</string>
     <string name="nostr_download_failed">Couldn\'t download the attachment</string>
+    <string name="nostr_no_message_relays">Not sent. Their Nostr app isn\'t set up to receive private messages yet</string>
+    <string name="nostr_not_everyone_reached">Not everyone in this group can get your message. Their Nostr app may not be set up for private messages</string>
     <string name="nostr_media_header">Media</string>
     <!-- Lightning invoices in messages (worded as in Struthio) -->
     <string name="twill_invoice_title">Lightning invoice</string>

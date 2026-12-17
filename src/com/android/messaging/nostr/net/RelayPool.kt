@@ -9,6 +9,7 @@ import com.android.messaging.nostr.core.Signer
 import com.android.messaging.nostr.core.nowSeconds
 import com.android.messaging.nostr.core.quoteJson
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -20,7 +21,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 
-/** An open request for events on some relays. Pass it to [RelayPool.close] to end it. */
+/**
+ * An open request for events on some relays. Pass it to [RelayPool.close] to end it.
+ *
+ * An [isInbox] request is the user's own mail: it waits for relays that are resting instead of
+ * giving up on them, signs in as soon as a relay offers (NIP-42), as some relays just send nothing
+ * until then, and asks [refresh] for its filters each time it's sent, so a reconnect picks up from
+ * where the relay got to.
+ */
 internal class Subscription(
     val id: String,
     val relays: Set<String>,
@@ -28,21 +36,47 @@ internal class Subscription(
     internal val onEvent: (Event, String) -> Unit,
     /** Called per relay: true for end of stored events, false when the relay failed or refused. */
     internal val onDone: (String, Boolean) -> Unit,
+    /** Called just before [onDone] when a relay says it sent everything it has (NIP-67). */
+    internal val onComplete: (String) -> Unit = {},
+    internal val refresh: (() -> List<Filter>)? = null,
 ) {
-    internal val request: String by lazy {
-        buildString {
-            append("[\"REQ\",").append(quoteJson(id))
-            filters.forEach { append(',').append(it.toJson()) }
-            append(']')
-        }
+    internal val isInbox: Boolean get() = refresh != null
+
+    /** The REQ message. Call it without holding a lock: [refresh] may read the database. */
+    internal fun request(): String = buildString {
+        append("[\"REQ\",").append(quoteJson(id))
+        (refresh?.invoke() ?: filters).forEach { append(',').append(it.toJson()) }
+        append(']')
     }
 }
 
-/** What a relay said about an event sent to it: accepted, or refused and why. */
+/** How one request to one relay ended: did it answer, and did it say that was everything? */
+internal class RelayPage(
+    val isAnswered: Boolean,
+    val isComplete: Boolean,
+)
+
+/**
+ * What a relay said about an event sent to it: accepted, or refused and why. [isRetryable] means
+ * "not now" (no answer, a dropped connection, a busy relay) rather than "no".
+ */
 internal data class PublishResult(
     val ok: Boolean,
     val message: String,
-)
+    val isRetryable: Boolean = false,
+) {
+    companion object {
+        val TIMED_OUT = PublishResult(false, "timed out", isRetryable = true)
+        val RESTING = PublishResult(false, "relay is unavailable for now", isRetryable = true)
+
+        /** Reads a relay's OK message by its NIP-01 prefix. A duplicate is one it already has. */
+        fun of(accepted: Boolean, message: String) = PublishResult(
+            ok = accepted || message.startsWith("duplicate:"),
+            message = message,
+            isRetryable = message.startsWith("rate-limited:") || message.startsWith("error:"),
+        )
+    }
+}
 
 /** What the pool reports, for logcat: relay addresses and event kinds, never content or keys. */
 private object AppLog {
@@ -80,6 +114,18 @@ internal class RelayPool(
     private val foreground: Boolean
         get() = active || holds.get() > 0
 
+    /** Whether the phone has a network, as Android reports it. */
+    @Volatile
+    var isOnline = true
+        private set
+
+    /** Android's default network; a different one means Wi-Fi and mobile data swapped. */
+    private var network: Any? = null
+
+    /** A network that just came up can't look up names yet, so failures until then say nothing. */
+    @Volatile
+    private var settlingUntil = 0L
+
     /** No retries while nothing wants the connections. */
     private val leaving: Boolean
         get() = !foreground
@@ -95,6 +141,86 @@ internal class RelayPool(
         val sub = Subscription("s${nextId.incrementAndGet()}", urls, filters, onEvent, onDone)
         urls.forEach { relay(it).add(sub) }
         return sub
+    }
+
+    /**
+     * Listens on [url] for the user's own mail until [close]d (see [Subscription]). [refresh]
+     * gives the filters each time the request is sent.
+     */
+    fun listen(
+        url: String,
+        refresh: () -> List<Filter>,
+        onDone: (Boolean) -> Unit,
+        onComplete: () -> Unit,
+        onEvent: (Event) -> Unit,
+    ): Subscription {
+        val sub = Subscription(
+            id = "s${nextId.incrementAndGet()}",
+            relays = setOf(url),
+            filters = emptyList(),
+            onEvent = { event, _ -> onEvent(event) },
+            onDone = { _, ok -> onDone(ok) },
+            onComplete = { onComplete() },
+            refresh = refresh,
+        )
+        relay(url).add(sub)
+        return sub
+    }
+
+    /** False once [sub]'s relay has refused it; it isn't asked again by itself. */
+    fun isOpen(sub: Subscription): Boolean = sub.relays.all { relays[it]?.has(sub) == true }
+
+    /** Asks one relay once for stored events. */
+    suspend fun page(
+        url: String,
+        filter: Filter,
+        timeoutMs: Long = 8_000,
+        onEvent: (Event) -> Unit,
+    ): RelayPage {
+        val done = CompletableDeferred<Boolean>()
+        val complete = AtomicBoolean()
+        val sub = Subscription(
+            id = "s${nextId.incrementAndGet()}",
+            relays = setOf(url),
+            filters = listOf(filter),
+            onEvent = { event, _ -> onEvent(event) },
+            onDone = { _, ok -> done.complete(ok) },
+            onComplete = { complete.set(true) },
+        )
+        relay(url).add(sub)
+        return try {
+            RelayPage(withTimeoutOrNull(timeoutMs) { done.await() } == true, complete.get())
+        } finally {
+            close(sub)
+        }
+    }
+
+    /** Whether [url] is connected right now. */
+    fun isConnected(url: String): Boolean = relays[url]?.isConnected == true
+
+    /** Whether a sign-in on [url] is under way, so what it just sent may not be everything. */
+    fun isSigningIn(url: String): Boolean = relays[url]?.isSigningIn == true
+
+    /**
+     * Android's default network came up or changed. Sockets opened on the old one can hang until
+     * they time out, so they're replaced and every relay reconnects at once.
+     */
+    fun networkAvailable(id: Any) {
+        val previous = synchronized(this) { network.also { network = id } }
+        val wasOnline = isOnline
+        isOnline = true
+        val isFirstReport = previous == null && wasOnline
+        if (isFirstReport || (previous == id && wasOnline)) return
+        settlingUntil = System.currentTimeMillis() + SETTLE_MS
+        AppLog.add(if (wasOnline) "network changed" else "network back")
+        relays.values.forEach { it.renew(dropOld = previous != id) }
+    }
+
+    /** The default network went away. After a swap the old one goes too, which doesn't count. */
+    fun networkLost(id: Any) {
+        synchronized(this) { if (network != id) return }
+        if (isOnline) AppLog.add("network lost")
+        isOnline = false
     }
 
     fun close(sub: Subscription) {
@@ -156,7 +282,7 @@ internal class RelayPool(
         withTimeoutOrNull(timeoutMs) { pending.values.awaitAll() }
         return pending.mapValues { (url, deferred) ->
             relays[url]?.forget(event.id)
-            if (deferred.isCompleted) deferred.getCompleted() else PublishResult(false, "timed out")
+            if (deferred.isCompleted) deferred.getCompleted() else PublishResult.TIMED_OUT
         }
     }
 
@@ -176,10 +302,11 @@ internal class RelayPool(
                 }.joinAll()
             }
             urls.forEach { relays[it]?.forget(event.id) }
-            answer.complete(
-                pending.values.firstOrNull { it.isCompleted }?.getCompleted()
-                    ?: PublishResult(false, "timed out"),
-            )
+            // Worth another try when any relay might still take it.
+            val results = pending.values.map {
+                if (it.isCompleted) it.getCompleted() else PublishResult.TIMED_OUT
+            }
+            answer.complete(results.firstOrNull { it.isRetryable } ?: results.first())
         }
         return answer.await()
     }
@@ -260,13 +387,26 @@ internal class RelayPool(
         private val pending = LinkedHashMap<String, Pending>()
         private val counts = LinkedHashMap<String, Pair<String, (Long?) -> Unit>>()
         private var socket: WebSocket? = null
+
+        @Volatile
         private var open = false
         private var failures = 0
         private var openedAt = 0L
         private var failedUntil = 0L
         private var limitedUntil = 0L
         private val sent = HashSet<String>()
-        private var pacer: Job? = null
+
+        /** Whether REQs are still going out. */
+        private var pumping = false
+
+        /** Bumped when the connection closes, so sending on the old one stops quietly. */
+        private var pumpRound = 0
+
+        /** A socket from an old network is being replaced, so its closing isn't a failure. */
+        private var renewing = false
+
+        val isConnected: Boolean get() = open
+        val isSigningIn: Boolean get() = synchronized(lock) { authEventId != null }
 
         /** Events held until the open REQs are out, so an instant answer to them isn't missed. */
         private val afterReqs = ArrayList<String>()
@@ -285,7 +425,7 @@ internal class RelayPool(
 
         fun add(sub: Subscription) {
             val cooling = synchronized(lock) {
-                if (cooling()) return@synchronized true
+                if (cooling() && !sub.isInbox) return@synchronized true
                 subs[sub.id] = sub
                 idleJob?.cancel()
                 ensureConnected()
@@ -298,34 +438,46 @@ internal class RelayPool(
         private fun cooling(): Boolean =
             System.currentTimeMillis() < maxOf(failedUntil, limitedUntil)
 
+        fun has(sub: Subscription) = synchronized(lock) { sub.id in subs }
+
         /** REQs go out one at a time and only so many stay open, because relays limit both. */
         private fun pump() {
-            if (!open || pacer?.isActive == true) return
-            pacer = scope.launch {
+            val round = synchronized(lock) {
+                if (!open || pumping) return
+                pumping = true
+                pumpRound
+            }
+            scope.launch {
                 while (true) {
+                    // Stopping and handing over the held events happen under one lock, so an
+                    // event arriving just then is either held and sent here, or sent directly.
+                    var held: List<String> = emptyList()
                     val next = synchronized(lock) {
-                        if (!open || sent.size >= MAX_OPEN_SUBS) {
-                            null
-                        } else {
-                            subs.values.firstOrNull { it.id !in sent }?.also { sent += it.id }
+                        if (round != pumpRound) return@launch
+                        nextToSend().also {
+                            if (it == null) {
+                                held = afterReqs.toList()
+                                afterReqs.clear()
+                                pumping = false
+                            }
                         }
                     }
                     if (next == null) {
-                        val held = synchronized(lock) {
-                            if (!open) {
-                                emptyList()
-                            } else {
-                                afterReqs.toList().also { afterReqs.clear() }
-                            }
-                        }
                         held.forEach { socket?.send(it) }
                         break
                     }
-                    socket?.send(next.request)
+                    socket?.send(next.request())
                     delay(REQ_SPACING_MS)
                 }
             }
         }
+
+        private fun nextToSend(): Subscription? =
+            if (sent.size >= MAX_OPEN_SUBS) {
+                null
+            } else {
+                subs.values.firstOrNull { it.id !in sent }?.also { sent += it.id }
+            }
 
         fun remove(sub: Subscription) {
             val wasOpen = synchronized(lock) {
@@ -359,13 +511,13 @@ internal class RelayPool(
             val deferred = CompletableDeferred<PublishResult>()
             val send = synchronized(lock) {
                 if (cooling()) {
-                    deferred.complete(PublishResult(false, "relay is unavailable for now"))
+                    deferred.complete(PublishResult.RESTING)
                     return deferred
                 }
                 pending[event.id] = Pending(event, deferred)
                 idleJob?.cancel()
                 ensureConnected()
-                if (open && pacer?.isActive == true) {
+                if (open && pumping) {
                     afterReqs += "[\"EVENT\",${event.toJson()}]"
                     false
                 } else {
@@ -388,10 +540,27 @@ internal class RelayPool(
         }
 
         private fun ensureConnected() {
-            if (socket != null || !foreground) return
+            if (socket != null || !foreground || !isOnline) return
+            val rest = maxOf(failedUntil, limitedUntil) - System.currentTimeMillis()
+            if (rest > 0) {
+                if (retryJob?.isActive != true) retryLater(rest)
+                return
+            }
             val ws = WebSocket(url, onOpen = ::opened, onText = ::message, onClosed = ::closed)
             socket = ws
             ws.connect()
+        }
+
+        /** Tries again after [delayMs], if anything still wants this relay. */
+        private fun retryLater(delayMs: Long) {
+            retryJob?.cancel()
+            retryJob = scope.launch {
+                delay(delayMs)
+                synchronized(lock) {
+                    retryJob = null
+                    if (subs.isNotEmpty() || pending.isNotEmpty()) ensureConnected()
+                }
+            }
         }
 
         private fun scheduleIdleClose() {
@@ -424,56 +593,90 @@ internal class RelayPool(
         }
 
         private fun closed(error: Throwable?) {
-            if (!leaving) {
-                error?.let { note(url, "connection: ${it.message ?: it.javaClass.simpleName}") }
-            }
-            signedIn = false
+            val now = System.currentTimeMillis()
             val failed: List<Pending>
             val current: List<Subscription>
-            val retry: Boolean
             val waiting: List<(Long?) -> Unit>
+            // Losing or swapping the phone's network says nothing about the relay.
+            val isOurs: Boolean
             synchronized(lock) {
+                isOurs = renewing || !isOnline || now < settlingUntil
+                renewing = false
                 waiting = counts.values.map { it.second }
                 counts.clear()
-                val now = System.currentTimeMillis()
                 // Only a connection that lasted counts as healthy. A relay that accepts and then
                 // drops us must back off, or every subscription gets resent every few seconds.
                 val lasted = open && now - openedAt > STABLE_MS
-                open = false
-                socket = null
-                sent.clear()
-                afterReqs.clear()
-                challenge = null
-                authEventId = null
-                waitingForAuth.clear()
+                resetConnection()
                 current = subs.values.toList()
-                failed = pending.values.toList()
-                pending.clear()
-                if (lasted) failures = 0 else failures++
-                val wait = minOf(MAX_BACKOFF_S, 2L shl minOf(failures, 8)) * 1000 +
-                    (0L until 1000L).random()
-                if (!lasted && failures >= 2) failedUntil = now + wait
-                // A relay turning us away, as members-only relays do, won't change its mind soon.
-                val message = error?.message.orEmpty()
-                if (message.startsWith("handshake refused: HTTP/1.1 4") && " 429" !in message) {
-                    failedUntil = now + REFUSED_MS
-                    limitedUntil = now + REFUSED_MS
+                if (isOurs) {
+                    // Kept: sent again once connected, if their senders are still waiting.
+                    failed = emptyList()
+                } else {
+                    failed = pending.values.toList()
+                    pending.clear()
                 }
-                retry = current.isNotEmpty() && foreground && !leaving
-                if (retry) {
-                    val delayMs = maxOf(wait, limitedUntil - now)
-                    retryJob?.cancel()
-                    retryJob = scope.launch {
-                        delay(delayMs)
-                        synchronized(lock) { if (subs.isNotEmpty()) ensureConnected() }
-                    }
+                if (lasted || isOurs) failures = 0 else failures++
+                val wait = if (isOurs) SETTLE_MS else backOff(error, lasted, now)
+                if ((subs.isNotEmpty() || pending.isNotEmpty()) && foreground) {
+                    retryLater(maxOf(wait, limitedUntil - now))
                 }
+            }
+            if (!leaving && !isOurs) {
+                error?.let { note(url, "connection: ${it.message ?: it.javaClass.simpleName}") }
             }
             failed.forEach {
-                it.result.complete(PublishResult(false, error?.message ?: "connection closed"))
+                val message = error?.message ?: "connection closed"
+                it.result.complete(PublishResult(false, message, isRetryable = true))
             }
-            current.forEach { it.onDone(url, false) }
+            // An inbox must know it stopped listening, even for a moment.
+            current.filter { it.isInbox || !isOurs }.forEach { it.onDone(url, false) }
             waiting.forEach { it(null) }
+        }
+
+        private fun resetConnection() {
+            open = false
+            socket = null
+            signedIn = false
+            sent.clear()
+            afterReqs.clear()
+            pumping = false
+            pumpRound++
+            challenge = null
+            authEventId = null
+            waitingForAuth.clear()
+        }
+
+        /** How long to leave the relay alone after a failure, in milliseconds. */
+        private fun backOff(error: Throwable?, lasted: Boolean, now: Long): Long {
+            val wait = minOf(MAX_BACKOFF_S, 2L shl minOf(failures, 8)) * 1000 +
+                (0L until 1000L).random()
+            if (!lasted && failures >= 2) failedUntil = now + wait
+            // A relay turning us away, as members-only relays do, won't change its mind soon.
+            val message = error?.message.orEmpty()
+            if (message.startsWith("handshake refused: HTTP/1.1 4") && " 429" !in message) {
+                failedUntil = now + REFUSED_MS
+                limitedUntil = now + REFUSED_MS
+            }
+            return wait
+        }
+
+        /** After a network change: forget past failures and replace a socket from the old one. */
+        fun renew(dropOld: Boolean) {
+            val old = synchronized(lock) {
+                failures = 0
+                failedUntil = limitedUntil
+                retryJob?.cancel()
+                val current = socket
+                if (current != null && dropOld) {
+                    renewing = true
+                    current
+                } else {
+                    if (subs.isNotEmpty() || pending.isNotEmpty()) ensureConnected()
+                    null
+                }
+            }
+            old?.close()
         }
 
         fun disconnect() {
@@ -514,7 +717,10 @@ internal class RelayPool(
                     val item = synchronized(lock) { counts.remove(msg.optString(1)) } ?: return
                     item.second(msg.optJSONObject(2)?.optLong("count"))
                 }
-                "EOSE" -> synchronized(lock) { subs[msg.optString(1)] }?.onDone?.invoke(url, true)
+                "EOSE" -> synchronized(lock) { subs[msg.optString(1)] }?.let { sub ->
+                    if (saysComplete(msg.optJSONArray(2))) sub.onComplete(url)
+                    sub.onDone(url, true)
+                }
                 "OK" -> ok(msg.optString(1), msg.optBoolean(2), msg.optString(3))
                 "CLOSED" -> {
                     val id = msg.optString(1)
@@ -544,9 +750,20 @@ internal class RelayPool(
                     }
                 }
                 "AUTH" -> {
-                    synchronized(lock) { challenge = msg.optString(1) }
+                    val hasInbox = synchronized(lock) {
+                        challenge = msg.optString(1)
+                        subs.values.any { it.isInbox }
+                    }
+                    // Our inbox request names us anyway, so signing in tells the relay nothing new.
+                    if (hasInbox && signer() != null && !signInRefused) authenticate()
                 }
             }
+        }
+
+        /** NIP-67: unless it also says there's more, "finish" means that was everything. */
+        private fun saysComplete(hints: JSONArray?): Boolean {
+            val words = List(hints?.length() ?: 0) { hints?.optString(it) }
+            return "finish" in words && "more" !in words && "auth" !in words
         }
 
         private fun ok(id: String, accepted: Boolean, message: String) {
@@ -572,24 +789,31 @@ internal class RelayPool(
             }
             synchronized(lock) { pending.remove(id) }
             if (!accepted) AppLog.add("$url refused kind ${item.event.kind}: $message")
-            item.result.complete(PublishResult(accepted, message))
+            item.result.complete(PublishResult.of(accepted, message))
         }
 
+        /** Signed in: ask again for everything that was refused, and for the inbox. */
         private fun replayAfterAuth() {
-            val requests = synchronized(lock) {
+            val again: List<Subscription>
+            val posts: List<String>
+            synchronized(lock) {
                 authEventId = null
-                val subRequests = waitingForAuth.mapNotNull { subs[it]?.request }
+                again = subs.values.filter { it.id in waitingForAuth || isSentInbox(it) }
                 waitingForAuth.clear()
-                subRequests + pending.values.filter { it.retriedAuth }
+                posts = pending.values.filter { it.retriedAuth }
                     .map { "[\"EVENT\",${it.event.toJson()}]" }
             }
-            requests.forEach { socket?.send(it) }
+            again.forEach { socket?.send(it.request()) }
+            posts.forEach { socket?.send(it) }
         }
 
-        private fun failAuth(message: String) {
+        private fun isSentInbox(sub: Subscription) = sub.isInbox && sub.id in sent
+
+        private fun failAuth(message: String, isRetryable: Boolean = false) {
             note(url, "sign-in failed: $message")
             val affected: List<Subscription>
             val failed: List<Pending>
+            val again: List<Subscription>
             synchronized(lock) {
                 authEventId = null
                 affected = waitingForAuth.mapNotNull { subs[it] }
@@ -601,13 +825,19 @@ internal class RelayPool(
                 waitingForAuth.clear()
                 failed = pending.values.filter { it.retriedAuth }
                 failed.forEach { pending.remove(it.event.id) }
+                again = subs.values.filter(::isSentInbox)
                 pump()
             }
             affected.forEach { it.onDone(url, false) }
-            failed.forEach { it.result.complete(PublishResult(false, message)) }
+            failed.forEach { it.result.complete(PublishResult(false, message, isRetryable)) }
+            // An inbox answered while we were signing in was waiting to hear how that went.
+            again.forEach { socket?.send(it.request()) }
         }
 
-        /** NIP-42, only when a relay demands it, so the user's key is not shown to every relay. */
+        /**
+         * NIP-42, only when a relay demands it or carries our inbox, so the user's key isn't shown
+         * to every relay.
+         */
         private fun authenticate() {
             val token = synchronized(lock) {
                 if (authEventId != null) return
@@ -634,7 +864,8 @@ internal class RelayPool(
                     synchronized(lock) { authEventId = auth.id }
                     socket?.send("[\"AUTH\",${auth.toJson()}]")
                 } catch (e: Exception) {
-                    failAuth("auth-required: ${e.message}")
+                    // The signer app may allow it later.
+                    failAuth("auth-required: ${e.message}", isRetryable = true)
                 }
             }
         }
@@ -642,7 +873,7 @@ internal class RelayPool(
 
     private companion object {
         const val IDLE_CLOSE_MS = 45_000L
-        const val PAUSE_GRACE_MS = 20_000L
+        const val SETTLE_MS = 4_000L
         const val MAX_BACKOFF_S = 300L
         const val STABLE_MS = 30_000L
         const val RATE_LIMIT_PAUSE_MS = 300_000L

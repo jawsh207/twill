@@ -178,7 +178,18 @@ internal data class TwillChatDetails(
 )
 
 /** Problems worth a toast. */
-internal enum class TwillError { UploadFailed, FileTooLarge, DownloadFailed, SendFailed }
+internal enum class TwillError {
+    UploadFailed,
+    FileTooLarge,
+    DownloadFailed,
+    SendFailed,
+
+    /** The person's app isn't set up for private messages, so there's nowhere to send one. */
+    NoMessageRelays,
+
+    /** A group message reached some people but can't reach everyone. */
+    NotEveryoneReached,
+}
 
 /**
  * A message matching a search in one conversation. [rank] is how many of the conversation's
