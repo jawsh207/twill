@@ -68,56 +68,25 @@ internal fun NewGroupDialogContent(
         onDismissRequest = onDismiss,
         title = { Text(text = stringResource(R.string.inbox_new_group)) },
         text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 520.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = name,
-                    onValueChange = { name = it },
-                    singleLine = true,
-                    enabled = !isWorking,
-                    label = { Text(text = stringResource(R.string.inbox_group_name_hint)) },
-                )
-                GroupContactList(
-                    contacts = contacts,
-                    canTypeMembers = text.canTypeGroupMembers,
-                    selected = selected,
-                    isEnabled = !isWorking,
-                    protocol = protocol,
-                    onToggle = { id ->
-                        selected = if (id in selected) selected - id else selected + id
-                    },
-                )
-                if (text.canTypeGroupMembers) {
-                    GroupMembersField(
-                        text = text,
-                        value = membersInput,
-                        onValueChange = {
-                            membersInput = it
-                            invalidEntries = emptyList()
-                        },
-                        isEnabled = !isWorking,
-                        invalidEntries = invalidEntries,
-                    )
-                }
-                if (selected.isNotEmpty() || typed.isNotEmpty()) {
-                    SuggestionChip(
-                        onClick = {},
-                        label = {
-                            Text(
-                                text = stringResource(
-                                    R.string.inbox_group_member_count,
-                                    selected.size + typed.size,
-                                ),
-                            )
-                        },
-                    )
-                }
-            }
+            NewGroupForm(
+                protocol = protocol,
+                text = text,
+                name = name,
+                onNameChange = { name = it },
+                contacts = contacts,
+                selected = selected,
+                onToggle = { id ->
+                    selected = if (id in selected) selected - id else selected + id
+                },
+                membersInput = membersInput,
+                onMembersInputChange = {
+                    membersInput = it
+                    invalidEntries = emptyList()
+                },
+                invalidEntries = invalidEntries,
+                memberCount = selected.size + typed.size,
+                isWorking = isWorking,
+            )
         },
         confirmButton = {
             TextButton(
@@ -143,6 +112,69 @@ internal fun NewGroupDialogContent(
             }
         },
     )
+}
+
+/** The group's name, the people to add (picked or typed), and how many that is. */
+@Composable
+private fun NewGroupForm(
+    protocol: TwillProtocolId,
+    text: TwillProtocolText,
+    name: String,
+    onNameChange: (String) -> Unit,
+    contacts: List<TwillMember>?,
+    selected: Set<String>,
+    onToggle: (String) -> Unit,
+    membersInput: String,
+    onMembersInputChange: (String) -> Unit,
+    invalidEntries: List<String>,
+    memberCount: Int,
+    isWorking: Boolean,
+) {
+    Column(
+        modifier = Modifier
+            .heightIn(max = 520.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        OutlinedTextField(
+            modifier = Modifier.fillMaxWidth(),
+            value = name,
+            onValueChange = onNameChange,
+            singleLine = true,
+            enabled = !isWorking,
+            label = { Text(text = stringResource(R.string.inbox_group_name_hint)) },
+        )
+        GroupContactList(
+            contacts = contacts,
+            canTypeMembers = text.canTypeGroupMembers,
+            selected = selected,
+            isEnabled = !isWorking,
+            protocol = protocol,
+            onToggle = onToggle,
+        )
+        if (text.canTypeGroupMembers) {
+            GroupMembersField(
+                text = text,
+                value = membersInput,
+                onValueChange = onMembersInputChange,
+                isEnabled = !isWorking,
+                invalidEntries = invalidEntries,
+            )
+        }
+        if (memberCount > 0) {
+            SuggestionChip(
+                onClick = {},
+                label = {
+                    Text(
+                        text = stringResource(
+                            R.string.inbox_group_member_count,
+                            memberCount,
+                        ),
+                    )
+                },
+            )
+        }
+    }
 }
 
 /** The contacts to pick for a group, ticked when [selected]; a spinner while they load. */

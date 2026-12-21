@@ -70,7 +70,6 @@ internal fun ScheduleMessageDialog(
     onScheduled: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
     val allScheduled by controller.messages.collectAsStateWithLifecycle()
     val scheduledHere = remember(allScheduled, conversationId) {
         allScheduled.filter { it.conversationId == conversationId }
@@ -88,73 +87,15 @@ internal fun ScheduleMessageDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = stringResource(R.string.schedule_message_title)) },
         text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 480.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                DraftSummary(
-                    messageText = messageText,
-                    hasText = hasText,
-                    hasAttachments = hasAttachments,
-                )
-
-                if (hasText && !hasAttachments) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            modifier = Modifier.weight(1f),
-                            onClick = { isDatePickerVisible = true },
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CalendarMonth,
-                                contentDescription = null
-                            )
-                            Text(
-                                modifier = Modifier.padding(start = 8.dp),
-                                text = DateUtils.formatDateTime(
-                                    context,
-                                    sendAtMillis,
-                                    DateUtils.FORMAT_SHOW_DATE or
-                                        DateUtils.FORMAT_ABBREV_ALL or
-                                        DateUtils.FORMAT_SHOW_WEEKDAY,
-                                ),
-                                maxLines = 1,
-                            )
-                        }
-                        OutlinedButton(
-                            modifier = Modifier.weight(1f),
-                            onClick = { isTimePickerVisible = true },
-                        ) {
-                            Icon(imageVector = Icons.Rounded.Schedule, contentDescription = null)
-                            Text(
-                                modifier = Modifier.padding(start = 8.dp),
-                                text = DateUtils.formatDateTime(
-                                    context,
-                                    sendAtMillis,
-                                    DateUtils.FORMAT_SHOW_TIME,
-                                ),
-                                maxLines = 1,
-                            )
-                        }
-                    }
-
-                    if (!isInFuture) {
-                        Text(
-                            text = stringResource(R.string.schedule_message_time_in_past),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-
-                HorizontalDivider()
-
-                ScheduledList(
-                    messages = scheduledHere,
-                    onCancel = controller::cancel,
-                )
-            }
+            ScheduleDialogContent(
+                messageText = messageText,
+                hasAttachments = hasAttachments,
+                sendAtMillis = sendAtMillis,
+                onPickDate = { isDatePickerVisible = true },
+                onPickTime = { isTimePickerVisible = true },
+                scheduledHere = scheduledHere,
+                onCancel = controller::cancel,
+            )
         },
         confirmButton = {
             TextButton(
@@ -180,14 +121,35 @@ internal fun ScheduleMessageDialog(
         },
     )
 
+    SendAtPickers(
+        sendAtMillis = sendAtMillis,
+        isDatePickerVisible = isDatePickerVisible,
+        isTimePickerVisible = isTimePickerVisible,
+        onChange = { sendAtMillis = it },
+        onDateClosed = { isDatePickerVisible = false },
+        onTimeClosed = { isTimePickerVisible = false },
+    )
+}
+
+/** The date or time picker, when open; [onChange] gets the new send time. */
+@Composable
+private fun SendAtPickers(
+    sendAtMillis: Long,
+    isDatePickerVisible: Boolean,
+    isTimePickerVisible: Boolean,
+    onChange: (Long) -> Unit,
+    onDateClosed: () -> Unit,
+    onTimeClosed: () -> Unit,
+) {
+    val context = LocalContext.current
     if (isDatePickerVisible) {
         ScheduleDatePicker(
             currentMillis = sendAtMillis,
             onConfirm = { date ->
-                sendAtMillis = combine(date = date, time = toLocalTime(sendAtMillis))
-                isDatePickerVisible = false
+                onChange(combine(date = date, time = toLocalTime(sendAtMillis)))
+                onDateClosed()
             },
-            onDismiss = { isDatePickerVisible = false },
+            onDismiss = onDateClosed,
         )
     }
 
@@ -196,11 +158,97 @@ internal fun ScheduleMessageDialog(
             currentMillis = sendAtMillis,
             is24Hour = DateFormat.is24HourFormat(context),
             onConfirm = { time ->
-                sendAtMillis = combine(date = toLocalDate(sendAtMillis), time = time)
-                isTimePickerVisible = false
+                onChange(combine(date = toLocalDate(sendAtMillis), time = time))
+                onTimeClosed()
             },
-            onDismiss = { isTimePickerVisible = false },
+            onDismiss = onTimeClosed,
         )
+    }
+}
+
+/** What's being scheduled, when (with a warning if that's past), and what already is. */
+@Composable
+private fun ScheduleDialogContent(
+    messageText: String,
+    hasAttachments: Boolean,
+    sendAtMillis: Long,
+    onPickDate: () -> Unit,
+    onPickTime: () -> Unit,
+    scheduledHere: List<ScheduledMessage>,
+    onCancel: (String) -> Unit,
+) {
+    val hasText = messageText.isNotBlank()
+    val isInFuture = sendAtMillis > System.currentTimeMillis()
+    Column(
+        modifier = Modifier
+            .heightIn(max = 480.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        DraftSummary(
+            messageText = messageText,
+            hasText = hasText,
+            hasAttachments = hasAttachments,
+        )
+
+        if (hasText && !hasAttachments) {
+            SendAtButtons(sendAtMillis, onPickDate, onPickTime)
+
+            if (!isInFuture) {
+                Text(
+                    text = stringResource(R.string.schedule_message_time_in_past),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+
+        HorizontalDivider()
+
+        ScheduledList(
+            messages = scheduledHere,
+            onCancel = onCancel,
+        )
+    }
+}
+
+/** The chosen date and time, each a button that opens its picker. */
+@Composable
+private fun SendAtButtons(sendAtMillis: Long, onPickDate: () -> Unit, onPickTime: () -> Unit) {
+    val context = LocalContext.current
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(
+            modifier = Modifier.weight(1f),
+            onClick = onPickDate,
+        ) {
+            Icon(imageVector = Icons.Rounded.CalendarMonth, contentDescription = null)
+            Text(
+                modifier = Modifier.padding(start = 8.dp),
+                text = DateUtils.formatDateTime(
+                    context,
+                    sendAtMillis,
+                    DateUtils.FORMAT_SHOW_DATE or
+                        DateUtils.FORMAT_ABBREV_ALL or
+                        DateUtils.FORMAT_SHOW_WEEKDAY,
+                ),
+                maxLines = 1,
+            )
+        }
+        OutlinedButton(
+            modifier = Modifier.weight(1f),
+            onClick = onPickTime,
+        ) {
+            Icon(imageVector = Icons.Rounded.Schedule, contentDescription = null)
+            Text(
+                modifier = Modifier.padding(start = 8.dp),
+                text = DateUtils.formatDateTime(
+                    context,
+                    sendAtMillis,
+                    DateUtils.FORMAT_SHOW_TIME,
+                ),
+                maxLines = 1,
+            )
+        }
     }
 }
 

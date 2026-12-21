@@ -34,15 +34,7 @@ internal fun TwillAudioRow(path: String, modifier: Modifier = Modifier) {
     var player by remember(path) { mutableStateOf<MediaPlayer?>(null) }
     var isPlaying by remember(path) { mutableStateOf(false) }
     var position by remember(path) { mutableIntStateOf(0) }
-    val length = remember(path) {
-        runCatching {
-            MediaPlayer().run {
-                setDataSource(path)
-                prepare()
-                duration.also { release() }
-            }
-        }.getOrDefault(0)
-    }
+    val length = remember(path) { audioLengthMillis(path) }
 
     DisposableEffect(path) {
         onDispose {
@@ -60,17 +52,10 @@ internal fun TwillAudioRow(path: String, modifier: Modifier = Modifier) {
     fun toggle() {
         val current = player
         when {
-            current == null -> runCatching {
-                MediaPlayer().apply {
-                    setDataSource(path)
-                    setOnCompletionListener {
-                        isPlaying = false
-                        position = 0
-                    }
-                    prepare()
-                    start()
-                }
-            }.onSuccess {
+            current == null -> startPlayer(path) {
+                isPlaying = false
+                position = 0
+            }?.let {
                 player = it
                 isPlaying = true
             }
@@ -112,5 +97,24 @@ internal fun TwillAudioRow(path: String, modifier: Modifier = Modifier) {
         )
     }
 }
+
+/** How long the audio at [path] lasts; 0 if it can't be read. */
+private fun audioLengthMillis(path: String): Int = runCatching {
+    MediaPlayer().run {
+        setDataSource(path)
+        prepare()
+        duration.also { release() }
+    }
+}.getOrDefault(0)
+
+/** A player already playing [path]; null if it can't be played. */
+private fun startPlayer(path: String, onCompletion: () -> Unit): MediaPlayer? = runCatching {
+    MediaPlayer().apply {
+        setDataSource(path)
+        setOnCompletionListener { onCompletion() }
+        prepare()
+        start()
+    }
+}.getOrNull()
 
 private const val PROGRESS_TICK_MILLIS = 200L

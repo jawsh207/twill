@@ -63,24 +63,7 @@ internal fun TwillComposeBar(
         }
     }
 
-    val permission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (!granted) {
-            Toast.makeText(context, R.string.twill_voice_needs_mic, Toast.LENGTH_SHORT).show()
-        }
-    }
-    val hasMic = {
-        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-            PackageManager.PERMISSION_GRANTED
-    }
-    val startRecording: (Boolean) -> Unit = { locked ->
-        when {
-            !hasMic() -> permission.launch(Manifest.permission.RECORD_AUDIO)
-            !recorder.start(isLocked = locked) ->
-                Toast.makeText(context, R.string.twill_voice_failed, Toast.LENGTH_SHORT).show()
-        }
-    }
+    val startRecording = rememberStartRecording(recorder)
     val finishRecording = {
         val duration = recording.durationMillis
         recorder.finish()?.let { file ->
@@ -91,22 +74,10 @@ internal fun TwillComposeBar(
 
     Column {
         voice?.let { (file, duration) ->
-            ConversationAttachmentPreview(
-                attachments = persistentListOf(
-                    ComposerAttachmentUiModel.Resolved.Audio(
-                        key = file.path,
-                        contentType = "audio/mp4",
-                        contentUri = Uri.fromFile(file).toString(),
-                        durationMillis = duration,
-                    ),
-                ),
-                onPendingAttachmentRemove = {},
-                onResolvedAttachmentClick = {},
-                onResolvedAttachmentRemove = {
-                    file.delete()
-                    voice = null
-                },
-            )
+            VoicePreview(file, duration) {
+                file.delete()
+                voice = null
+            }
         }
         ConversationComposeBar(
             audioRecording = recording,
@@ -147,4 +118,49 @@ internal fun TwillComposeBar(
             onFileAttachClick = onPickFile,
         )
     }
+}
+
+/**
+ * Starts recording, locked (hands free) or while held; asks for the microphone first if
+ * needed, and says so if recording couldn't start.
+ */
+@Composable
+private fun rememberStartRecording(recorder: TwillVoiceRecorder): (isLocked: Boolean) -> Unit {
+    val context = LocalContext.current
+    val permission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (!granted) {
+            Toast.makeText(context, R.string.twill_voice_needs_mic, Toast.LENGTH_SHORT).show()
+        }
+    }
+    val hasMic = {
+        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+    return { locked ->
+        when {
+            !hasMic() -> permission.launch(Manifest.permission.RECORD_AUDIO)
+            !recorder.start(isLocked = locked) ->
+                Toast.makeText(context, R.string.twill_voice_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+/** The attached recording, as SMS shows one, with its remove button. */
+@Composable
+private fun VoicePreview(file: File, durationMillis: Long, onRemove: () -> Unit) {
+    ConversationAttachmentPreview(
+        attachments = persistentListOf(
+            ComposerAttachmentUiModel.Resolved.Audio(
+                key = file.path,
+                contentType = "audio/mp4",
+                contentUri = Uri.fromFile(file).toString(),
+                durationMillis = durationMillis,
+            ),
+        ),
+        onPendingAttachmentRemove = {},
+        onResolvedAttachmentClick = {},
+        onResolvedAttachmentRemove = { onRemove() },
+    )
 }

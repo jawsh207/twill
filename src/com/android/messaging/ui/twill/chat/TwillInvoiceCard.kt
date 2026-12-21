@@ -76,33 +76,7 @@ internal fun TwillInvoiceCard(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Bolt,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    modifier = Modifier.weight(1f),
-                    text = amount ?: stringResource(R.string.twill_invoice_any_amount),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = when {
-                        isPaid -> stringResource(R.string.twill_invoice_paid)
-                        left <= 0 -> stringResource(R.string.twill_invoice_expired)
-                        else -> stringResource(
-                            R.string.twill_invoice_expires_in,
-                            TwillInvoices.timeLeft(left),
-                        )
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            InvoiceHeader(amount, isPaid, left)
             Text(
                 text = stringResource(R.string.twill_invoice_title),
                 style = MaterialTheme.typography.labelMedium,
@@ -111,87 +85,151 @@ internal fun TwillInvoiceCard(
             invoice.memo?.let { memo ->
                 Text(text = memo, style = MaterialTheme.typography.bodyMedium)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!isPaid && left > 0) {
-                    FilledTonalButton(
-                        enabled = !isPaying,
-                        onClick = {
-                            if (canPayHere) {
-                                isConfirming = true
-                            } else {
-                                openInWallet(context, invoice.text)
-                            }
-                        },
-                    ) {
-                        Text(
-                            text = stringResource(
-                                when {
-                                    isPaying -> R.string.twill_invoice_paying
-                                    canPayHere -> R.string.twill_invoice_pay
-                                    else -> R.string.twill_invoice_open
-                                },
-                            ),
-                        )
-                    }
-                }
-                OutlinedButton(
-                    onClick = {
-                        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(
-                            ClipData.newPlainText(
-                                context.getString(R.string.twill_invoice_title),
-                                invoice.text,
-                            ),
-                        )
-                        Toast.makeText(context, R.string.twill_invoice_copied, Toast.LENGTH_SHORT)
-                            .show()
-                    },
-                ) { Text(text = stringResource(R.string.twill_invoice_copy)) }
-            }
+            InvoiceButtons(
+                invoice = invoice,
+                canPay = !isPaid && left > 0,
+                isPaying = isPaying,
+                canPayHere = canPayHere,
+                onPayHere = { isConfirming = true },
+            )
         }
     }
 
     if (isConfirming) {
-        AlertDialog(
-            onDismissRequest = { isConfirming = false },
-            title = {
-                Text(text = stringResource(R.string.twill_invoice_pay_title, amount.orEmpty()))
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    invoice.memo?.let { Text(text = it) }
-                    Text(text = stringResource(R.string.twill_invoice_pay_warning))
+        PayInvoiceDialog(
+            memo = invoice.memo,
+            amount = amount.orEmpty(),
+            onConfirm = {
+                isConfirming = false
+                isPaying = true
+                scope.launch {
+                    try {
+                        onPay()
+                        val paid = context.getString(
+                            R.string.twill_invoice_paid_amount,
+                            amount.orEmpty(),
+                        )
+                        Toast.makeText(context, paid, Toast.LENGTH_SHORT).show()
+                    } catch (error: TwillActionError) {
+                        Toast.makeText(context, error.text(context), Toast.LENGTH_LONG).show()
+                    } finally {
+                        isPaying = false
+                    }
                 }
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        isConfirming = false
-                        isPaying = true
-                        scope.launch {
-                            try {
-                                onPay()
-                                val paid = context.getString(
-                                    R.string.twill_invoice_paid_amount,
-                                    amount.orEmpty(),
-                                )
-                                Toast.makeText(context, paid, Toast.LENGTH_SHORT).show()
-                            } catch (error: TwillActionError) {
-                                Toast.makeText(context, error.text(context), Toast.LENGTH_LONG)
-                                    .show()
-                            } finally {
-                                isPaying = false
-                            }
-                        }
-                    },
-                ) { Text(text = stringResource(R.string.twill_invoice_pay)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { isConfirming = false }) {
-                    Text(text = stringResource(android.R.string.cancel))
-                }
-            },
+            onDismiss = { isConfirming = false },
         )
     }
+}
+
+/** The amount, and whether the invoice is paid, expired or how long it has left. */
+@Composable
+private fun InvoiceHeader(amount: String?, isPaid: Boolean, secondsLeft: Long) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Bolt,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            modifier = Modifier.weight(1f),
+            text = amount ?: stringResource(R.string.twill_invoice_any_amount),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text = when {
+                isPaid -> stringResource(R.string.twill_invoice_paid)
+                secondsLeft <= 0 -> stringResource(R.string.twill_invoice_expired)
+                else -> stringResource(
+                    R.string.twill_invoice_expires_in,
+                    TwillInvoices.timeLeft(secondsLeft),
+                )
+            },
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Pay (here, or in a wallet app) while it can be paid, and Copy. */
+@Composable
+private fun InvoiceButtons(
+    invoice: TwillInvoice,
+    canPay: Boolean,
+    isPaying: Boolean,
+    canPayHere: Boolean,
+    onPayHere: () -> Unit,
+) {
+    val context = LocalContext.current
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (canPay) {
+            FilledTonalButton(
+                enabled = !isPaying,
+                onClick = {
+                    if (canPayHere) {
+                        onPayHere()
+                    } else {
+                        openInWallet(context, invoice.text)
+                    }
+                },
+            ) {
+                Text(
+                    text = stringResource(
+                        when {
+                            isPaying -> R.string.twill_invoice_paying
+                            canPayHere -> R.string.twill_invoice_pay
+                            else -> R.string.twill_invoice_open
+                        },
+                    ),
+                )
+            }
+        }
+        OutlinedButton(
+            onClick = {
+                context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(
+                    ClipData.newPlainText(
+                        context.getString(R.string.twill_invoice_title),
+                        invoice.text,
+                    ),
+                )
+                Toast.makeText(context, R.string.twill_invoice_copied, Toast.LENGTH_SHORT)
+                    .show()
+            },
+        ) { Text(text = stringResource(R.string.twill_invoice_copy)) }
+    }
+}
+
+/** Asks before paying from the connected wallet. */
+@Composable
+private fun PayInvoiceDialog(
+    memo: String?,
+    amount: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.twill_invoice_pay_title, amount)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                memo?.let { Text(text = it) }
+                Text(text = stringResource(R.string.twill_invoice_pay_warning))
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(text = stringResource(R.string.twill_invoice_pay))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(android.R.string.cancel))
+            }
+        },
+    )
 }
 
 /** Hands [invoice] to a Lightning wallet app, or says there is none. */
