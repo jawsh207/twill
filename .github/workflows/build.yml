@@ -126,6 +126,10 @@ jobs:
           -PunitTestMinBranchCoverage=60
           --no-daemon --stacktrace --console=plain
 
+      - name: Print failed unit tests
+        if: failure()
+        run: python3 .github/ci/print-test-failures.py app/build/test-results/testDebugUnitTest
+
       - name: Upload unit test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -222,6 +226,10 @@ jobs:
             rc=$?
             adb logcat -d > logcat.txt
             exit $rc
+
+      - name: Print failed instrumented tests
+        if: failure()
+        run: python3 .github/ci/print-test-failures.py app/build/outputs/androidTest-results/connected
 
       - name: Upload instrumented test reports
         if: failure()
