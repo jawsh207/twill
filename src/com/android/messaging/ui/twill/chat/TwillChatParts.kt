@@ -359,7 +359,7 @@ internal fun ChatMessages(
     bubbleState: MessageBubbleState,
 ) {
     if (messages.isEmpty()) {
-        EmptyChat(info, protocolText, contentPadding)
+        EmptyChat(protocolText, contentPadding)
         return
     }
     val scope = rememberCoroutineScope()
@@ -411,13 +411,9 @@ internal fun ChatMessages(
     }
 }
 
-/** Shown before the first message: whether this chat is end-to-end encrypted. */
+/** Shown before the first message: that the chat is end-to-end encrypted. */
 @Composable
-private fun EmptyChat(
-    info: TwillChatDetails?,
-    protocolText: TwillProtocolText,
-    contentPadding: PaddingValues,
-) {
+private fun EmptyChat(protocolText: TwillProtocolText, contentPadding: PaddingValues) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -426,13 +422,7 @@ private fun EmptyChat(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = stringResource(
-                if (info?.isEncrypted == false) {
-                    protocolText.emptyChatUnencrypted
-                } else {
-                    protocolText.emptyChat
-                },
-            ),
+            text = stringResource(protocolText.emptyChat),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

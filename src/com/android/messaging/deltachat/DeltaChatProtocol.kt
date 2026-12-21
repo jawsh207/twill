@@ -88,7 +88,6 @@ internal class DeltaChatProtocol @Inject constructor(
         composerSignedOut = R.string.deltachat_cannot_send,
         composerHint = R.string.deltachat_composer_hint,
         emptyChat = R.string.deltachat_chat_empty,
-        emptyChatUnencrypted = R.string.deltachat_chat_empty_unencrypted,
         uploadFailed = R.string.deltachat_upload_failed,
         renameHelp = null,
         notificationIcon = R.drawable.ic_notification_deltachat,
@@ -381,7 +380,6 @@ internal class DeltaChatProtocol @Inject constructor(
             canRename = isGroup && chat.optBoolean("selfInGroup"),
             canSend = chat.optBoolean("canSend"),
             isRequest = chat.optBoolean("isContactRequest"),
-            isEncrypted = chat.optBoolean("isEncrypted"),
             members = members,
         )
     }.getOrElse {
@@ -651,8 +649,9 @@ internal class DeltaChatProtocol @Inject constructor(
     }
 
     /**
-     * Opens a chat for an invite link (i.delta.chat or OPENPGP4FPR), a contact QR, or an
-     * email address (an unencrypted chat until both sides have exchanged keys).
+     * Opens a chat for an invite link (i.delta.chat or OPENPGP4FPR) or a contact QR. Not for
+     * an email address: since 2.70 the core only sends end-to-end encrypted, which needs the
+     * keys an invite exchanges.
      */
     override suspend fun startChat(input: String): String? = withContext(Dispatchers.IO) {
         catchingFailures {
@@ -662,17 +661,7 @@ internal class DeltaChatProtocol @Inject constructor(
                 "askVerifyContact", "askVerifyGroup", "askJoinBroadcast" ->
                     rpc.callInt("secure_join", account, input)
 
-                "fprOk", "addr" -> rpc.callInt(
-                    "create_chat_by_contact_id",
-                    account,
-                    qr.optInt("contactId"),
-                )
-
-                else -> {
-                    if (!EMAIL.matches(input)) return@withContext null
-                    val contactId = rpc.callInt("create_contact", account, input, null)
-                    rpc.callInt("create_chat_by_contact_id", account, contactId)
-                }
+                else -> return@withContext null
             }
             listChanged()
             chatId.toString()
@@ -744,4 +733,3 @@ private const val LIST_DEBOUNCE_MILLIS = 150L
 private const val CHAT_DEBOUNCE_MILLIS = 60L
 private const val BACKGROUND_FETCH_SECONDS = 20.0
 private const val SYNC_TIMEOUT_MILLIS = 30_000L
-private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")

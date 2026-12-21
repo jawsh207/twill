@@ -89,7 +89,7 @@ internal class DeltaChatSettingsViewModel @Inject constructor(
     private suspend fun loadProfile() {
         profile.value = DeltaChatProfile(
             displayName = protocol.profile.getConfig("displayname").orEmpty(),
-            address = protocol.profile.getConfig("configured_addr").orEmpty(),
+            address = protocol.profile.address().orEmpty(),
             readReceipts = protocol.profile.getConfig("mdns_enabled") != "0",
         )
     }

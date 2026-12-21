@@ -66,7 +66,6 @@ internal class NostrProtocol @Inject constructor(
         composerSignedOut = R.string.nostr_composer_signed_out,
         composerHint = R.string.nostr_composer_hint,
         emptyChat = R.string.nostr_chat_empty,
-        emptyChatUnencrypted = R.string.nostr_chat_empty,
         uploadFailed = R.string.nostr_upload_failed,
         renameHelp = R.string.nostr_group_rename_help,
         notificationIcon = R.drawable.ic_notification_nostr,
