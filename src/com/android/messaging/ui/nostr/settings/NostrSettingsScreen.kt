@@ -62,6 +62,18 @@ import com.android.messaging.ui.twill.TwillAvatarImage
 import com.android.messaging.util.UiUtils
 import kotlinx.coroutines.launch
 
+/** Which Nostr settings dialog is open. */
+internal enum class NostrSettingsDialog {
+    None,
+    PrivateKey,
+    SignOut,
+    AddRelay,
+    AddSearchRelay,
+    MediaServer,
+    ConnectWallet,
+    DisconnectWallet,
+}
+
 /**
  * Nostr settings: signing in (Amber or a key), profile, wallet, message and search relays,
  * media server and how messages arrive.
@@ -79,13 +91,7 @@ internal fun NostrSettingsScreen(
     var dialog by rememberSaveable { mutableStateOf(NostrSettingsDialog.None) }
     val onDialog: (NostrSettingsDialog) -> Unit = { dialog = it }
 
-    val signerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        if (!viewModel.onExternalSignerResult(result.data, result.resultCode)) {
-            UiUtils.showToastAtBottom(R.string.nostr_sign_in_failed)
-        }
-    }
+    val signInWithAmber = rememberExternalSignerSignIn(viewModel)
     val notifications = rememberNostrNotifications(isSignedIn = uiState.account != null)
 
     Scaffold(
@@ -108,9 +114,7 @@ internal fun NostrSettingsScreen(
             when (val account = uiState.account) {
                 null -> signedOutItems(
                     uiState = uiState,
-                    onSignInAmber = {
-                        signerLauncher.launch(viewModel.externalSignerLoginIntent())
-                    },
+                    onSignInAmber = signInWithAmber,
                     onDialog = onDialog,
                 )
 
@@ -120,14 +124,7 @@ internal fun NostrSettingsScreen(
                         uiState = uiState,
                         notificationsAllowed = notifications.isAllowed,
                         onRefreshProfile = viewModel::refreshOwnProfile,
-                        onCopyNpub = { pubKeyHex ->
-                            copyToClipboard(
-                                context = context,
-                                text = NostrSignerProvider.npubOf(pubKeyHex),
-                                isSensitive = false,
-                            )
-                            UiUtils.showToastAtBottom(R.string.nostr_npub_copied)
-                        },
+                        onCopyNpub = { pubKeyHex -> copyNpub(context, pubKeyHex) },
                         onRequestNotifications = {
                             notifications.request(openSettingsOnDenial = true)
                         },
@@ -148,6 +145,29 @@ internal fun NostrSettingsScreen(
         viewModel = viewModel,
         onClose = { dialog = NostrSettingsDialog.None },
     )
+}
+
+/** Signing in with Amber: opens it, and says so if it didn't sign in. */
+@Composable
+private fun rememberExternalSignerSignIn(viewModel: NostrSettingsViewModel): () -> Unit {
+    val signerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (!viewModel.onExternalSignerResult(result.data, result.resultCode)) {
+            UiUtils.showToastAtBottom(R.string.nostr_sign_in_failed)
+        }
+    }
+    return { signerLauncher.launch(viewModel.externalSignerLoginIntent()) }
+}
+
+/** Copies the user's npub, to share it. */
+private fun copyNpub(context: Context, pubKeyHex: String) {
+    copyToClipboard(
+        context = context,
+        text = NostrSignerProvider.npubOf(pubKeyHex),
+        isSensitive = false,
+    )
+    UiUtils.showToastAtBottom(R.string.nostr_npub_copied)
 }
 
 /** Whether Twill may post notifications ([isAllowed]), and a way to ask for them. */

@@ -26,9 +26,6 @@ import com.android.messaging.ui.appsettings.common.SettingsGroupBreak
 import com.android.messaging.ui.appsettings.common.SettingsGroupTitle
 import com.android.messaging.ui.appsettings.common.SettingsSwitchItem
 
-/** Which Delta Chat settings dialog is open. */
-internal enum class DeltaChatDialog { None, NewProfile, Code, Email, Name, Remove }
-
 internal const val DEFAULT_CHATMAIL_SERVER = "nine.testrun.org"
 
 /** Before there's a profile: setup progress or error, and the three ways to set one up. */
@@ -40,25 +37,7 @@ internal fun LazyListScope.setupItems(
         NoteItem(text = stringResource(R.string.deltachat_off_summary))
     }
     if (uiState.isWorking) {
-        item(key = "progress") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(text = stringResource(R.string.deltachat_setting_up))
-                val progress = uiState.progress
-                if (progress != null) {
-                    LinearProgressIndicator(
-                        progress = { progress / 1000f },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                } else {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-            }
-        }
+        item(key = "progress") { SetupProgress(uiState.progress) }
     }
     uiState.error?.let { message ->
         item(key = "error") {
@@ -330,5 +309,26 @@ private fun SetupDialog(
         )
 
         else -> Unit
+    }
+}
+
+/** "Setting up…" with how far the core has got (per mille), or an endless bar until it says. */
+@Composable
+private fun SetupProgress(progress: Int?) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(text = stringResource(R.string.deltachat_setting_up))
+        if (progress != null) {
+            LinearProgressIndicator(
+                progress = { progress / 1000f },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
     }
 }

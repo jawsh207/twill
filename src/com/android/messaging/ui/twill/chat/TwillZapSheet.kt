@@ -94,21 +94,9 @@ internal fun TwillZapSheet(
                     val sats = amount.toLongOrNull() ?: return@Button
                     isBusy = true
                     scope.launch {
-                        try {
-                            prefs.edit().putLong(KEY_DEFAULT_AMOUNT, sats).apply()
-                            val invoice = onZap(sats, comment.trim())
-                            if (invoice != null) {
-                                openInWallet(context, invoice)
-                            } else {
-                                Toast.makeText(context, R.string.nostr_zap_sent, Toast.LENGTH_SHORT)
-                                    .show()
-                            }
-                            onDismiss()
-                        } catch (error: TwillActionError) {
-                            Toast.makeText(context, error.text(context), Toast.LENGTH_LONG).show()
-                        } finally {
-                            isBusy = false
-                        }
+                        prefs.edit().putLong(KEY_DEFAULT_AMOUNT, sats).apply()
+                        if (zapAndSay(context, sats, comment.trim(), onZap)) onDismiss()
+                        isBusy = false
                     }
                 },
             ) {
@@ -162,6 +150,28 @@ private fun ZapButtonLabel(isBusy: Boolean) {
             if (isBusy) R.string.nostr_zap_zapping else R.string.nostr_zap,
         ),
     )
+}
+
+/**
+ * Zaps [sats], then says it's sent, opens a wallet app for the invoice, or says why not.
+ * True unless it failed.
+ */
+private suspend fun zapAndSay(
+    context: Context,
+    sats: Long,
+    comment: String,
+    onZap: suspend (sats: Long, comment: String) -> String?,
+): Boolean = try {
+    val invoice = onZap(sats, comment)
+    if (invoice != null) {
+        openInWallet(context, invoice)
+    } else {
+        Toast.makeText(context, R.string.nostr_zap_sent, Toast.LENGTH_SHORT).show()
+    }
+    true
+} catch (error: TwillActionError) {
+    Toast.makeText(context, error.text(context), Toast.LENGTH_LONG).show()
+    false
 }
 
 /** 21, 100, 500, 1k, 5k. */

@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,20 +49,11 @@ internal fun TwillComposeBar(
     onPickPhoto: () -> Unit,
     onPickFile: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val recorder = remember(context) { TwillVoiceRecorder(context.applicationContext, scope) }
+    val recorder = rememberVoiceRecorder()
     val recording by recorder.state.collectAsStateWithLifecycle()
-    // As in SMS, a finished recording is attached, not sent: Send sends it.
-    var voice by remember { mutableStateOf<Pair<File, Long>?>(null) }
-    // While a send is held for undo, the recording belongs to it: don't delete it on leaving.
-    var isVoiceHandedOff by remember { mutableStateOf(false) }
-    DisposableEffect(recorder) {
-        onDispose {
-            recorder.cancel()
-            if (!isVoiceHandedOff) voice?.first?.delete()
-        }
-    }
+    val attached = rememberVoiceAttachment(recorder)
+    var voice by attached.voice
+    var isVoiceHandedOff by attached.isHandedOff
 
     val startRecording = rememberStartRecording(recorder)
     val finishRecording = {
@@ -110,14 +102,46 @@ internal fun TwillComposeBar(
             onSendActionLongClick = {},
             onSubjectChipClick = {},
             onSubjectChipClear = {},
-            attachmentItems = ConversationComposeAttachmentItems(
-                isAudioVisible = canSendVoice,
-                isContactVisible = false,
-                isFileVisible = true,
-            ),
+            // No contact cards here; files and (where the service takes them) voice messages.
+            attachmentItems = ConversationComposeAttachmentItems(canSendVoice, false, true),
             onFileAttachClick = onPickFile,
         )
     }
+}
+
+/** The voice recorder for this message box. */
+@Composable
+private fun rememberVoiceRecorder(): TwillVoiceRecorder {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    return remember(context) { TwillVoiceRecorder(context.applicationContext, scope) }
+}
+
+/**
+ * The recording attached to the message (as in SMS, a finished recording is attached, not
+ * sent: Send sends it) with its length, and whether a held send has taken it over.
+ */
+private class VoiceAttachment(
+    val voice: MutableState<Pair<File, Long>?>,
+    val isHandedOff: MutableState<Boolean>,
+)
+
+/**
+ * The attached recording; leaving deletes it, unless a send held for undo has it, and stops
+ * any recording.
+ */
+@Composable
+private fun rememberVoiceAttachment(recorder: TwillVoiceRecorder): VoiceAttachment {
+    val attachment = remember {
+        VoiceAttachment(mutableStateOf(null), mutableStateOf(false))
+    }
+    DisposableEffect(recorder) {
+        onDispose {
+            recorder.cancel()
+            if (!attachment.isHandedOff.value) attachment.voice.value?.first?.delete()
+        }
+    }
+    return attachment
 }
 
 /**

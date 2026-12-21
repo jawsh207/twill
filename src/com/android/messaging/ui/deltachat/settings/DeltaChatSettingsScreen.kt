@@ -54,6 +54,9 @@ import com.android.messaging.ui.appsettings.common.SettingsTopAppBar
 import com.android.messaging.util.UiUtils
 import kotlinx.coroutines.launch
 
+/** Which Delta Chat settings dialog is open. */
+internal enum class DeltaChatDialog { None, NewProfile, Code, Email, Name, Remove }
+
 /**
  * Delta Chat settings: creating or adding a profile, name, read receipts, inviting
  * people and how messages arrive.
@@ -111,16 +114,8 @@ internal fun DeltaChatSettingsScreen(
                     )
                     inviteItems(
                         onOpenQr = onOpenQr,
-                        onShareInvite = {
-                            scope.launch { viewModel.inviteLink()?.let { shareText(context, it) } }
-                        },
-                        onCopyInvite = {
-                            scope.launch {
-                                val link = viewModel.inviteLink() ?: return@launch
-                                copy(context, link)
-                                UiUtils.showToastAtBottom(R.string.deltachat_copied)
-                            }
-                        },
+                        onShareInvite = { scope.launch { passInvite(context, viewModel, true) } },
+                        onCopyInvite = { scope.launch { passInvite(context, viewModel, false) } },
                     )
                     deliveryAndPrivacyItems(uiState, viewModel)
                 }
@@ -134,6 +129,21 @@ internal fun DeltaChatSettingsScreen(
         viewModel = viewModel,
         onClose = { dialog = DeltaChatDialog.None },
     )
+}
+
+/** Shares the invite link ([share]) or copies it. */
+private suspend fun passInvite(
+    context: Context,
+    viewModel: DeltaChatSettingsViewModel,
+    share: Boolean,
+) {
+    val link = viewModel.inviteLink() ?: return
+    if (share) {
+        shareText(context, link)
+    } else {
+        copy(context, link)
+        UiUtils.showToastAtBottom(R.string.deltachat_copied)
+    }
 }
 
 /** Whether Twill may post notifications ([isAllowed]), and a way to turn them on. */

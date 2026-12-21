@@ -58,11 +58,7 @@ internal fun NewGroupDialogContent(
         value = loadContacts()
     }
 
-    val typed = if (text.canTypeGroupMembers) {
-        membersInput.split('\n', ',', ' ').map { it.trim() }.filter { it.isNotEmpty() }
-    } else {
-        emptyList()
-    }
+    val typed = if (text.canTypeGroupMembers) typedMembers(membersInput) else emptyList()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -94,12 +90,11 @@ internal fun NewGroupDialogContent(
                 onClick = {
                     isWorking = true
                     scope.launch {
-                        val result = createGroup(name.trim(), selected.toList(), typed)
-                        isWorking = false
-                        when (result) {
+                        when (val result = createGroup(name.trim(), selected.toList(), typed)) {
                             is TwillGroupResult.Created -> onCreated(result.chatId)
                             is TwillGroupResult.Invalid -> invalidEntries = result.entries
                         }
+                        isWorking = false
                     }
                 },
             ) {
@@ -271,3 +266,7 @@ private fun GroupMembersField(
         },
     )
 }
+
+/** Members typed into the box, one per line or separated by commas or spaces. */
+private fun typedMembers(input: String): List<String> =
+    input.split('\n', ',', ' ').map { it.trim() }.filter { it.isNotEmpty() }

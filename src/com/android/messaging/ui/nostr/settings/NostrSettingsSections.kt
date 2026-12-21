@@ -24,18 +24,6 @@ import com.android.messaging.ui.appsettings.common.SettingsGroupTitle
 import com.android.messaging.ui.appsettings.common.SettingsSwitchItem
 import com.android.messaging.util.UiUtils
 
-/** Which Nostr settings dialog is open. */
-internal enum class NostrSettingsDialog {
-    None,
-    PrivateKey,
-    SignOut,
-    AddRelay,
-    AddSearchRelay,
-    MediaServer,
-    ConnectWallet,
-    DisconnectWallet,
-}
-
 /** The Account section while signed out: sign in with Amber or a key. */
 internal fun LazyListScope.signedOutItems(
     uiState: NostrSettingsUiState,
@@ -246,17 +234,7 @@ internal fun LazyListScope.relayItems(
         RelayListLabel(text = stringResource(R.string.nostr_relays_header))
     }
     items(items = uiState.relays, key = { "relay:$it" }) { relay ->
-        ListItem(
-            headlineContent = { Text(text = relay) },
-            trailingContent = {
-                IconButton(onClick = { viewModel.removeRelay(relay) }) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.nostr_remove_relay),
-                    )
-                }
-            },
-        )
+        RelayRow(relay, onRemove = { viewModel.removeRelay(relay) })
     }
     item(key = "add_relay") {
         SettingsClickableItem(
@@ -269,17 +247,7 @@ internal fun LazyListScope.relayItems(
         RelayListLabel(text = stringResource(R.string.nostr_search_relays_header))
     }
     items(items = uiState.searchRelayUrls, key = { "search_relay:$it" }) { relay ->
-        ListItem(
-            headlineContent = { Text(text = relay) },
-            trailingContent = {
-                IconButton(onClick = { viewModel.removeSearchRelay(relay) }) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.nostr_remove_relay),
-                    )
-                }
-            },
-        )
+        RelayRow(relay, onRemove = { viewModel.removeSearchRelay(relay) })
     }
     item(key = "add_search_relay") {
         SettingsClickableItem(
@@ -306,40 +274,12 @@ internal fun NostrSettingsDialogHost(
     viewModel: NostrSettingsViewModel,
     onClose: () -> Unit,
 ) {
-    val context = LocalContext.current
     when (dialog) {
         NostrSettingsDialog.None -> Unit
 
-        NostrSettingsDialog.PrivateKey -> PrivateKeyDialog(
-            onSignIn = { input ->
-                if (viewModel.signInWithPrivateKey(input)) {
-                    onClose()
-                    true
-                } else {
-                    false
-                }
-            },
-            onCreateNew = {
-                viewModel.createNewKey()
-                onClose()
-            },
-            onDismiss = onClose,
-        )
-
-        NostrSettingsDialog.SignOut -> SignOutDialog(
-            isLocalKey = uiState.account is NostrAccount.LocalKey,
-            onCopyKey = {
-                viewModel.exportLocalNsec()?.let { nsec ->
-                    copyToClipboard(context = context, text = nsec, isSensitive = true)
-                    UiUtils.showToastAtBottom(R.string.nostr_nsec_copied)
-                }
-            },
-            onConfirm = {
-                viewModel.signOut()
-                onClose()
-            },
-            onDismiss = onClose,
-        )
+        NostrSettingsDialog.PrivateKey,
+        NostrSettingsDialog.SignOut,
+        -> AccountDialog(dialog, uiState, viewModel, onClose)
 
         NostrSettingsDialog.MediaServer -> MediaServerDialog(
             current = uiState.mediaServer,
@@ -384,5 +324,66 @@ internal fun NostrSettingsDialogHost(
             },
             onDismiss = onClose,
         )
+    }
+}
+
+/** One relay in a list, with its remove button. */
+@Composable
+private fun RelayRow(relay: String, onRemove: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(text = relay) },
+        trailingContent = {
+            IconButton(onClick = onRemove) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.nostr_remove_relay),
+                )
+            }
+        },
+    )
+}
+
+/** Signing in with a key, or signing out (offering to copy a key kept on this phone). */
+@Composable
+private fun AccountDialog(
+    dialog: NostrSettingsDialog,
+    uiState: NostrSettingsUiState,
+    viewModel: NostrSettingsViewModel,
+    onClose: () -> Unit,
+) {
+    val context = LocalContext.current
+    when (dialog) {
+        NostrSettingsDialog.PrivateKey -> PrivateKeyDialog(
+            onSignIn = { input ->
+                if (viewModel.signInWithPrivateKey(input)) {
+                    onClose()
+                    true
+                } else {
+                    false
+                }
+            },
+            onCreateNew = {
+                viewModel.createNewKey()
+                onClose()
+            },
+            onDismiss = onClose,
+        )
+
+        NostrSettingsDialog.SignOut -> SignOutDialog(
+            isLocalKey = uiState.account is NostrAccount.LocalKey,
+            onCopyKey = {
+                viewModel.exportLocalNsec()?.let { nsec ->
+                    copyToClipboard(context = context, text = nsec, isSensitive = true)
+                    UiUtils.showToastAtBottom(R.string.nostr_nsec_copied)
+                }
+            },
+            onConfirm = {
+                viewModel.signOut()
+                onClose()
+            },
+            onDismiss = onClose,
+        )
+
+        else -> Unit
     }
 }

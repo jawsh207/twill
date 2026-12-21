@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -71,6 +72,7 @@ import com.android.messaging.ui.nostr.NostrForegroundHost
 import com.android.messaging.ui.twill.TwillAvatarImage
 import com.android.messaging.ui.twill.search.LocalTwillSearch
 import com.android.messaging.ui.twill.search.TwillPendingSearch
+import com.android.messaging.ui.twill.search.TwillConversationSearch
 import com.android.messaging.ui.twill.search.rememberTwillConversationSearch
 import java.io.File
 
@@ -99,16 +101,13 @@ internal fun TwillChatScreen(
     val isWalletConnected by viewModel.isWalletConnected.collectAsStateWithLifecycle()
     val paidInvoices by viewModel.paidInvoices.collectAsStateWithLifecycle()
     val disappearAfter by viewModel.disappearAfter.collectAsStateWithLifecycle()
-    val held by viewModel.heldSend.collectAsStateWithLifecycle()
-    val linkPreviews by viewModel.linkPreviews.collectAsStateWithLifecycle()
     val state = rememberTwillChatState(protocol, chatId)
     val listState = rememberLazyListState()
     val search = rememberTwillConversationSearch(
         key = protocol to chatId,
         pendingKey = TwillPendingSearch.chatKey(protocol.key, chatId),
-    ) { query ->
-        viewModel.search(query)
-    }
+        search = viewModel::search,
+    )
 
     if (protocol == TwillProtocolId.Nostr) NostrForegroundHost()
     TwillChatEffects(
@@ -122,18 +121,78 @@ internal fun TwillChatScreen(
         isRequest = info?.isRequest == true,
     )
     val files = rememberChatFiles(viewModel, state)
-    // As in SMS chats: "Delay sending" shows a countdown on the send button with an undo, a
-    // long press on it schedules the message, and scheduled ones show by the title.
-    val scheduler: ScheduledMessagesViewModel = hiltViewModel()
-    val scheduleKey = remember(protocol, chatId) {
-        TwillScheduledTarget.conversationId(protocol, chatId)
-    }
-    val scheduling = ChatScheduling(
-        scheduler = scheduler,
-        key = scheduleKey,
-        scheduledHere = rememberScheduledMessagesFor(scheduler, scheduleKey),
+    val scheduling = rememberChatScheduling(protocol, chatId)
+
+    TwillChatScaffold(
+        info = info,
+        messages = messages,
+        protocol = protocol,
+        protocolText = protocolText,
+        viewModel = viewModel,
+        state = state,
+        search = search,
+        listState = listState,
+        files = files,
+        scheduledCount = scheduling.scheduledHere.size,
+        bubbleState = MessageBubbleState(downloading, isWalletConnected, paidInvoices),
+        isInBubble = isInBubble,
+        onNavigateBack = onNavigateBack,
+        modifier = modifier,
     )
 
+    ChatDialogs(
+        info = info,
+        protocol = protocol,
+        protocolText = protocolText,
+        viewModel = viewModel,
+        state = state,
+        scheduling = scheduling,
+        disappearAfter = disappearAfter,
+        isWalletConnected = isWalletConnected,
+        onShowGroupQr = onShowGroupQr,
+    )
+    MessageOverlays(info, viewModel, state)
+}
+
+/**
+ * As in SMS chats: "Delay sending" shows a countdown on the send button with an undo, a long
+ * press on it schedules the message, and scheduled ones show by the title.
+ */
+@Composable
+private fun rememberChatScheduling(protocol: TwillProtocolId, chatId: String): ChatScheduling {
+    val scheduler: ScheduledMessagesViewModel = hiltViewModel()
+    val key = remember(protocol, chatId) { TwillScheduledTarget.conversationId(protocol, chatId) }
+    return ChatScheduling(
+        scheduler = scheduler,
+        key = key,
+        scheduledHere = rememberScheduledMessagesFor(scheduler, key),
+    )
+}
+
+/**
+ * The chat's page: title bar, messages and message box, with what the SMS compose bar reads
+ * from composition locals (link previews, search, delayed send, Schedule).
+ */
+@Composable
+private fun TwillChatScaffold(
+    info: TwillChatDetails?,
+    messages: List<TwillMessage>,
+    protocol: TwillProtocolId,
+    protocolText: TwillProtocolText,
+    viewModel: TwillChatViewModel,
+    state: TwillChatState,
+    search: TwillConversationSearch,
+    listState: LazyListState,
+    files: ChatFiles,
+    scheduledCount: Int,
+    bubbleState: MessageBubbleState,
+    isInBubble: Boolean,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val disappearAfter by viewModel.disappearAfter.collectAsStateWithLifecycle()
+    val held by viewModel.heldSend.collectAsStateWithLifecycle()
+    val linkPreviews by viewModel.linkPreviews.collectAsStateWithLifecycle()
     CompositionLocalProvider(
         LocalTwillLinkPreviews provides linkPreviews,
         LocalTwillSearch provides search.takeIf { it.isActive },
@@ -154,7 +213,7 @@ internal fun TwillChatScreen(
                     state = state,
                     search = search,
                     hasMessages = messages.isNotEmpty(),
-                    scheduledCount = scheduling.scheduledHere.size,
+                    scheduledCount = scheduledCount,
                     disappearAfter = disappearAfter,
                     isInBubble = isInBubble,
                     onNavigateBack = onNavigateBack,
@@ -172,23 +231,10 @@ internal fun TwillChatScreen(
                 viewModel = viewModel,
                 state = state,
                 files = files,
-                bubbleState = MessageBubbleState(downloading, isWalletConnected, paidInvoices),
+                bubbleState = bubbleState,
             )
         }
     }
-
-    ChatDialogs(
-        info = info,
-        protocol = protocol,
-        protocolText = protocolText,
-        viewModel = viewModel,
-        state = state,
-        scheduling = scheduling,
-        disappearAfter = disappearAfter,
-        isWalletConnected = isWalletConnected,
-        onShowGroupQr = onShowGroupQr,
-    )
-    MessageOverlays(info, viewModel, state)
 }
 
 /** The title bar's name, picture and subtitle; tapping it opens the chat's info. */

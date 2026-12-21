@@ -359,25 +359,7 @@ internal fun ChatMessages(
     bubbleState: MessageBubbleState,
 ) {
     if (messages.isEmpty()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .chatContentArea(contentPadding)
-                .padding(32.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(
-                    if (info?.isEncrypted == false) {
-                        protocolText.emptyChatUnencrypted
-                    } else {
-                        protocolText.emptyChat
-                    },
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        EmptyChat(info, protocolText, contentPadding)
         return
     }
     val scope = rememberCoroutineScope()
@@ -429,6 +411,34 @@ internal fun ChatMessages(
     }
 }
 
+/** Shown before the first message: whether this chat is end-to-end encrypted. */
+@Composable
+private fun EmptyChat(
+    info: TwillChatDetails?,
+    protocolText: TwillProtocolText,
+    contentPadding: PaddingValues,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .chatContentArea(contentPadding)
+            .padding(32.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(
+                if (info?.isEncrypted == false) {
+                    protocolText.emptyChatUnencrypted
+                } else {
+                    protocolText.emptyChat
+                },
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 /** What message bubbles need from the chat beyond the message itself. */
 internal class MessageBubbleState(
     val downloading: Set<String>,
@@ -448,7 +458,7 @@ private fun shownSender(
     val isFirstInRow = earlier == null || earlier.isInfo || earlier.senderId != message.senderId
     val isShown = info?.isGroup == true && !message.isOutgoing && isFirstInRow
     return if (isShown) {
-        info?.members?.get(message.senderId) ?: TwillMember(message.senderId, "?", null)
+        info.members[message.senderId] ?: TwillMember(message.senderId, "?", null)
     } else {
         null
     }

@@ -103,18 +103,8 @@ internal fun TwillInvoiceCard(
                 isConfirming = false
                 isPaying = true
                 scope.launch {
-                    try {
-                        onPay()
-                        val paid = context.getString(
-                            R.string.twill_invoice_paid_amount,
-                            amount.orEmpty(),
-                        )
-                        Toast.makeText(context, paid, Toast.LENGTH_SHORT).show()
-                    } catch (error: TwillActionError) {
-                        Toast.makeText(context, error.text(context), Toast.LENGTH_LONG).show()
-                    } finally {
-                        isPaying = false
-                    }
+                    payAndSay(context, amount.orEmpty(), onPay)
+                    isPaying = false
                 }
             },
             onDismiss = { isConfirming = false },
@@ -230,6 +220,17 @@ private fun PayInvoiceDialog(
             }
         },
     )
+}
+
+/** Pays with [onPay], then says it's paid or why not. */
+private suspend fun payAndSay(context: Context, amount: String, onPay: suspend () -> Unit) {
+    try {
+        onPay()
+        val paid = context.getString(R.string.twill_invoice_paid_amount, amount)
+        Toast.makeText(context, paid, Toast.LENGTH_SHORT).show()
+    } catch (error: TwillActionError) {
+        Toast.makeText(context, error.text(context), Toast.LENGTH_LONG).show()
+    }
 }
 
 /** Hands [invoice] to a Lightning wallet app, or says there is none. */
