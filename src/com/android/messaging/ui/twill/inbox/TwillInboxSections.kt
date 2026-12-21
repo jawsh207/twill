@@ -237,24 +237,6 @@ private fun ChatRow(
 ) {
     var isMenuExpanded by remember { mutableStateOf(false) }
     val isUnread = chat.unreadCount > 0
-    val context = LocalContext.current
-    val last = chat.lastMessage
-    val attachment = last?.attachment
-    val body = when {
-        last == null -> ""
-        last.text.isNotEmpty() -> remember(last.text) {
-            TwillInvoices.summarize(context, last.text).replace('\n', ' ')
-        }
-        attachment?.isImage == true -> stringResource(R.string.nostr_photo)
-        attachment != null -> stringResource(R.string.nostr_file)
-        else -> ""
-    }
-    val prefix = when {
-        chat.isRequest -> stringResource(R.string.inbox_request_prefix)
-        last?.isOutgoing == true -> stringResource(R.string.inbox_you_prefix)
-        chat.lastSenderName != null -> chat.lastSenderName + ": "
-        else -> ""
-    }
 
     Box(
         modifier = Modifier
@@ -275,100 +257,154 @@ private fun ChatRow(
         ) {
             TwillAvatarImage(avatar = chat.avatar, protocol = chat.protocol)
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        modifier = Modifier.weight(1f),
-                        text = chat.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (chat.isPinned) {
-                        Icon(
-                            modifier = Modifier
-                                .padding(start = 4.dp)
-                                .size(16.dp),
-                            imageVector = Icons.Rounded.PushPin,
-                            contentDescription = stringResource(R.string.inbox_pinned),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (last != null) {
-                        Text(
-                            modifier = Modifier.padding(start = 8.dp),
-                            text = DateUtils.getRelativeTimeSpanString(
-                                last.timeMillis,
-                                System.currentTimeMillis(),
-                                DateUtils.MINUTE_IN_MILLIS,
-                                DateUtils.FORMAT_ABBREV_ALL,
-                            ).toString(),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        modifier = Modifier.weight(1f),
-                        text = prefix + body,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (isUnread) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (isUnread) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (isUnread) {
-                        Badge(modifier = Modifier.padding(start = 8.dp)) {
-                            Text(text = chat.unreadCount.toString())
-                        }
-                    }
-                }
+                ChatRowTitle(chat, isUnread)
+                ChatRowSnippet(chatSnippet(chat), isUnread, chat.unreadCount)
             }
         }
+        ChatRowMenu(
+            chat = chat,
+            isUnread = isUnread,
+            isExpanded = isMenuExpanded,
+            onDismiss = { isMenuExpanded = false },
+            controller = controller,
+        )
+    }
+}
 
-        DropdownMenu(
-            containerColor = MaterialTheme.colorScheme.surfaceBright,
-            expanded = isMenuExpanded,
-            onDismissRequest = { isMenuExpanded = false },
-        ) {
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(
-                            if (chat.isPinned) R.string.inbox_unpin else R.string.inbox_pin,
-                        ),
-                    )
-                },
-                onClick = {
-                    isMenuExpanded = false
-                    controller.setPinned(chat, !chat.isPinned)
-                },
-            )
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(
-                            if (isUnread) R.string.inbox_mark_read else R.string.inbox_mark_unread,
-                        ),
-                    )
-                },
-                onClick = {
-                    isMenuExpanded = false
-                    controller.setRead(chat, isUnread)
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(text = stringResource(R.string.inbox_delete_conversation)) },
-                onClick = {
-                    isMenuExpanded = false
-                    controller.delete(chat)
-                },
+/** What the row says under the name: who wrote the latest message, and what it is. */
+@Composable
+private fun chatSnippet(chat: TwillChat): String {
+    val context = LocalContext.current
+    val last = chat.lastMessage
+    val attachment = last?.attachment
+    val body = when {
+        last == null -> ""
+        last.text.isNotEmpty() -> remember(last.text) {
+            TwillInvoices.summarize(context, last.text).replace('\n', ' ')
+        }
+        attachment?.isImage == true -> stringResource(R.string.nostr_photo)
+        attachment != null -> stringResource(R.string.nostr_file)
+        else -> ""
+    }
+    val prefix = when {
+        chat.isRequest -> stringResource(R.string.inbox_request_prefix)
+        last?.isOutgoing == true -> stringResource(R.string.inbox_you_prefix)
+        chat.lastSenderName != null -> chat.lastSenderName + ": "
+        else -> ""
+    }
+    return prefix + body
+}
+
+/** The chat's name, pin and time of the latest message. */
+@Composable
+private fun ChatRowTitle(chat: TwillChat, isUnread: Boolean) {
+    val last = chat.lastMessage
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            modifier = Modifier.weight(1f),
+            text = chat.title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (chat.isPinned) {
+            Icon(
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .size(16.dp),
+                imageVector = Icons.Rounded.PushPin,
+                contentDescription = stringResource(R.string.inbox_pinned),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        if (last != null) {
+            Text(
+                modifier = Modifier.padding(start = 8.dp),
+                text = DateUtils.getRelativeTimeSpanString(
+                    last.timeMillis,
+                    System.currentTimeMillis(),
+                    DateUtils.MINUTE_IN_MILLIS,
+                    DateUtils.FORMAT_ABBREV_ALL,
+                ).toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** The latest message in one line, and the unread count. */
+@Composable
+private fun ChatRowSnippet(text: String, isUnread: Boolean, unreadCount: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            modifier = Modifier.weight(1f),
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (isUnread) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (isUnread) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (isUnread) {
+            Badge(modifier = Modifier.padding(start = 8.dp)) {
+                Text(text = unreadCount.toString())
+            }
+        }
+    }
+}
+
+/** The row's long-press menu: pin, read or unread, delete. */
+@Composable
+private fun ChatRowMenu(
+    chat: TwillChat,
+    isUnread: Boolean,
+    isExpanded: Boolean,
+    onDismiss: () -> Unit,
+    controller: TwillInboxController,
+) {
+    DropdownMenu(
+        containerColor = MaterialTheme.colorScheme.surfaceBright,
+        expanded = isExpanded,
+        onDismissRequest = onDismiss,
+    ) {
+        DropdownMenuItem(
+            text = {
+                Text(
+                    text = stringResource(
+                        if (chat.isPinned) R.string.inbox_unpin else R.string.inbox_pin,
+                    ),
+                )
+            },
+            onClick = {
+                onDismiss()
+                controller.setPinned(chat, !chat.isPinned)
+            },
+        )
+        DropdownMenuItem(
+            text = {
+                Text(
+                    text = stringResource(
+                        if (isUnread) R.string.inbox_mark_read else R.string.inbox_mark_unread,
+                    ),
+                )
+            },
+            onClick = {
+                onDismiss()
+                controller.setRead(chat, isUnread)
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(text = stringResource(R.string.inbox_delete_conversation)) },
+            onClick = {
+                onDismiss()
+                controller.delete(chat)
+            },
+        )
     }
 }

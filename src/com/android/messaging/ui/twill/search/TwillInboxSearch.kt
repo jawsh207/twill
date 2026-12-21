@@ -2,6 +2,7 @@ package com.android.messaging.ui.twill.search
 
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -178,72 +179,100 @@ internal fun TwillInboxSearchBar(
                 .padding(start = 4.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (search.isActive) {
-                IconButton(onClick = search::close) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.back),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            } else {
-                Icon(
-                    modifier = Modifier.padding(start = 12.dp, end = 12.dp),
-                    imageVector = Icons.Rounded.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            Box(
+            SearchBarLeading(search)
+            SearchBarField(
+                search = search,
+                hint = hint,
+                focusRequester = focusRequester,
+                onSearch = { focusManager.clearFocus() },
                 modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (search.isActive) {
-                    BasicTextField(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(focusRequester),
-                        value = search.query,
-                        onValueChange = search::onQueryChange,
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                    )
-                }
-                if (search.query.isEmpty()) {
-                    Text(
-                        text = hint,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            }
+            )
+            SearchBarTrailing(search, onOpenSettings)
+        }
+    }
+}
 
-            when {
-                search.isActive && search.query.isNotEmpty() -> IconButton(
-                    onClick = { search.onQueryChange("") },
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.twill_inbox_search_clear),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+/** The bar's start: Back while searching, else a search icon. */
+@Composable
+private fun SearchBarLeading(search: TwillInboxSearch) {
+    if (search.isActive) {
+        IconButton(onClick = search::close) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.back),
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    } else {
+        Icon(
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp),
+            imageVector = Icons.Rounded.Search,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
 
-                !search.isActive -> IconButton(onClick = onOpenSettings) {
-                    Icon(
-                        imageVector = Icons.Rounded.Settings,
-                        contentDescription = stringResource(R.string.action_settings),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+/** Where the query is typed, with the hint while it's empty. */
+@Composable
+private fun SearchBarField(
+    search: TwillInboxSearch,
+    hint: String,
+    focusRequester: FocusRequester,
+    onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (search.isActive) {
+            BasicTextField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester),
+                value = search.query,
+                onValueChange = search::onQueryChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+            )
+        }
+        if (search.query.isEmpty()) {
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** The bar's end: clear the query while searching, else Settings. */
+@Composable
+private fun SearchBarTrailing(search: TwillInboxSearch, onOpenSettings: () -> Unit) {
+    when {
+        search.isActive && search.query.isNotEmpty() -> IconButton(
+            onClick = { search.onQueryChange("") },
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.twill_inbox_search_clear),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        !search.isActive -> IconButton(onClick = onOpenSettings) {
+            Icon(
+                imageVector = Icons.Rounded.Settings,
+                contentDescription = stringResource(R.string.action_settings),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -361,20 +390,7 @@ private fun ResultRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.tertiaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                modifier = Modifier.size(20.dp),
-                painter = painterResource(item.iconRes),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-            )
-        }
+        ServiceIcon(item.iconRes)
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -416,6 +432,25 @@ private fun ResultRow(
                 )
             }
         }
+    }
+}
+
+/** A result's service, as a round icon where chats show a picture. */
+@Composable
+private fun ServiceIcon(@DrawableRes iconRes: Int) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.tertiaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            modifier = Modifier.size(20.dp),
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
     }
 }
 

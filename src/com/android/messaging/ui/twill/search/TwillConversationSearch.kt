@@ -248,43 +248,47 @@ internal fun TwillSearchTopBar(search: TwillConversationSearch) {
                 ),
             )
         },
-        actions = {
-            when {
-                search.isSearching -> CircularProgressIndicator(
-                    modifier = Modifier
-                        .padding(horizontal = 8.dp)
-                        .size(18.dp),
-                    strokeWidth = 2.dp,
-                )
-
-                search.query.isNotBlank() -> Text(
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                    text = when {
-                        search.hits.isEmpty() -> stringResource(R.string.twill_search_no_results)
-                        else -> stringResource(
-                            R.string.twill_search_count,
-                            search.index + 1,
-                            search.hits.size,
-                        )
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            IconButton(onClick = search::older, enabled = search.index < search.hits.lastIndex) {
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowUp,
-                    contentDescription = stringResource(R.string.twill_search_older),
-                )
-            }
-            IconButton(onClick = search::newer, enabled = search.index > 0) {
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = stringResource(R.string.twill_search_newer),
-                )
-            }
-        },
+        actions = { SearchMatchActions(search) },
     )
+}
+
+/** Where the search is (a spinner, "3 of 12" or "No results"), and older or newer match. */
+@Composable
+private fun SearchMatchActions(search: TwillConversationSearch) {
+    when {
+        search.isSearching -> CircularProgressIndicator(
+            modifier = Modifier
+                .padding(horizontal = 8.dp)
+                .size(18.dp),
+            strokeWidth = 2.dp,
+        )
+
+        search.query.isNotBlank() -> Text(
+            modifier = Modifier.padding(horizontal = 4.dp),
+            text = when {
+                search.hits.isEmpty() -> stringResource(R.string.twill_search_no_results)
+                else -> stringResource(
+                    R.string.twill_search_count,
+                    search.index + 1,
+                    search.hits.size,
+                )
+            },
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    IconButton(onClick = search::older, enabled = search.index < search.hits.lastIndex) {
+        Icon(
+            imageVector = Icons.Rounded.KeyboardArrowUp,
+            contentDescription = stringResource(R.string.twill_search_older),
+        )
+    }
+    IconButton(onClick = search::newer, enabled = search.index > 0) {
+        Icon(
+            imageVector = Icons.Rounded.KeyboardArrowDown,
+            contentDescription = stringResource(R.string.twill_search_newer),
+        )
+    }
 }
 
 /**
