@@ -29,6 +29,10 @@ internal sealed interface AppSettingsAction {
         val enabled: Boolean,
     ) : AppSettingsAction
 
+    data class CustomEmojiChanged(
+        val enabled: Boolean,
+    ) : AppSettingsAction
+
     data class SendDelayChanged(
         val enabled: Boolean,
     ) : AppSettingsAction

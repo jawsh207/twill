@@ -188,7 +188,10 @@ private fun MessageAttachment(
     }
 }
 
-/** A message's text, its Lightning invoices as cards, and a link preview when turned on. */
+/**
+ * A message's text (with custom emoji pictures when turned on), its Lightning invoices as cards,
+ * and a link preview when turned on.
+ */
 @Composable
 private fun MessageBody(
     message: TwillMessage,
@@ -207,9 +210,10 @@ private fun MessageBody(
         }
     }
     if (text.isNotEmpty()) {
-        Text(
+        TextWithCustomEmoji(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             text = text.withTwillSearchHighlight(),
+            pictures = message.customEmoji,
             style = MaterialTheme.typography.bodyLarge,
         )
     }

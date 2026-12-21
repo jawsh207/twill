@@ -44,6 +44,20 @@ internal class NostrMessageStoreTest {
         OutgoingWrap(event(rumorId), rumorId, bob, isOwnCopy = isOwnCopy, queuedAt = 5)
 
     @Test
+    fun customEmojiPicturesAreKeptWithMessagesAndReactions() {
+        val pictures = mapOf("soapbox" to "https://example.com/soapbox.png")
+        store.insertMessage(message("m1").copy(content = "Hi :soapbox:", customEmoji = pictures))
+        assertEquals(pictures, store.message("m1")!!.customEmoji)
+        fun reaction(id: String, url: String?, at: Long) =
+            NostrReaction(id, "m1", bob, ":soapbox:", at, isOutgoing = false, emojiUrl = url)
+        store.insertReaction(bob, reaction("r1", "https://example.com/first.png", at = 1))
+        store.insertReaction(bob, reaction("r2", "https://example.com/second.png", at = 2))
+        // Tapping it sends the first picture on.
+        assertEquals("https://example.com/first.png", store.customEmojiOn(bob, "m1", ":soapbox:"))
+        assertNull(store.customEmojiOn(bob, "m1", ":other:"))
+    }
+
+    @Test
     fun aGiftWrapIsKeptUntilItsOpenedAndNeverComesBack() {
         val wrap = event("one")
         store.delivery.keepWrap(wrap)

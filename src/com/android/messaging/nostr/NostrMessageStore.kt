@@ -69,6 +69,8 @@ internal data class NostrMessage(
     val reactions: List<NostrReaction> = emptyList(),
     /** When a disappearing message is deleted (NIP-40, seconds), or null to keep it. */
     val expiresAtSeconds: Long? = null,
+    /** NIP-30 pictures for the custom emoji in [content], by name. */
+    val customEmoji: Map<String, String> = emptyMap(),
 ) {
     enum class Status(
         val code: Int,
@@ -127,6 +129,8 @@ internal data class NostrReaction(
     val emoji: String,
     val createdAtSeconds: Long,
     val isOutgoing: Boolean,
+    /** The picture when [emoji] is a custom emoji's `:name:` (NIP-30). */
+    val emojiUrl: String? = null,
 )
 
 /** Someone the user might want to message, for the new-chat suggestions. */
@@ -340,6 +344,7 @@ internal class NostrMessageStore @Inject constructor(
             put("content", reaction.emoji)
             put("created_at", reaction.createdAtSeconds)
             put("outgoing", if (reaction.isOutgoing) 1 else 0)
+            put("emoji_url", reaction.emojiUrl)
         }
         val rowId = helper.writableDatabase.insertWithOnConflict(
             "reactions",
@@ -350,6 +355,12 @@ internal class NostrMessageStore @Inject constructor(
         if (rowId != -1L) notifyChanged(chatKey)
         return rowId != -1L
     }
+
+    /** The picture of the first [emoji] reaction on [messageId], to send it on (NIP-30). */
+    fun customEmojiOn(chatKey: String, messageId: String, emoji: String): String? =
+        queryReactions(chatKey)[messageId]?.firstNotNullOfOrNull { reaction ->
+            reaction.emojiUrl?.takeIf { reaction.emoji == emoji }
+        }
 
     fun message(id: String): NostrMessage? {
         return helper.readableDatabase.rawQuery(
@@ -787,6 +798,7 @@ internal class NostrMessageStore @Inject constructor(
                                 cursor.getLong(cursor.getColumnIndexOrThrow("created_at")),
                             isOutgoing =
                                 cursor.getInt(cursor.getColumnIndexOrThrow("outgoing")) == 1,
+                            emojiUrl = cursor.getStringOrNull("emoji_url"),
                         ),
                     )
                 }

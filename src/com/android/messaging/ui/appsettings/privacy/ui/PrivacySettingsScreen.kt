@@ -61,6 +61,16 @@ internal fun PrivacySettingsScreen(
                     },
                 )
             }
+            item(key = "custom_emoji") {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.custom_emoji_pref_title),
+                    summary = stringResource(R.string.custom_emoji_pref_summary),
+                    checked = appSettings.customEmojiEnabled,
+                    onCheckedChange = {
+                        onAction(Action.CustomEmojiChanged(it))
+                    },
+                )
+            }
         }
     }
 }

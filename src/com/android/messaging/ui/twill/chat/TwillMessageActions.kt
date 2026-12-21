@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -304,18 +305,25 @@ internal fun TwillReactionChips(
                     colors.surfaceContainerHigh
                 },
             ) {
-                Text(
-                    text = if (reaction.count > 1) {
-                        "${reaction.emoji} ${reaction.count}"
-                    } else {
-                        reaction.emoji
-                    },
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                )
+                ReactionLabel(reaction)
             }
         }
     }
+}
+
+/** A reaction chip's emoji (a custom emoji's picture once loaded) and, past one, its count. */
+@Composable
+private fun ReactionLabel(reaction: TwillReaction) {
+    val pictures = remember(reaction) {
+        reaction.emojiUrl?.let { mapOf(reaction.emoji.trim(':') to it) }.orEmpty()
+    }
+    val text = if (reaction.count > 1) "${reaction.emoji} ${reaction.count}" else reaction.emoji
+    TextWithCustomEmoji(
+        text = AnnotatedString(text),
+        pictures = pictures,
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        style = MaterialTheme.typography.labelLarge,
+    )
 }
 
 /** Above the composer while writing a reply: what it answers, and a way to cancel. */

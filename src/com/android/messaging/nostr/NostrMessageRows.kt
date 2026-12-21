@@ -2,6 +2,7 @@ package com.android.messaging.nostr
 
 import android.content.ContentValues
 import android.database.Cursor
+import com.android.messaging.nostr.core.CustomEmoji
 
 /** How a `messages` row stores what kind of message it is: NIP-17's kinds. */
 internal const val KIND_TEXT = 14
@@ -19,6 +20,7 @@ internal fun NostrMessage.toValues() = ContentValues().apply {
     put("is_read", if (isRead) 1 else 0)
     put("status", status.code)
     put("reply_to", replyTo)
+    put("emoji", CustomEmoji.encode(customEmoji))
     val file = attachment
     if (file == null) {
         put("kind", KIND_TEXT)
@@ -52,6 +54,7 @@ internal fun Cursor.toMessage(): NostrMessage {
         isRead = getInt(getColumnIndexOrThrow("is_read")) == 1,
         status = NostrMessage.Status.from(getInt(getColumnIndexOrThrow("status"))),
         replyTo = getStringOrNull("reply_to"),
+        customEmoji = CustomEmoji.decode(getStringOrNull("emoji")),
         attachment = if (isFile) {
             NostrAttachment(
                 url = getStringOrNull("file_url").orEmpty(),

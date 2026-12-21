@@ -50,6 +50,7 @@ internal class AppSettingsViewModel @Inject constructor(
             }
 
             is Action.WebLinkPreviewsChanged,
+            is Action.CustomEmojiChanged,
             is Action.SendDelayChanged,
             is Action.UnreadOnTopChanged,
             is Action.LongSmsAsMmsChanged,
@@ -75,6 +76,7 @@ internal class AppSettingsViewModel @Inject constructor(
             is Action.WebLinkPreviewsChanged ->
                 appSettingsDelegate.onWebLinkPreviewsChanged(action.enabled)
 
+            is Action.CustomEmojiChanged -> appSettingsDelegate.onCustomEmojiChanged(action.enabled)
             is Action.SendDelayChanged -> appSettingsDelegate.onSendDelayChanged(action.enabled)
             is Action.UnreadOnTopChanged -> appSettingsDelegate.onUnreadOnTopChanged(action.enabled)
             is Action.LongSmsAsMmsChanged ->

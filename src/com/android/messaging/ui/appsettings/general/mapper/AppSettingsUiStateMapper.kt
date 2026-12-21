@@ -32,6 +32,7 @@ internal class AppSettingsUiStateMapperImpl @Inject constructor(
             sendDelayEnabled = appSettings.sendDelayEnabled,
             unreadOnTopEnabled = appSettings.unreadOnTopEnabled,
             longSmsAsMmsEnabled = appSettings.longSmsAsMmsEnabled,
+            customEmojiEnabled = appSettings.customEmojiEnabled,
         )
     }
 }

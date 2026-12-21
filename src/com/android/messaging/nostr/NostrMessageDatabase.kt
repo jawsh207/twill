@@ -29,6 +29,7 @@ internal class NostrMessageDatabase(
         upgradeToVersion5(db)
         upgradeToVersion6(db)
         upgradeToVersion7(db)
+        upgradeToVersion8(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -40,8 +41,18 @@ internal class NostrMessageDatabase(
             ::upgradeToVersion5,
             ::upgradeToVersion6,
             ::upgradeToVersion7,
+            ::upgradeToVersion8,
         )
         steps.drop(oldVersion - 1).forEach { it(db) }
+    }
+
+    /**
+     * Version 8: custom emoji pictures (NIP-30) for messages ("name url" per line, see
+     * CustomEmoji.encode) and reactions. Earlier ones keep showing the names.
+     */
+    private fun upgradeToVersion8(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE messages ADD COLUMN emoji TEXT")
+        db.execSQL("ALTER TABLE reactions ADD COLUMN emoji_url TEXT")
     }
 
     /** Version 7: what was deleted, so it can't come back or arrive late. */
@@ -137,7 +148,7 @@ internal class NostrMessageDatabase(
 
     private companion object {
         const val DATABASE_NAME = "nostr.db"
-        const val DATABASE_VERSION = 7
+        const val DATABASE_VERSION = 8
         const val STATE_SIGNED_IN_AT = NostrMessageStore.STATE_SIGNED_IN_AT
         const val STATE_NOTIFY_SINCE = NostrMessageStore.STATE_NOTIFY_SINCE
     }

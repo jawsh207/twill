@@ -193,8 +193,13 @@ private fun TwillChatScaffold(
     val disappearAfter by viewModel.disappearAfter.collectAsStateWithLifecycle()
     val held by viewModel.heldSend.collectAsStateWithLifecycle()
     val linkPreviews by viewModel.linkPreviews.collectAsStateWithLifecycle()
+    val showsCustomEmoji by viewModel.showsCustomEmoji.collectAsStateWithLifecycle()
+    val customEmoji = remember(viewModel, showsCustomEmoji) {
+        TwillCustomEmojiLoader(viewModel::loadCustomEmoji).takeIf { showsCustomEmoji }
+    }
     CompositionLocalProvider(
         LocalTwillLinkPreviews provides linkPreviews,
+        LocalTwillCustomEmoji provides customEmoji,
         LocalTwillSearch provides search.takeIf { it.isActive },
         LocalDelayedSendUi provides held?.let {
             DelayedSendUi(it.startedAtElapsedMillis, it.durationMillis, viewModel::undoSend)

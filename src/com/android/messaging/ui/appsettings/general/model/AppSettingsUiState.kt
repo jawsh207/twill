@@ -16,4 +16,5 @@ internal data class AppSettingsUiState(
     val sendDelayEnabled: Boolean = false,
     val unreadOnTopEnabled: Boolean = false,
     val longSmsAsMmsEnabled: Boolean = false,
+    val customEmojiEnabled: Boolean = false,
 )

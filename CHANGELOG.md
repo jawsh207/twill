@@ -18,8 +18,11 @@ section here. Write entries for people using the app, newest version first.
 - Nostr: sending the same short message twice in a row no longer loses the second one.
 - Nostr: disappearing messages now also reach apps that are strict about the format.
 - Nostr: a message deleted for everyone no longer shows up if the deletion arrives first.
-- Nostr: reactions with custom emoji show the emoji's name, and one-to-one chats show their topic
-  when the other person's app sets one.
+- Nostr: custom emoji in messages and reactions can show their pictures. Turn on Settings › SMS
+  Settings › Privacy › Custom emoji pictures; it's off by default because each picture comes from
+  a server the sender chose. Until then they show their names. Tapping someone's custom emoji
+  reaction sends the same one.
+- Nostr: one-to-one chats show their topic when the other person's app sets one.
 - Nostr: Twill now uses the message relays you set up in other Nostr apps, instead of replacing
   them with its own. Changing them in Twill changes them for your other apps too.
 - Nostr: two more default search relays, used to find where people receive messages. You can

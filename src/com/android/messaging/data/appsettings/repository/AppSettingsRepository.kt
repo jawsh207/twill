@@ -17,6 +17,9 @@ internal interface AppSettingsRepository {
     suspend fun getAppSettings(): AppSettings
     suspend fun isYouTubeLinkPreviewsEnabled(): Boolean
     suspend fun isWebLinkPreviewsEnabled(): Boolean
+
+    /** Whether Twill chats show Nostr custom emoji pictures (NIP-30), which visit their servers. */
+    suspend fun isCustomEmojiEnabled(): Boolean
     suspend fun setBooleanPref(pref: AppBooleanPref, enabled: Boolean)
 }
 
@@ -66,6 +69,7 @@ internal class AppSettingsRepositoryImpl @Inject constructor(
                     context.getString(R.string.long_sms_as_mms_pref_key),
                     resources.getBoolean(R.bool.long_sms_as_mms_pref_default),
                 ),
+                customEmojiEnabled = readCustomEmojiEnabled(),
             )
         }
     }
@@ -79,6 +83,12 @@ internal class AppSettingsRepositoryImpl @Inject constructor(
     override suspend fun isWebLinkPreviewsEnabled(): Boolean {
         return withContext(ioDispatcher) {
             readWebLinkPreviewsEnabled()
+        }
+    }
+
+    override suspend fun isCustomEmojiEnabled(): Boolean {
+        return withContext(ioDispatcher) {
+            readCustomEmojiEnabled()
         }
     }
 
@@ -105,6 +115,13 @@ internal class AppSettingsRepositoryImpl @Inject constructor(
         return BuglePrefs.getApplicationPrefs().getBoolean(
             context.getString(R.string.web_link_previews_pref_key),
             context.resources.getBoolean(R.bool.web_link_previews_pref_default),
+        )
+    }
+
+    private fun readCustomEmojiEnabled(): Boolean {
+        return BuglePrefs.getApplicationPrefs().getBoolean(
+            context.getString(R.string.custom_emoji_pref_key),
+            context.resources.getBoolean(R.bool.custom_emoji_pref_default),
         )
     }
 }

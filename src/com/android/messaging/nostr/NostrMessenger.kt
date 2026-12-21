@@ -250,11 +250,16 @@ internal class NostrMessenger @Inject constructor(
      * if there's none; it isn't taken back if the relays refuse it.
      */
     fun react(chatKey: String, messageId: String, emoji: String) {
-        // Tapping someone's custom emoji: only they have its picture, so it can't be sent on.
-        if (PrivateMessages.isCustomEmoji(emoji)) return
         appScope.launch(Dispatchers.IO) {
             val signer = signerProvider.signer() ?: return@launch
             val target = store.message(messageId) ?: return@launch
+            // Tapping someone's custom emoji sends the same picture on (NIP-30); one with no
+            // picture to go with it can't be sent.
+            val emojiUrl = if (PrivateMessages.isCustomEmoji(emoji)) {
+                store.customEmojiOn(chatKey, messageId, emoji) ?: return@launch
+            } else {
+                null
+            }
             val members = NostrChatKey.members(chatKey)
             val rumor = PrivateMessages.reaction(
                 author = signer.pubkey,
@@ -262,6 +267,7 @@ internal class NostrMessenger @Inject constructor(
                 target = messageId,
                 isFile = target.attachment != null,
                 emoji = emoji,
+                emojiUrl = emojiUrl,
             )
             store.insertReaction(
                 chatKey,
@@ -272,6 +278,7 @@ internal class NostrMessenger @Inject constructor(
                     emoji = emoji,
                     createdAtSeconds = rumor.createdAt,
                     isOutgoing = true,
+                    emojiUrl = emojiUrl,
                 ),
             )
             catchingFailures {
@@ -712,6 +719,7 @@ internal class NostrMessenger @Inject constructor(
                 emoji = reaction.emoji,
                 createdAtSeconds = reaction.createdAt,
                 isOutgoing = reaction.author == me,
+                emojiUrl = reaction.emojiUrl,
             ),
         )
     }
@@ -747,6 +755,7 @@ internal class NostrMessenger @Inject constructor(
             attachment = attachment,
             expiresAtSeconds = expiresAt,
             replyTo = received.replyTo,
+            customEmoji = received.customEmoji,
         )
         if (store.insertMessage(message)) {
             if (expiresAt != null) store.deleteExpired()

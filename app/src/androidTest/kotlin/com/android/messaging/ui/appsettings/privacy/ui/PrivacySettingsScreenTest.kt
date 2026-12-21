@@ -42,7 +42,7 @@ class PrivacySettingsScreenTest {
         )
         composeTestRule.onNodeWithText(title).assertIsDisplayed()
         composeTestRule.onNodeWithText(summary).assertIsDisplayed()
-        // Twill adds a second switch (previews for other sites), also off by default.
+        // Twill's switches (previews for other sites, custom emoji pictures) are off too.
         composeTestRule.onAllNodes(isToggleable()).assertAll(isOff())
     }
 
@@ -57,6 +57,18 @@ class PrivacySettingsScreenTest {
 
         verify(exactly = 1) {
             onAction(Action.YouTubeLinkPreviewsChanged(true))
+        }
+    }
+
+    @Test
+    fun customEmojiToggle_delegatesToScreenModel() {
+        setContent()
+
+        val title = composeTestRule.activity.getString(R.string.custom_emoji_pref_title)
+        composeTestRule.onNodeWithText(title).performClick()
+
+        verify(exactly = 1) {
+            onAction(Action.CustomEmojiChanged(true))
         }
     }
 

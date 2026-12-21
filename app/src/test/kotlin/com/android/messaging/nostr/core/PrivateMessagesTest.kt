@@ -88,6 +88,43 @@ internal class PrivateMessagesTest {
     }
 
     @Test
+    fun aCustomEmojiReactionCarriesItsPicture() {
+        val picture = "https://example.com/soapbox.png"
+        val sent = PrivateMessages.reaction(me, listOf(bob), target, false, ":soapbox:", picture)
+        assertEquals(listOf("emoji", "soapbox", picture), sent.tags.first("emoji"))
+        val read = PrivateMessages.read(sent) as PrivateMessage.Reaction
+        assertEquals(":soapbox:", read.emoji)
+        assertEquals(picture, read.emojiUrl)
+        // An ordinary emoji never gets a picture tag.
+        val plain = PrivateMessages.reaction(me, listOf(bob), target, false, "🔥", picture)
+        assertNull(plain.tags.first("emoji"))
+        assertNull((PrivateMessages.read(plain) as PrivateMessage.Reaction).emojiUrl)
+    }
+
+    @Test
+    fun aMessageKeepsThePicturesItUses() {
+        val tags = listOf(
+            listOf("emoji", "soapbox", "https://example.com/soapbox.png"),
+            listOf("emoji", "unused", "https://example.com/unused.png"),
+            listOf("emoji", "plain", "http://example.com/plain.png"),
+            listOf("emoji", "bad name", "https://example.com/bad.png"),
+        )
+        val read = PrivateMessages.read(
+            rumor(Kind.DM, tags, "Hi :soapbox: :plain: :bad name: :missing:"),
+        ) as PrivateMessage.Chat
+        assertEquals(mapOf("soapbox" to "https://example.com/soapbox.png"), read.customEmoji)
+    }
+
+    @Test
+    fun customEmojiPicturesSurviveTheDatabase() {
+        val pictures = mapOf("a" to "https://example.com/a.png", "b-2" to "https://x.y/b?c=d")
+        assertEquals(pictures, CustomEmoji.decode(CustomEmoji.encode(pictures)))
+        assertNull(CustomEmoji.encode(emptyMap()))
+        assertEquals(emptyMap<String, String>(), CustomEmoji.decode(null))
+        assertEquals(emptyMap<String, String>(), CustomEmoji.decode("a http://x\nnot-a-line"))
+    }
+
+    @Test
     fun aSubjectIsOneShortLine() {
         val tags = listOf(listOf("subject", " Lunch\n\non  Friday " + "x".repeat(500)))
         val subject = (PrivateMessages.read(rumor(Kind.DM, tags, "Hi")) as PrivateMessage.Chat)
