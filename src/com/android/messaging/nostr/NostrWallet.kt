@@ -6,6 +6,7 @@ import com.android.messaging.R
 import com.android.messaging.di.core.ApplicationCoroutineScope
 import com.android.messaging.nostr.core.Bech32
 import com.android.messaging.nostr.core.Draft
+import com.android.messaging.nostr.core.Event
 import com.android.messaging.nostr.core.Filter
 import com.android.messaging.nostr.core.Hex
 import com.android.messaging.nostr.core.Kind
@@ -235,19 +236,23 @@ internal class NostrWallet @Inject constructor(
             .filter { it.kind == Kind.NWC_INFO && it.pubkey == uri.wallet }
             .maxByOrNull { it.createdAt }
         Log.i(TAG, "open: ${relays.size} relays, info=${info != null}")
-        val encryptions = info?.tags?.firstOrNull { it.size > 1 && it[0] == "encryption" }
-            ?.get(1)
-            ?.split(' ')
-        // An info event without nip44_v2 is an older wallet that only speaks NIP-04.
-        if (info != null && (encryptions == null || NIP44 !in encryptions)) {
-            throw TwillActionError(R.string.nostr_wallet_nip04_only)
-        }
+        if (info != null) requireNip44(info)
         return Connection(
             walletPubKey = uri.wallet,
             relays = relays,
             secret = uri.secret,
             methods = info?.content?.split(' ')?.filter { it.isNotBlank() }?.toSet(),
         )
+    }
+
+    /** An info event without nip44_v2 is an older wallet that only speaks NIP-04. */
+    private fun requireNip44(info: Event) {
+        val encryptions = info.tags.firstOrNull { it.size > 1 && it[0] == "encryption" }
+            ?.get(1)
+            ?.split(' ')
+        if (encryptions == null || NIP44 !in encryptions) {
+            throw TwillActionError(R.string.nostr_wallet_nip04_only)
+        }
     }
 
     private suspend fun call(
@@ -283,11 +288,15 @@ internal class NostrWallet @Inject constructor(
             throw TwillActionError(R.string.nostr_wallet_no_response)
         }
         Log.i(TAG, "call $method: response ${response.id.take(LOGGED_ID_CHARS)}")
-        if (response.pubkey != current.walletPubKey) {
-            throw TwillActionError(R.string.nostr_wallet_no_response)
-        }
-        val plain = runCatching { Nip44.decrypt(response.content, current.conversationKey) }
-            .getOrNull() ?: throw TwillActionError(R.string.nostr_wallet_no_response)
+        return readResponse(response, current)
+    }
+
+    /** The result in the wallet's [response], or its error as a [TwillActionError]. */
+    private fun readResponse(response: Event, current: Connection): JSONObject {
+        // Only the wallet's own, readable answer counts; anything else is as good as none.
+        val plain = response.takeIf { it.pubkey == current.walletPubKey }
+            ?.let { runCatching { Nip44.decrypt(it.content, current.conversationKey) }.getOrNull() }
+            ?: throw TwillActionError(R.string.nostr_wallet_no_response)
         val json = JSONObject(plain)
         json.optJSONObject("error")?.let { error ->
             val message = error.optString("message").ifBlank { error.optString("code") }

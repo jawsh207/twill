@@ -80,7 +80,23 @@ internal class AppSettingsRepositoryImplTest {
         } returns IN_CONVERSATION_SOUND_DEFAULT
         every { resources.getBoolean(R.bool.dump_sms_pref_default) } returns DUMP_SMS_DEFAULT
         every { resources.getBoolean(R.bool.dump_mms_pref_default) } returns DUMP_MMS_DEFAULT
+        twillPrefs.forEach { (key, default) ->
+            every { context.getString(key.first) } returns key.second
+            every { resources.getBoolean(default.first) } returns default.second
+        }
     }
+
+    /** Twill's own switches on the same page: (key resource, key) to (default resource, value). */
+    private val twillPrefs = listOf(
+        (R.string.web_link_previews_pref_key to WEB_LINK_PREVIEWS_PREF_KEY) to
+            (R.bool.web_link_previews_pref_default to false),
+        (R.string.send_delay_pref_key to SEND_DELAY_PREF_KEY) to
+            (R.bool.send_delay_pref_default to false),
+        (R.string.unread_on_top_pref_key to UNREAD_ON_TOP_PREF_KEY) to
+            (R.bool.unread_on_top_pref_default to false),
+        (R.string.long_sms_as_mms_pref_key to LONG_SMS_AS_MMS_PREF_KEY) to
+            (R.bool.long_sms_as_mms_pref_default to false),
+    )
 
     @After
     fun tearDown() {
@@ -108,6 +124,10 @@ internal class AppSettingsRepositoryImplTest {
                     YOUTUBE_LINK_PREVIEWS_DEFAULT,
                 )
             } returns true
+            every { appPrefs.getBoolean(WEB_LINK_PREVIEWS_PREF_KEY, false) } returns true
+            every { appPrefs.getBoolean(SEND_DELAY_PREF_KEY, false) } returns false
+            every { appPrefs.getBoolean(UNREAD_ON_TOP_PREF_KEY, false) } returns true
+            every { appPrefs.getBoolean(LONG_SMS_AS_MMS_PREF_KEY, false) } returns false
 
             val result = createRepository(
                 ioDispatcher = UnconfinedTestDispatcher(testScheduler),
@@ -121,6 +141,10 @@ internal class AppSettingsRepositoryImplTest {
             assertTrue(result.isDebugEnabled)
             assertTrue(result.dumpSmsEnabled)
             assertFalse(result.dumpMmsEnabled)
+            assertTrue(result.webLinkPreviewsEnabled)
+            assertFalse(result.sendDelayEnabled)
+            assertTrue(result.unreadOnTopEnabled)
+            assertFalse(result.longSmsAsMmsEnabled)
             verify(exactly = 1) {
                 appPrefs.getBoolean(SEND_SOUND_PREF_KEY, SEND_SOUND_DEFAULT)
                 appPrefs.getBoolean(
@@ -244,5 +268,9 @@ internal class AppSettingsRepositoryImplTest {
         private const val SEND_SOUND_PREF_KEY = "send_sound"
         private const val YOUTUBE_LINK_PREVIEWS_DEFAULT = false
         private const val YOUTUBE_LINK_PREVIEWS_PREF_KEY = "youtube_link_previews"
+        private const val WEB_LINK_PREVIEWS_PREF_KEY = "web_link_previews"
+        private const val SEND_DELAY_PREF_KEY = "send_delay"
+        private const val UNREAD_ON_TOP_PREF_KEY = "unread_on_top"
+        private const val LONG_SMS_AS_MMS_PREF_KEY = "long_sms_as_mms"
     }
 }

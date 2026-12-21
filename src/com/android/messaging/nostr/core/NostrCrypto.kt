@@ -133,8 +133,11 @@ internal object ChaCha20 {
     /** "expand 32-byte k", the first four words of every block. */
     private val SIGMA = intArrayOf(0x61707865, 0x3320646e, 0x79622d32, 0x6b206574)
 
-    /** How far each of a quarter round's four steps rotates. */
-    private val ROTATIONS = intArrayOf(16, 12, 8, 7)
+    // How far each of a quarter round's four steps rotates (RFC 8439, section 2.1).
+    private const val ROTATE_FIRST = 16
+    private const val ROTATE_SECOND = 12
+    private const val ROTATE_THIRD = 8
+    private const val ROTATE_FOURTH = 7
 
     /** The words each quarter round mixes: four columns, then four diagonals. */
     private val QUARTERS = arrayOf(
@@ -151,18 +154,19 @@ internal object ChaCha20 {
     private fun rotl(v: Int, c: Int) = (v shl c) or (v ushr (WORD_BITS - c))
 
     private fun quarter(s: IntArray, q: IntArray) {
-        val (a, b, c, d) = q
+        val (a, b, c) = q
+        val d = q.last()
         s[a] += s[b]
-        s[d] = rotl(s[d] xor s[a], ROTATIONS[0])
+        s[d] = rotl(s[d] xor s[a], ROTATE_FIRST)
         s[c] += s[d]
-        s[b] = rotl(s[b] xor s[c], ROTATIONS[1])
+        s[b] = rotl(s[b] xor s[c], ROTATE_SECOND)
         s[a] += s[b]
-        s[d] = rotl(s[d] xor s[a], ROTATIONS[2])
+        s[d] = rotl(s[d] xor s[a], ROTATE_THIRD)
         s[c] += s[d]
-        s[b] = rotl(s[b] xor s[c], ROTATIONS[3])
+        s[b] = rotl(s[b] xor s[c], ROTATE_FOURTH)
     }
 
-    private fun rounds(s: IntArray) = repeat(DOUBLE_ROUNDS) { QUARTERS.forEach { quarter(s, it) } }
+    private fun rounds(s: IntArray) = repeat(DOUBLE_ROUNDS) { QUARTERS.forEach { q -> quarter(s, q) } }
 
     fun apply(key: ByteArray, nonce: ByteArray, input: ByteArray): ByteArray {
         require(key.size == KEY_BYTES && nonce.size == NONCE_BYTES)

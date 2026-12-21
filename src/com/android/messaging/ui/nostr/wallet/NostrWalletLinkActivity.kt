@@ -27,6 +27,7 @@ import com.android.messaging.nostr.NostrWallet
 import com.android.messaging.twill.TwillActionError
 import com.android.messaging.twill.TwillRuntime
 import com.android.messaging.twill.catchingFailures
+import com.android.messaging.twill.text
 import com.android.messaging.ui.core.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -116,7 +117,7 @@ internal class NostrWalletLinkActivity : ComponentActivity() {
         // Never leave the dialog hanging: say what went wrong.
         Log.w(TAG, "Connecting failed", failure)
         if (failure is TwillActionError) {
-            getString(failure.messageRes, *failure.args)
+            failure.text(this)
         } else {
             getString(R.string.nostr_wallet_error, failure.message ?: failure.javaClass.simpleName)
         }

@@ -6,6 +6,7 @@ import com.android.messaging.ui.classzero.ClassZeroActivity
 import com.android.messaging.ui.conversation.ConversationActivity
 import com.android.messaging.ui.conversation.LaunchConversationActivity
 import com.android.messaging.ui.license.LicenseActivity
+import com.android.messaging.ui.nostr.wallet.NostrWalletLinkActivity
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,6 +24,8 @@ internal class ActivityPermissionGateTest {
         LaunchConversationActivity::class.java,
         LicenseActivity::class.java,
         ClassZeroActivity::class.java,
+        // Saves a Nostr wallet link, which needs no SMS permissions (SMS may even be off).
+        NostrWalletLinkActivity::class.java,
     )
 
     @Test

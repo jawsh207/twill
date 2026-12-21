@@ -71,6 +71,7 @@ import com.android.messaging.twill.TwillDeliveryMode
 import com.android.messaging.twill.TwillInvoices
 import com.android.messaging.twill.TwillProtocolId
 import com.android.messaging.twill.catchingFailures
+import com.android.messaging.twill.text
 import com.android.messaging.ui.appsettings.common.SettingsCategoryHeader
 import com.android.messaging.ui.appsettings.common.SettingsClickableItem
 import com.android.messaging.ui.appsettings.common.SettingsGroupBreak
@@ -852,7 +853,7 @@ private fun ConnectWalletDialog(
                                 onDismiss()
                             }.onFailure { failure ->
                                 error = if (failure is TwillActionError) {
-                                    context.getString(failure.messageRes, *failure.args)
+                                    failure.text(context)
                                 } else {
                                     context.getString(
                                         R.string.nostr_wallet_error,

@@ -211,6 +211,8 @@ internal abstract class BaseConversationScreenTest {
         every { model.navigationEvents } returns MutableSharedFlow()
         every { model.scaffoldUiState } returns scaffoldUiStateFlow
         every { model.mediaPickerOverlayUiState } returns mediaPickerOverlayUiStateFlow
+        // Twill's delayed sending: a relaxed mock would hand back a bare Object here.
+        every { model.delayedSend } returns MutableStateFlow(null)
 
         return ScreenModelHandle(
             model = model,

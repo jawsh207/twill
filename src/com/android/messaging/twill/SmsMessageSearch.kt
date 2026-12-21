@@ -30,8 +30,8 @@ internal object SmsMessageSearch {
         LIMIT $MAX_HITS
     """.trimIndent()
 
-    suspend fun search(conversationId: String, query: String): List<TwillSearchHit> =
-        withContext(Dispatchers.IO) {
+    suspend fun search(conversationId: String, query: String): List<TwillSearchHit> {
+        return withContext(Dispatchers.IO) {
             DataModel.get().database
                 .rawQuery(SQL, arrayOf(conversationId, "%" + escapeLike(query) + "%"))
                 .use { cursor ->
@@ -42,6 +42,7 @@ internal object SmsMessageSearch {
                     }
                 }
         }
+    }
 }
 
 /** An SMS/MMS conversation or message found by the inbox search. */
@@ -82,7 +83,11 @@ internal object SmsGlobalSearch {
         LIMIT $MAX_MESSAGES
     """.trimIndent()
 
-    suspend fun search(query: String): List<SmsSearchHit> = withContext(Dispatchers.IO) {
+    suspend fun search(query: String): List<SmsSearchHit> {
+        return withContext(Dispatchers.IO) { searchNow(query) }
+    }
+
+    private fun searchNow(query: String): List<SmsSearchHit> {
         val pattern = "%" + escapeLike(query) + "%"
         val database = DataModel.get().database
         val conversations = database.rawQuery(CONVERSATIONS_SQL, arrayOf(pattern)).use { cursor ->
@@ -117,7 +122,7 @@ internal object SmsGlobalSearch {
                 }
             }
         }
-        conversations + messages
+        return conversations + messages
     }
 }
 

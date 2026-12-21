@@ -29,10 +29,12 @@ class WidgetConversationProvider : AppWidgetProvider() {
         appWidgetIds.forEach(WidgetConversationPrefs::deleteConversationIdPref)
     }
 
+    // Upstream's callers pass which conversation or widget changed; Twill redraws every widget
+    // instead, so those arguments are named "ignored…".
     companion object {
         /** Messages of an SMS conversation changed (null: possibly all of them). */
         @JvmStatic
-        fun notifyMessagesChanged(context: Context, conversationId: String?) {
+        fun notifyMessagesChanged(context: Context, ignoredConversationId: String?) {
             TwillWidgets.requestUpdate(context)
         }
 
@@ -48,13 +50,13 @@ class WidgetConversationProvider : AppWidgetProvider() {
 
         /** An SMS conversation was renamed. */
         @JvmStatic
-        fun notifyConversationRenamed(context: Context, conversationId: String) {
+        fun notifyConversationRenamed(context: Context, ignoredConversationId: String) {
             TwillWidgets.requestUpdate(context)
         }
 
         /** Redraws the widgets now, e.g. after a conversation was picked. */
         @JvmStatic
-        fun rebuildWidget(context: Context, appWidgetId: Int) {
+        fun rebuildWidget(context: Context, ignoredAppWidgetId: Int) {
             TwillWidgets.update(context)
         }
     }

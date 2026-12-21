@@ -39,6 +39,7 @@ import com.android.messaging.R
 import com.android.messaging.twill.TwillActionError
 import com.android.messaging.twill.TwillInvoice
 import com.android.messaging.twill.TwillInvoices
+import com.android.messaging.twill.text
 import com.android.messaging.ui.core.LocalBarContainerColor
 import kotlinx.coroutines.launch
 
@@ -201,6 +202,3 @@ internal fun openInWallet(context: Context, invoice: String) {
         Toast.makeText(context, R.string.twill_invoice_no_wallet, Toast.LENGTH_SHORT).show()
     }
 }
-
-/** The message to show for [this] failure. */
-internal fun TwillActionError.text(context: Context): String = context.getString(messageRes, *args)

@@ -27,13 +27,13 @@ internal val LocalTwillLinkPreviews = staticCompositionLocalOf { TwillLinkPrevie
 internal fun twillPreviewUrl(text: String, previews: TwillLinkPreviews): String? {
     if (!previews.websites && !previews.youTube) return null
     val matcher = Patterns.WEB_URL.matcher(text)
-    while (matcher.find()) {
-        val url = URLUtil.guessUrl(matcher.group() ?: continue)
-        val isWeb = url.startsWith("https://", ignoreCase = true) ||
-            url.startsWith("http://", ignoreCase = true)
-        if (!isWeb) continue
-        val isYouTube = YouTubeUtil.getYoutubePreviewImageLink(url) != null
-        return url.takeIf { if (isYouTube) previews.youTube else previews.websites }
-    }
-    return null
+    val url = generateSequence { if (matcher.find()) matcher.group().orEmpty() else null }
+        .map(URLUtil::guessUrl)
+        .firstOrNull {
+            it.startsWith("https://", ignoreCase = true) ||
+                it.startsWith("http://", ignoreCase = true)
+        }
+        ?: return null
+    val isYouTube = YouTubeUtil.getYoutubePreviewImageLink(url) != null
+    return url.takeIf { if (isYouTube) previews.youTube else previews.websites }
 }
