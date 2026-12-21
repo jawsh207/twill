@@ -4,13 +4,11 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.Uri
-import com.android.messaging.R
 import com.android.messaging.di.core.ApplicationCoroutineScope
 import com.android.messaging.nostr.core.Draft
 import com.android.messaging.nostr.core.Event
 import com.android.messaging.nostr.core.Filter
 import com.android.messaging.nostr.core.GiftWrap
-import com.android.messaging.nostr.core.Hex
 import com.android.messaging.nostr.core.Kind
 import com.android.messaging.nostr.core.Nip19
 import com.android.messaging.nostr.core.OpenedWrap
@@ -23,9 +21,6 @@ import com.android.messaging.nostr.core.nowSeconds
 import com.android.messaging.nostr.net.RelayPool
 import com.android.messaging.twill.TwillAppVisibility
 import com.android.messaging.twill.TwillError
-import com.android.messaging.twill.TwillNotificationMessage
-import com.android.messaging.twill.TwillNotifications
-import com.android.messaging.twill.TwillProtocolId
 import com.android.messaging.twill.catchingFailures
 import com.android.messaging.util.LogUtil
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -106,6 +101,7 @@ internal class NostrMessenger @Inject constructor(
     private val refusedWraps = ConcurrentHashMap.newKeySet<String>()
 
     private val profiles = NostrProfiles(store, appScope, fetchNewest = ::fetchNewestMetadata)
+    private val notifier = NostrNotifier(context, accountStore, store, media, visibility)
     private val attachments = NostrAttachmentSender(
         store = store,
         media = media,
@@ -754,7 +750,7 @@ internal class NostrMessenger @Inject constructor(
         )
         if (store.insertMessage(message)) {
             if (expiresAt != null) store.deleteExpired()
-            if ((!isOutgoing || isFromOtherDevice) && isNew) notify(message)
+            if ((!isOutgoing || isFromOtherDevice) && isNew) notifier.notify(message)
             if (attachment != null && !isOutgoing && accountStore.autoDownloadMedia.value) {
                 download(message)
             }
@@ -770,71 +766,8 @@ internal class NostrMessenger @Inject constructor(
     private fun signedInAtSeconds(): Long =
         store.readState(NostrMessageStore.STATE_SIGNED_IN_AT)?.toLongOrNull() ?: 0L
 
-    /** Posts a notification for [message] unless its chat is open on screen. */
-    private suspend fun notify(message: NostrMessage) {
-        // Uses the real on-screen state, not the delayed one that keeps relays connected.
-        if (visibility.isViewing(TwillProtocolId.Nostr, message.chatKey)) return
-        val attachment = message.attachment
-        val sender = message.senderPubKey
-        val picture = if (accountStore.loadProfilePictures.value) {
-            store.profile(sender).first()?.picture?.let { url ->
-                runCatching { media.loadAvatar(url) }.getOrNull()
-            }
-        } else {
-            null
-        }
-        TwillNotifications.showMessage(
-            context = context,
-            protocol = TwillProtocolId.Nostr,
-            icon = R.drawable.ic_notification_nostr,
-            chatId = message.chatKey,
-            title = chatTitle(message.chatKey),
-            isGroup = NostrChatKey.isGroup(message.chatKey),
-            chatPicture = null,
-            message = TwillNotificationMessage(
-                id = message.id,
-                senderKey = sender,
-                senderName = nameOf(sender),
-                senderPicture = picture,
-                text = when {
-                    attachment?.isImage == true -> context.getString(R.string.nostr_photo)
-                    attachment != null -> context.getString(R.string.nostr_file)
-                    else -> message.content
-                },
-                timeMillis = message.createdAtSeconds * 1000,
-            ),
-        )
-    }
-
-    private suspend fun nameOf(pubKey: String): String =
-        store.profile(pubKey).first()?.name ?: NostrSignerProvider.shortNpub(pubKey)
-
-    private suspend fun chatTitle(chatKey: String): String {
-        if (!NostrChatKey.isGroup(chatKey)) return nameOf(chatKey)
-        store.group(chatKey).first().name?.let { return it }
-        return NostrChatKey.members(chatKey).take(TITLE_NAMES).map { nameOf(it) }.joinToString(", ")
-    }
-
     fun normalizedRelays(urls: List<String>): List<String> =
         urls.mapNotNull(::normalizeRelay).distinct()
-
-    private companion object {
-        const val TAG = "NostrMessenger"
-        const val PUBKEY_HEX_LENGTH = 64
-
-        /** A group without a name is called after this many of its people. */
-        const val TITLE_NAMES = 3
-        const val FETCH_TIMEOUT_MILLIS = 8_000L
-        const val ONE_SHOT_SYNC_TIMEOUT_MILLIS = 25_000L
-
-        /** How often, while connected, to try unsent messages and note that relays are read. */
-        const val UPKEEP_INTERVAL_MILLIS = 2 * 60 * 1000L
-
-        const val EDIT_SETTLE_MILLIS = 3_000L
-
-        /** How long to keep messages the signer app won't open. */
-        const val KEEP_REFUSED_SECONDS = 60 * 24 * 60 * 60L
-    }
 }
 
 /** Whether to be connected, as who and to which relays: compared to skip needless reconnects. */
@@ -858,3 +791,17 @@ private fun PrivateFile.toAttachment() = NostrAttachment(
     fileName = null,
     localPath = null,
 )
+
+private const val TAG = "NostrMessenger"
+private const val PUBKEY_HEX_LENGTH = 64
+
+private const val FETCH_TIMEOUT_MILLIS = 8_000L
+private const val ONE_SHOT_SYNC_TIMEOUT_MILLIS = 25_000L
+
+/** How often, while connected, to try unsent messages and note that relays are read. */
+private const val UPKEEP_INTERVAL_MILLIS = 2 * 60 * 1000L
+
+private const val EDIT_SETTLE_MILLIS = 3_000L
+
+/** How long to keep messages the signer app won't open. */
+private const val KEEP_REFUSED_SECONDS = 60 * 24 * 60 * 60L

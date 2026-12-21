@@ -56,8 +56,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -121,6 +119,23 @@ internal class DeltaChatProtocol @Inject constructor(
 
     private val messageCache = LruCache<Int, DeltaChatCachedMessage>(MESSAGE_CACHE_SIZE)
     private val search = DeltaChatSearch(rpc, account = ::account)
+    private val _configureProgress = MutableStateFlow<Int?>(null)
+
+    /** Setting up and changing the user's profile, for Delta Chat Settings. */
+    val profile = DeltaChatProfile(
+        rpc = rpc,
+        accountStore = accountStore,
+        configureProgress = _configureProgress,
+        account = ::account,
+        onChanged = {
+            listChanged()
+            profileVersion.value += 1
+        },
+        onRemoved = {
+            messageCache.evictAll()
+            listChanged()
+        },
+    )
     private val notifier = DeltaChatNotifier(
         context = context,
         rpc = rpc,
@@ -132,8 +147,6 @@ internal class DeltaChatProtocol @Inject constructor(
     private val keepConnectedInBackground = MutableStateFlow(false)
     private val _downloading = MutableStateFlow<Set<String>>(emptySet())
     private val _errors = MutableSharedFlow<TwillError>(extraBufferCapacity = 8)
-    private val _configureProgress = MutableStateFlow<Int?>(null)
-    private val setupMutex = Mutex()
     private var isInstalled = false
 
     override val downloading: StateFlow<Set<String>> = _downloading.asStateFlow()
@@ -715,94 +728,9 @@ internal class DeltaChatProtocol @Inject constructor(
         keepConnectedInBackground.value = enabled
     }
 
-    // ---- Setup and profile, for Delta Chat Settings ----
-
-    /** Creates the core account Twill uses, or returns the existing one. */
-    private suspend fun ensureAccount(): Int {
-        accountStore.accountId.value?.let { return it }
-        val existing = rpc.callArray("get_all_account_ids").ints().firstOrNull()
-        val created = existing ?: rpc.callInt("add_account")
-        accountStore.setAccountId(created)
-        return created
-    }
-
-    /** Signs up for a new address on the chatmail server [server] (e.g. nine.testrun.org). */
-    suspend fun createProfile(displayName: String, server: String) =
-        setup(displayName) { account ->
-            val host = server.trim().removePrefix("https://").trimEnd('/')
-            rpc.call("add_transport_from_qr", account, "dcaccount:$host")
-        }
-
-    /** Uses a dcaccount: or dclogin: code (from a chatmail server's page or another app). */
-    suspend fun setupFromCode(displayName: String, code: String) =
-        setup(displayName) { account -> rpc.call("add_transport_from_qr", account, code.trim()) }
-
-    /** Uses an existing email account; servers are found automatically. */
-    suspend fun setupWithEmail(displayName: String, address: String, password: String) =
-        setup(displayName) { account ->
-            rpc.call(
-                "add_or_update_transport",
-                account,
-                mapOf("addr" to address.trim(), "password" to password),
-            )
-        }
-
-    private suspend fun setup(displayName: String, configure: suspend (Int) -> Unit) =
-        withContext(Dispatchers.IO) {
-            setupMutex.withLock {
-                rpc.start()
-                val account = ensureAccount()
-                if (displayName.isNotBlank()) {
-                    rpc.call("set_config", account, "displayname", displayName.trim())
-                }
-                _configureProgress.value = 0
-                try {
-                    configure(account)
-                } finally {
-                    _configureProgress.value = null
-                }
-                accountStore.setConfigured(true)
-                listChanged()
-                profileVersion.value += 1
-            }
-        }
-
-    suspend fun getConfig(key: String): String? = withContext(Dispatchers.IO) {
-        runCatching { rpc.call("get_config", account(), key) as? String }.getOrNull()
-    }
-
-    suspend fun setConfig(key: String, value: String?) = withContext(Dispatchers.IO) {
-        runCatching { rpc.call("set_config", account(), key, value) }
-        profileVersion.value += 1
-    }
-
-    /**
-     * The user's invite link, which others open or paste to start an encrypted chat; with
-     * [groupChatId], that group's invite link, which lets others join it.
-     */
-    suspend fun inviteLink(groupChatId: Int? = null): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            rpc.call("get_chat_securejoin_qr_code", account(), groupChatId) as? String
-        }.getOrNull()
-    }
-
-    /** Deletes the profile, its keys and all Delta Chat messages from this phone. */
-    suspend fun removeProfile() = withContext(Dispatchers.IO) {
-        val account = accountStore.accountId.value
-        accountStore.setConfigured(false)
-        if (account != null) {
-            runCatching { rpc.call("stop_io", account) }
-            runCatching { rpc.call("remove_account", account) }
-        }
-        accountStore.setAccountId(null)
-        messageCache.evictAll()
-        rpc.stop()
-        listChanged()
-    }
 }
 
 private const val PER_MILLE = 1000
-private const val MILLIS_PER_SECOND = 1000L
 
 /** What Delta Chat for Android calls a voice recording. */
 private const val VOICE_FILE_NAME = "voice.m4a"

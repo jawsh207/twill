@@ -14,14 +14,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -52,19 +48,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.messaging.R
 import com.android.messaging.twill.TwillDeliveryMode
 import com.android.messaging.ui.appsettings.common.SettingsCategoryHeader
-import com.android.messaging.ui.appsettings.common.SettingsClickableItem
-import com.android.messaging.ui.appsettings.common.SettingsGroupBreak
 import com.android.messaging.ui.appsettings.common.SettingsGroupTitle
 import com.android.messaging.ui.appsettings.common.SettingsLazyColumn
-import com.android.messaging.ui.appsettings.common.SettingsSwitchItem
 import com.android.messaging.ui.appsettings.common.SettingsTopAppBar
 import com.android.messaging.util.UiUtils
 import kotlinx.coroutines.launch
-
-/** Which Delta Chat settings dialog is open. */
-private enum class DeltaChatDialog { None, NewProfile, Code, Email, Name, Remove }
-
-private const val DEFAULT_CHATMAIL_SERVER = "nine.testrun.org"
 
 /**
  * Delta Chat settings: creating or adding a profile, name, read receipts, inviting
@@ -83,23 +71,8 @@ internal fun DeltaChatSettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var dialog by rememberSaveable { mutableStateOf(DeltaChatDialog.None) }
-
-    // Notifications: Twill only gets the permission automatically as the default SMS app.
-    var notificationsAllowed by remember { mutableStateOf(areNotificationsAllowed(context)) }
-    LifecycleResumeEffect(Unit) {
-        notificationsAllowed = areNotificationsAllowed(context)
-        onPauseOrDispose {}
-    }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { notificationsAllowed = areNotificationsAllowed(context) }
-    var wasConfigured by remember { mutableStateOf(uiState.isConfigured) }
-    LaunchedEffect(uiState.isConfigured) {
-        if (uiState.isConfigured && !wasConfigured && !areNotificationsAllowed(context)) {
-            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        wasConfigured = uiState.isConfigured
-    }
+    val onDialog: (DeltaChatDialog) -> Unit = { dialog = it }
+    val notifications = rememberDeltaChatNotifications(isConfigured = uiState.isConfigured)
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -115,312 +88,94 @@ internal fun DeltaChatSettingsScreen(
             item(key = "profile_header", contentType = SettingsGroupTitle) {
                 SettingsCategoryHeader(title = stringResource(R.string.deltachat_profile_header))
             }
-
             when {
                 !uiState.isAvailable -> item(
                     key = "unavailable",
-                    contentType = SettingsGroupTitle
+                    contentType = SettingsGroupTitle,
                 ) {
                     NoteItem(text = stringResource(R.string.deltachat_unavailable))
                 }
 
-                !uiState.isConfigured -> {
-                    item(key = "off_note", contentType = SettingsGroupTitle) {
-                        NoteItem(text = stringResource(R.string.deltachat_off_summary))
-                    }
-                    if (uiState.isWorking) {
-                        item(key = "progress") {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Text(text = stringResource(R.string.deltachat_setting_up))
-                                val progress = uiState.progress
-                                if (progress != null) {
-                                    LinearProgressIndicator(
-                                        progress = { progress / 1000f },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                } else {
-                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                                }
-                            }
-                        }
-                    }
-                    uiState.error?.let { message ->
-                        item(key = "error") {
-                            ListItem(
-                                headlineContent = {
-                                    Text(
-                                        text = stringResource(R.string.deltachat_setup_failed),
-                                        color = MaterialTheme.colorScheme.error,
-                                    )
-                                },
-                                supportingContent = { Text(text = message) },
-                            )
-                        }
-                    }
-                    item(key = "new_profile") {
-                        SettingsClickableItem(
-                            title = stringResource(R.string.deltachat_new_profile),
-                            summary = stringResource(R.string.deltachat_new_profile_summary),
-                            enabled = !uiState.isWorking,
-                            onClick = { dialog = DeltaChatDialog.NewProfile },
-                        )
-                    }
-                    item(key = "use_code") {
-                        SettingsClickableItem(
-                            title = stringResource(R.string.deltachat_use_code),
-                            summary = stringResource(R.string.deltachat_use_code_summary),
-                            enabled = !uiState.isWorking,
-                            onClick = { dialog = DeltaChatDialog.Code },
-                        )
-                    }
-                    item(key = "use_email") {
-                        SettingsClickableItem(
-                            title = stringResource(R.string.deltachat_use_email),
-                            summary = stringResource(R.string.deltachat_use_email_summary),
-                            enabled = !uiState.isWorking,
-                            onClick = { dialog = DeltaChatDialog.Email },
-                        )
-                    }
-                }
+                !uiState.isConfigured -> setupItems(uiState, onDialog)
 
                 else -> {
-                    item(key = "name") {
-                        SettingsClickableItem(
-                            title = stringResource(R.string.deltachat_display_name),
-                            summary = uiState.profile.displayName.ifBlank {
-                                stringResource(R.string.deltachat_display_name_unset)
-                            },
-                            onClick = { dialog = DeltaChatDialog.Name },
-                        )
-                    }
-                    item(key = "address") {
-                        SettingsClickableItem(
-                            title = stringResource(R.string.deltachat_address),
-                            summary = uiState.profile.address,
-                            onClick = {
-                                copy(context, uiState.profile.address)
+                    profileItems(
+                        uiState = uiState,
+                        notificationsAllowed = notifications.isAllowed,
+                        onCopyAddress = {
+                            copy(context, uiState.profile.address)
+                            UiUtils.showToastAtBottom(R.string.deltachat_copied)
+                        },
+                        onFixNotifications = notifications::fix,
+                        onDialog = onDialog,
+                    )
+                    inviteItems(
+                        onOpenQr = onOpenQr,
+                        onShareInvite = {
+                            scope.launch { viewModel.inviteLink()?.let { shareText(context, it) } }
+                        },
+                        onCopyInvite = {
+                            scope.launch {
+                                val link = viewModel.inviteLink() ?: return@launch
+                                copy(context, link)
                                 UiUtils.showToastAtBottom(R.string.deltachat_copied)
-                            },
-                        )
-                    }
-                    if (!notificationsAllowed) {
-                        item(key = "notifications_off") {
-                            SettingsClickableItem(
-                                title = stringResource(R.string.nostr_notifications_off),
-                                summary = stringResource(
-                                    R.string.deltachat_notifications_off_summary
-                                ),
-                                onClick = {
-                                    if (context.checkSelfPermission(
-                                            Manifest.permission.POST_NOTIFICATIONS
-                                        ) ==
-                                        PackageManager.PERMISSION_GRANTED
-                                    ) {
-                                        openNotificationSettings(context)
-                                    } else {
-                                        permissionLauncher.launch(
-                                            Manifest.permission.POST_NOTIFICATIONS
-                                        )
-                                    }
-                                },
-                            )
-                        }
-                    }
-                    item(key = "remove") {
-                        SettingsClickableItem(
-                            title = stringResource(R.string.deltachat_remove_profile),
-                            onClick = { dialog = DeltaChatDialog.Remove },
-                        )
-                    }
-
-                    // Inviting people: QR code and invite link, together.
-                    item(key = "invite_divider", contentType = SettingsGroupBreak) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    }
-                    item(key = "invite_header", contentType = SettingsGroupTitle) {
-                        SettingsCategoryHeader(
-                            title = stringResource(R.string.deltachat_invite_header)
-                        )
-                    }
-                    item(key = "qr") {
-                        SettingsClickableItem(
-                            title = stringResource(R.string.deltachat_qr_title),
-                            summary = stringResource(R.string.deltachat_qr_settings_summary),
-                            onClick = onOpenQr,
-                        )
-                    }
-                    item(key = "invite") {
-                        SettingsClickableItem(
-                            title = stringResource(R.string.deltachat_share_invite),
-                            summary = stringResource(R.string.deltachat_share_invite_summary),
-                            onClick = {
-                                scope.launch {
-                                    val link = viewModel.inviteLink() ?: return@launch
-                                    shareText(context, link)
-                                }
-                            },
-                        )
-                    }
-                    item(key = "copy_invite") {
-                        SettingsClickableItem(
-                            title = stringResource(R.string.deltachat_copy_invite),
-                            onClick = {
-                                scope.launch {
-                                    val link = viewModel.inviteLink() ?: return@launch
-                                    copy(context, link)
-                                    UiUtils.showToastAtBottom(R.string.deltachat_copied)
-                                }
-                            },
-                        )
-                    }
-
-                    item(key = "delivery_divider", contentType = SettingsGroupBreak) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    }
-                    item(key = "delivery_header", contentType = SettingsGroupTitle) {
-                        SettingsCategoryHeader(
-                            title = stringResource(R.string.nostr_delivery_header)
-                        )
-                    }
-                    items(items = TwillDeliveryMode.entries, key = {
-                        "delivery:" + it.key
-                    }) { mode ->
-                        DeliveryModeRow(
-                            mode = mode,
-                            isSelected = uiState.deliveryMode == mode,
-                            onSelect = { viewModel.setDeliveryMode(mode) },
-                        )
-                    }
-
-                    item(key = "privacy_divider", contentType = SettingsGroupBreak) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    }
-                    item(key = "privacy_header", contentType = SettingsGroupTitle) {
-                        SettingsCategoryHeader(
-                            title = stringResource(R.string.deltachat_privacy_header)
-                        )
-                    }
-                    item(key = "read_receipts") {
-                        SettingsSwitchItem(
-                            title = stringResource(R.string.deltachat_read_receipts),
-                            summary = stringResource(R.string.deltachat_read_receipts_summary),
-                            checked = uiState.profile.readReceipts,
-                            onCheckedChange = viewModel::setReadReceipts,
-                        )
-                    }
+                            }
+                        },
+                    )
+                    deliveryAndPrivacyItems(uiState, viewModel)
                 }
             }
         }
     }
 
-    val dismiss = { dialog = DeltaChatDialog.None }
-    when (dialog) {
-        DeltaChatDialog.None -> Unit
+    DeltaChatDialogHost(
+        dialog = dialog,
+        uiState = uiState,
+        viewModel = viewModel,
+        onClose = { dialog = DeltaChatDialog.None },
+    )
+}
 
-        DeltaChatDialog.NewProfile -> FormDialog(
-            title = stringResource(R.string.deltachat_new_profile),
-            explainer = stringResource(R.string.deltachat_new_profile_explainer),
-            fields = listOf(
-                FormField(stringResource(R.string.deltachat_display_name)),
-                FormField(
-                    stringResource(R.string.deltachat_server),
-                    initial = DEFAULT_CHATMAIL_SERVER,
-                    keyboard = KeyboardType.Uri,
-                ),
-            ),
-            confirm = stringResource(R.string.deltachat_create),
-            onConfirm = { values ->
-                viewModel.createProfile(values[0], values[1].ifBlank { DEFAULT_CHATMAIL_SERVER })
-                dismiss()
-            },
-            onDismiss = dismiss,
-        )
+/** Whether Twill may post notifications ([isAllowed]), and a way to turn them on. */
+private class DeltaChatNotifications(val isAllowed: Boolean, val fix: () -> Unit)
 
-        DeltaChatDialog.Code -> FormDialog(
-            title = stringResource(R.string.deltachat_use_code),
-            explainer = stringResource(R.string.deltachat_use_code_explainer),
-            fields = listOf(
-                FormField(stringResource(R.string.deltachat_display_name)),
-                FormField(stringResource(R.string.deltachat_code), keyboard = KeyboardType.Uri),
-            ),
-            confirm = stringResource(R.string.deltachat_continue),
-            requiredFields = setOf(1),
-            onConfirm = { values ->
-                viewModel.useCode(values[0], values[1])
-                dismiss()
-            },
-            onDismiss = dismiss,
-        )
-
-        DeltaChatDialog.Email -> FormDialog(
-            title = stringResource(R.string.deltachat_use_email),
-            explainer = stringResource(R.string.deltachat_use_email_explainer),
-            fields = listOf(
-                FormField(stringResource(R.string.deltachat_display_name)),
-                FormField(stringResource(R.string.deltachat_email), keyboard = KeyboardType.Email),
-                FormField(
-                    stringResource(R.string.deltachat_password),
-                    keyboard = KeyboardType.Password,
-                    isSecret = true,
-                ),
-            ),
-            confirm = stringResource(R.string.deltachat_continue),
-            requiredFields = setOf(1, 2),
-            onConfirm = { values ->
-                viewModel.useEmail(values[0], values[1], values[2])
-                dismiss()
-            },
-            onDismiss = dismiss,
-        )
-
-        DeltaChatDialog.Name -> FormDialog(
-            title = stringResource(R.string.deltachat_display_name),
-            explainer = stringResource(R.string.deltachat_display_name_explainer),
-            fields = listOf(
-                FormField(
-                    stringResource(R.string.deltachat_display_name),
-                    initial = uiState.profile.displayName,
-                ),
-            ),
-            confirm = stringResource(R.string.nostr_save),
-            onConfirm = { values ->
-                viewModel.setDisplayName(values[0])
-                dismiss()
-            },
-            onDismiss = dismiss,
-        )
-
-        DeltaChatDialog.Remove -> AlertDialog(
-            onDismissRequest = dismiss,
-            title = { Text(text = stringResource(R.string.deltachat_remove_profile)) },
-            text = { Text(text = stringResource(R.string.deltachat_remove_warning)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.removeProfile()
-                        dismiss()
-                    },
-                ) {
-                    Text(text = stringResource(R.string.deltachat_remove))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = dismiss) {
-                    Text(text = stringResource(android.R.string.cancel))
-                }
-            },
-        )
+/**
+ * Notifications for this page: Twill only gets the permission automatically as the default
+ * SMS app, so it's asked for once a profile is set up, and checked on every return.
+ */
+@Composable
+private fun rememberDeltaChatNotifications(isConfigured: Boolean): DeltaChatNotifications {
+    val context = LocalContext.current
+    var notificationsAllowed by remember { mutableStateOf(areNotificationsAllowed(context)) }
+    LifecycleResumeEffect(Unit) {
+        notificationsAllowed = areNotificationsAllowed(context)
+        onPauseOrDispose {}
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { notificationsAllowed = areNotificationsAllowed(context) }
+    var wasConfigured by remember { mutableStateOf(isConfigured) }
+    LaunchedEffect(isConfigured) {
+        if (isConfigured && !wasConfigured && !areNotificationsAllowed(context)) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        wasConfigured = isConfigured
+    }
+    return DeltaChatNotifications(notificationsAllowed) {
+        val isGranted = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        // Granted but switched off in Android's settings: only the settings can turn them on.
+        if (isGranted) {
+            openNotificationSettings(context)
+        } else {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 }
 
 /** A short explanatory note between settings. */
 @Composable
-private fun NoteItem(text: String) {
+internal fun NoteItem(text: String) {
     ListItem(
         headlineContent = {
             Text(
@@ -434,7 +189,7 @@ private fun NoteItem(text: String) {
 
 /** One choice of how messages arrive (always connected, or checking now and then). */
 @Composable
-private fun DeliveryModeRow(
+internal fun DeliveryModeRow(
     mode: TwillDeliveryMode,
     isSelected: Boolean,
     onSelect: () -> Unit,
@@ -460,7 +215,7 @@ private fun DeliveryModeRow(
 }
 
 /** One text field in a [FormDialog]. */
-private class FormField(
+internal class FormField(
     val label: String,
     val initial: String = "",
     val keyboard: KeyboardType = KeyboardType.Text,
@@ -469,7 +224,7 @@ private class FormField(
 
 /** A dialog with a few text fields and a confirm button, for profile details. */
 @Composable
-private fun FormDialog(
+internal fun FormDialog(
     title: String,
     explainer: String,
     fields: List<FormField>,

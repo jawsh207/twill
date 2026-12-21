@@ -88,9 +88,9 @@ internal class DeltaChatSettingsViewModel @Inject constructor(
 
     private suspend fun loadProfile() {
         profile.value = DeltaChatProfile(
-            displayName = protocol.getConfig("displayname").orEmpty(),
-            address = protocol.getConfig("configured_addr").orEmpty(),
-            readReceipts = protocol.getConfig("mdns_enabled") != "0",
+            displayName = protocol.profile.getConfig("displayname").orEmpty(),
+            address = protocol.profile.getConfig("configured_addr").orEmpty(),
+            readReceipts = protocol.profile.getConfig("mdns_enabled") != "0",
         )
     }
 
@@ -112,32 +112,38 @@ internal class DeltaChatSettingsViewModel @Inject constructor(
     }
 
     fun createProfile(name: String, server: String) =
-        runSetup { protocol.createProfile(displayName = name, server = server) }
+        runSetup { protocol.profile.createProfile(displayName = name, server = server) }
 
     fun useCode(name: String, code: String) =
-        runSetup { protocol.setupFromCode(displayName = name, code = code) }
+        runSetup { protocol.profile.setupFromCode(displayName = name, code = code) }
 
     fun useEmail(name: String, address: String, password: String) =
         runSetup {
-            protocol.setupWithEmail(displayName = name, address = address, password = password)
+            protocol.profile.setupWithEmail(
+                displayName = name,
+                address = address,
+                password = password,
+            )
         }
 
     fun setDisplayName(name: String) {
-        viewModelScope.launch { protocol.setConfig("displayname", name.trim()) }
+        viewModelScope.launch { protocol.profile.setConfig("displayname", name.trim()) }
     }
 
     fun setReadReceipts(enabled: Boolean) {
         profile.value = profile.value.copy(readReceipts = enabled)
-        viewModelScope.launch { protocol.setConfig("mdns_enabled", if (enabled) "1" else "0") }
+        viewModelScope.launch {
+            protocol.profile.setConfig("mdns_enabled", if (enabled) "1" else "0")
+        }
     }
 
     fun setDeliveryMode(mode: TwillDeliveryMode) = accountStore.setDeliveryMode(mode)
 
-    suspend fun inviteLink(): String? = protocol.inviteLink()
+    suspend fun inviteLink(): String? = protocol.profile.inviteLink()
 
     fun removeProfile() {
         viewModelScope.launch {
-            protocol.removeProfile()
+            protocol.profile.removeProfile()
             profile.value = DeltaChatProfile()
         }
     }

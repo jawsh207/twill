@@ -218,6 +218,8 @@ private fun rememberConversationAudioRecordingGestureController(
     )
 }
 
+// Upstream's function; Twill only passes two more arguments (its attachment menu items).
+@Suppress("LongMethod")
 @Composable
 internal fun ConversationComposeInputContent(
     audioRecording: ConversationAudioRecordingUiState,

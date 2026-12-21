@@ -59,55 +59,68 @@ internal fun TwillSmsSwitch(onTurnedOn: () -> Unit) {
         },
     )
 
-    when (dialog) {
-        SmsSwitchDialog.None -> Unit
-
-        SmsSwitchDialog.ChooseOtherApp -> AlertDialog(
-            onDismissRequest = { dialog = SmsSwitchDialog.None },
-            title = { Text(text = stringResource(R.string.twill_turn_off_sms)) },
-            text = { Text(text = stringResource(R.string.twill_sms_choose_other_app)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        dialog = SmsSwitchDialog.None
-                        sms.disable()
-                        runCatching {
-                            context.startActivity(
-                                Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        }
-                    },
-                ) {
-                    Text(text = stringResource(R.string.twill_choose_sms_app))
+    if (dialog != SmsSwitchDialog.None) {
+        val isDefaultSmsApp = dialog == SmsSwitchDialog.ChooseOtherApp
+        TurnOffSmsDialog(
+            isDefaultSmsApp = isDefaultSmsApp,
+            onTurnOff = {
+                dialog = SmsSwitchDialog.None
+                sms.disable()
+                if (isDefaultSmsApp) {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { dialog = SmsSwitchDialog.None }) {
-                    Text(text = stringResource(android.R.string.cancel))
-                }
-            },
-        )
-
-        SmsSwitchDialog.ConfirmOff -> AlertDialog(
-            onDismissRequest = { dialog = SmsSwitchDialog.None },
-            title = { Text(text = stringResource(R.string.twill_turn_off_sms)) },
-            text = { Text(text = stringResource(R.string.twill_turn_off_sms_explainer)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        dialog = SmsSwitchDialog.None
-                        sms.disable()
-                    },
-                ) {
-                    Text(text = stringResource(R.string.twill_turn_off))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { dialog = SmsSwitchDialog.None }) {
-                    Text(text = stringResource(android.R.string.cancel))
-                }
-            },
+            onDismiss = { dialog = SmsSwitchDialog.None },
         )
     }
+}
+
+/**
+ * Asks before turning SMS off. While Twill is the default SMS app, it says another app must be
+ * chosen, and turning off then opens Android's screen for that.
+ */
+@Composable
+private fun TurnOffSmsDialog(
+    isDefaultSmsApp: Boolean,
+    onTurnOff: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.twill_turn_off_sms)) },
+        text = {
+            Text(
+                text = stringResource(
+                    if (isDefaultSmsApp) {
+                        R.string.twill_sms_choose_other_app
+                    } else {
+                        R.string.twill_turn_off_sms_explainer
+                    },
+                ),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onTurnOff) {
+                Text(
+                    text = stringResource(
+                        if (isDefaultSmsApp) {
+                            R.string.twill_choose_sms_app
+                        } else {
+                            R.string.twill_turn_off
+                        },
+                    ),
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(android.R.string.cancel))
+            }
+        },
+    )
 }

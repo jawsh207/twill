@@ -257,13 +257,6 @@ private fun Modifier.collapseVertically(fraction: () -> Float): Modifier {
     }
 }
 
-/** Twill: whether a drag along [dragX] (positive: start to end) has an action to run. */
-private fun hasActionToward(
-    dragX: Float,
-    startToEndAction: () -> ConversationSwipeAction?,
-    endToStartAction: () -> ConversationSwipeAction?,
-): Boolean = if (dragX > 0) startToEndAction() != null else endToStartAction() != null
-
 private fun Modifier.swipeActions(
     offsetX: MutableFloatState,
     visibilityFraction: Animatable<Float, AnimationVector1D>,
@@ -286,9 +279,8 @@ private fun Modifier.swipeActions(
                 val slopChange = awaitTouchSlopOrCancellation(down.id) { change, overSlop ->
                     // Twill: only take drags towards a side that has an action, so others reach
                     // the parent (the inbox's tab pager).
-                    if (isHorizontalDrag(overSlop) &&
-                        hasActionToward(overSlop.x, startToEndAction, endToStartAction)
-                    ) {
+                    val action = if (overSlop.x > 0) startToEndAction() else endToStartAction()
+                    if (isHorizontalDrag(overSlop) && action != null) {
                         change.consume()
                         initialOverSlop = overSlop.x
                     }

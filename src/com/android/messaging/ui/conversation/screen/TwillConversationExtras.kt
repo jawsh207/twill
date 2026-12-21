@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.messaging.R
 import com.android.messaging.data.conversation.model.ConversationId
 import com.android.messaging.data.conversation.model.draft.ConversationDraft
+import com.android.messaging.data.scheduled.ScheduledMessage
 import com.android.messaging.twill.SmsMessageSearch
 import com.android.messaging.twill.TwillSmsBubble
 import com.android.messaging.ui.conversation.composer.ui.DelayedSendUi
@@ -104,24 +105,52 @@ internal fun TwillConversationExtras(
         content(search)
     }
 
+    if (controller != null && conversationId != null) {
+        ScheduledDialogs(
+            conversationId = conversationId,
+            controller = controller,
+            scheduledHere = scheduledHere,
+            isListVisible = isScheduledListVisible,
+            onListClosed = { isScheduledListVisible = false },
+            isScheduleVisible = isScheduleDialogVisible,
+            onScheduleClosed = { isScheduleDialogVisible = false },
+            uiState = uiState,
+            screenModel = screenModel,
+        )
+    }
+}
+
+/** The scheduled messages list and the Schedule dialog, when open. */
+@Composable
+private fun ScheduledDialogs(
+    conversationId: ConversationId,
+    controller: ScheduledMessagesController,
+    scheduledHere: List<ScheduledMessage>,
+    isListVisible: Boolean,
+    onListClosed: () -> Unit,
+    isScheduleVisible: Boolean,
+    onScheduleClosed: () -> Unit,
+    uiState: ConversationScreenScaffoldUiState,
+    screenModel: ConversationScreenModel,
+) {
     // Close the list once the last scheduled message is cancelled or sent.
     LaunchedEffect(scheduledHere.size) {
-        if (scheduledHere.isEmpty()) isScheduledListVisible = false
+        if (scheduledHere.isEmpty()) onListClosed()
     }
-    if (isScheduledListVisible && controller != null && scheduledHere.isNotEmpty()) {
+    if (isListVisible && scheduledHere.isNotEmpty()) {
         ScheduledMessagesListDialog(
             messages = scheduledHere,
             onCancel = controller::cancel,
-            onDismiss = { isScheduledListVisible = false },
+            onDismiss = onListClosed,
         )
     }
-    if (isScheduleDialogVisible && controller != null && conversationId != null) {
+    if (isScheduleVisible) {
         TwillScheduleDialog(
             conversationId = conversationId,
             controller = controller,
             uiState = uiState,
             screenModel = screenModel,
-            onDone = { isScheduleDialogVisible = false },
+            onDone = onScheduleClosed,
         )
     }
 }
