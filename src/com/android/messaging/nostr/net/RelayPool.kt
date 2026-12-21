@@ -611,7 +611,7 @@ internal class RelayPool(
         }
 
         /** What a dropped connection leaves to tell: who was waiting, and whether it was us. */
-        private class Closing(
+        private inner class Closing(
             /** Losing or swapping the phone's network says nothing about the relay. */
             val isOurs: Boolean,
             val failed: List<Pending>,
