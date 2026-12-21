@@ -106,7 +106,7 @@ internal fun DeltaChatSettingsScreen(
                             copy(context, uiState.profile.address)
                             UiUtils.showToastAtBottom(R.string.deltachat_copied)
                         },
-                        onFixNotifications = notifications::fix,
+                        onFixNotifications = notifications.fix,
                         onDialog = onDialog,
                     )
                     inviteItems(
