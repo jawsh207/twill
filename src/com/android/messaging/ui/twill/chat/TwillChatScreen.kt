@@ -24,50 +24,31 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -112,7 +93,6 @@ import com.android.messaging.twill.TwillMessage
 import com.android.messaging.twill.TwillProtocolId
 import com.android.messaging.twill.TwillProtocolText
 import com.android.messaging.twill.TwillScheduledTarget
-import com.android.messaging.ui.common.components.bottomBarInsets
 import com.android.messaging.ui.common.components.contentSurfaceShape
 import com.android.messaging.ui.conversation.composer.ui.DelayedSendUi
 import com.android.messaging.ui.conversation.composer.ui.LocalDelayedSendUi
@@ -1056,147 +1036,6 @@ private fun ImageViewer(path: String, onDismiss: () -> Unit) {
     }
 }
 
-/** The chat's details: who it's with, or a group's name, members and invite code. */
-@Composable
-private fun ChatInfoDialog(
-    details: TwillChatDetails,
-    protocol: TwillProtocolId,
-    renameHelp: Int?,
-    onRename: (String) -> Unit,
-    onDismiss: () -> Unit,
-    onShowGroupQr: (() -> Unit)? = null,
-) {
-    val groupName = if (details.isGroup) details.title else ""
-    var name by rememberSaveable(groupName) { mutableStateOf(groupName) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(
-                    if (details.isGroup) R.string.nostr_group_info else R.string.nostr_contact_info,
-                ),
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 480.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (details.canRename) {
-                    OutlinedTextField(
-                        modifier = Modifier.fillMaxWidth(),
-                        value = name,
-                        onValueChange = { name = it },
-                        singleLine = true,
-                        label = { Text(text = stringResource(R.string.inbox_group_name_hint)) },
-                        supportingText = renameHelp?.let { help ->
-                            { Text(text = stringResource(help)) }
-                        },
-                    )
-                }
-                if (onShowGroupQr != null) {
-                    FilledTonalButton(modifier = Modifier.fillMaxWidth(), onClick = onShowGroupQr) {
-                        Icon(
-                            imageVector = Icons.Rounded.QrCode2,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            modifier = Modifier.padding(start = 8.dp),
-                            text = stringResource(R.string.deltachat_qr_group_invite),
-                        )
-                    }
-                }
-                if (details.isGroup) {
-                    HorizontalDivider()
-                    Text(
-                        text = stringResource(
-                            R.string.nostr_group_members,
-                            details.members.size + 1,
-                        ),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                }
-                details.members.values.forEach { member ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        TwillAvatarImage(avatar = member.avatar, protocol = protocol, size = 40.dp)
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = member.name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            member.detail?.let { detail ->
-                                Text(
-                                    text = if (member.isVerified) "✓ $detail" else detail,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                }
-                if (details.isGroup) {
-                    Text(
-                        text = stringResource(R.string.nostr_group_you),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    if (details.canRename && name.trim() != groupName && name.isNotBlank()) {
-                        onRename(name.trim())
-                    }
-                    onDismiss()
-                },
-            ) {
-                Text(text = stringResource(android.R.string.ok))
-            }
-        },
-    )
-}
-
-/** Shown instead of the message box for a chat from someone new: Accept or Block. */
-@Composable
-private fun RequestBar(onAccept: () -> Unit, onBlock: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                // Clears the camera cutout in landscape too, unlike navigationBarsPadding.
-                .windowInsetsPadding(bottomBarInsets())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.twill_request_explainer),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(modifier = Modifier.weight(1f), onClick = onBlock) {
-                    Text(text = stringResource(R.string.twill_request_block))
-                }
-                Button(modifier = Modifier.weight(1f), onClick = onAccept) {
-                    Text(text = stringResource(R.string.twill_request_accept))
-                }
-            }
-        }
-    }
-}
-
 /** Copies a downloaded file to where the user chose to save it. */
 private fun copyToUri(context: Context, source: File, target: Uri) {
     runCatching {
@@ -1207,40 +1046,6 @@ private fun copyToUri(context: Context, source: File, target: Uri) {
         Toast.makeText(context, R.string.nostr_file_saved, Toast.LENGTH_SHORT).show()
     }.onFailure {
         Toast.makeText(context, R.string.nostr_file_save_failed, Toast.LENGTH_LONG).show()
-    }
-}
-
-/** The chat's ⋮ menu. */
-@Composable
-private fun ChatMenu(onBubble: (() -> Unit)?, onDisappearing: (() -> Unit)?) {
-    var isExpanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { isExpanded = true }) {
-            Icon(
-                imageVector = Icons.Rounded.MoreVert,
-                contentDescription = stringResource(R.string.twill_chat_more_options),
-            )
-        }
-        DropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }) {
-            onBubble?.let {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.twill_bubble_chat)) },
-                    onClick = {
-                        isExpanded = false
-                        it()
-                    },
-                )
-            }
-            onDisappearing?.let {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.twill_disappearing_messages)) },
-                    onClick = {
-                        isExpanded = false
-                        it()
-                    },
-                )
-            }
-        }
     }
 }
 

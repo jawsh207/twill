@@ -120,6 +120,15 @@ private fun LazyListScope.coreSettingsItems(
         )
     }
 
+    soundSettingsItems(appSettings, onAction)
+    moreSettingsItems(onPrivacyClick, onAdvancedClick)
+}
+
+/** Twill: the Notifications and sounds group. */
+private fun LazyListScope.soundSettingsItems(
+    appSettings: AppSettingsUiState,
+    onAction: (Action) -> Unit,
+) {
     settingsGroup(key = "sounds", title = R.string.twill_settings_notifications_sounds)
     item(key = "notifications") {
         SettingsClickableItem(
@@ -150,7 +159,13 @@ private fun LazyListScope.coreSettingsItems(
             },
         )
     }
+}
 
+/** Twill: the More group (privacy, and advanced on the top-level page). */
+private fun LazyListScope.moreSettingsItems(
+    onPrivacyClick: () -> Unit,
+    onAdvancedClick: (() -> Unit)?,
+) {
     settingsGroup(key = "more", title = R.string.twill_settings_more)
     item(key = "privacy") {
         SettingsClickableItem(

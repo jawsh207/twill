@@ -102,8 +102,8 @@ internal class NostrDirectory @Inject constructor(
         }
         val profiles = newestProfiles(events)
         if (profiles.isEmpty()) return@withContext
-        store.upsertProfiles(profiles)
-        store.addPeople(profiles.map { it.pubKey }, NostrPeopleSource.SEARCH)
+        store.people.upsertProfiles(profiles)
+        store.people.addPeople(profiles.map { it.pubKey }, NostrPeopleSource.SEARCH)
         // Strangers are where copycats hide: check their addresses straight away.
         checkNip05(profiles.mapNotNull { profile -> profile.nip05?.let { profile.pubKey to it } })
     }
@@ -122,9 +122,9 @@ internal class NostrDirectory @Inject constructor(
                 async {
                     try {
                         val isVerified = nip05Permits.withPermit {
-                            messenger.verifyNip05(address, pubKey)
+                            Nip05.verify(address, pubKey)
                         }
-                        store.markNip05Checked(pubKey, isVerified)
+                        store.people.markNip05Checked(pubKey, isVerified)
                     } finally {
                         nip05Checks.remove(pubKey)
                     }
@@ -135,7 +135,7 @@ internal class NostrDirectory @Inject constructor(
 
     private suspend fun refresh() {
         val me = accountStore.account.value?.pubKeyHex ?: return
-        store.addPeople(store.chatPeople(), NostrPeopleSource.CHAT)
+        store.people.addPeople(store.chatPeople(), NostrPeopleSource.CHAT)
 
         val baseRelays = messenger.normalizedRelays(
             accountStore.relays.value + accountStore.searchRelayUrls.value,
@@ -154,10 +154,10 @@ internal class NostrDirectory @Inject constructor(
             events.maxBy { it.createdAt }
         }
         newest[KIND_MUTES]?.let { mutes ->
-            store.addPeople(mutes.pTags(), NostrPeopleSource.MUTED, replaceSource = true)
+            store.people.addPeople(mutes.pTags(), NostrPeopleSource.MUTED, replaceSource = true)
         }
         newest[KIND_FOLLOWS]?.let { follows ->
-            store.addPeople(follows.pTags(), NostrPeopleSource.FOLLOW, replaceSource = true)
+            store.people.addPeople(follows.pTags(), NostrPeopleSource.FOLLOW, replaceSource = true)
         }
         val outbox = newest[KIND_RELAY_LIST]?.tags.orEmpty()
             .filter { it.size > 1 && it[0] == "r" }
@@ -180,14 +180,14 @@ internal class NostrDirectory @Inject constructor(
 
             val legacy = legacySent.await().filter { it.pubkey == me }.flatMap { it.pTags() } +
                 legacyReceived.await().map { it.pubkey }
-            store.addPeople(legacy.filter { it != me }, NostrPeopleSource.LEGACY_DM)
+            store.people.addPeople(legacy.filter { it != me }, NostrPeopleSource.LEGACY_DM)
 
             val interactions = toMe.await().mapNotNull { it.counterpart() } +
                 fromMe.await().filter { it.pubkey == me }.flatMap { it.pTags() }
             val counts = interactions.filter { it != me }.groupingBy { it }.eachCount()
-            store.addPeople(counts.keys, NostrPeopleSource.INTERACTION, counts = counts)
+            store.people.addPeople(counts.keys, NostrPeopleSource.INTERACTION, counts = counts)
 
-            store.addPeople(
+            store.people.addPeople(
                 followers.await().map { it.pubkey }.filter { it != me },
                 NostrPeopleSource.FOLLOWER,
             )
@@ -199,16 +199,16 @@ internal class NostrDirectory @Inject constructor(
 
     /** Fetches missing or old profiles in batches, the people the user knows first. */
     private suspend fun fetchProfiles(relays: List<String>) {
-        val needed = store.peopleNeedingProfiles(PROFILE_MAX_AGE_MILLIS, MAX_PROFILES)
+        val needed = store.people.peopleNeedingProfiles(PROFILE_MAX_AGE_MILLIS, MAX_PROFILES)
         needed.chunked(PROFILE_BATCH).forEach { batch ->
             val events = fetch(
                 relays,
                 Filter(kinds = listOf(Kind.METADATA), authors = batch),
             )
             val found = newestProfiles(events)
-            store.upsertProfiles(found)
+            store.people.upsertProfiles(found)
             // People with no profile on these relays: don't ask for them on every refresh.
-            store.markProfilesFetched(batch - found.map { it.pubKey }.toSet())
+            store.people.markProfilesFetched(batch - found.map { it.pubKey }.toSet())
         }
     }
 

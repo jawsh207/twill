@@ -160,23 +160,8 @@ internal class NostrWallet @Inject constructor(
     suspend fun zap(pubKey: String, name: String, sats: Long, comment: String): String? =
         withContext(Dispatchers.IO) {
             val msats = sats * MSATS_PER_SAT
-            val profile = profileOf(pubKey)
-                ?: throw TwillActionError(R.string.nostr_zap_no_profile, name)
-            val endpoint = lnurlEndpoint(profile)
-                ?: throw TwillActionError(R.string.nostr_zap_no_address, name)
-            val pay = getJson(endpoint)
-            // NIP-57: the address must accept zap requests and name the key it signs receipts with.
-            if (!pay.optBoolean("allowsNostr") || !Hex.isKey(pay.optString("nostrPubkey"))) {
-                throw TwillActionError(R.string.nostr_zap_not_supported, name)
-            }
-            val callback = pay.optString("callback").takeIf { it.startsWith("https://") }
-                ?: throw TwillActionError(R.string.nostr_zap_no_invoice)
-            val min = pay.optLong("minSendable")
-            val max = pay.optLong("maxSendable")
-            if (msats < min || (max > 0 && msats > max)) {
-                throw TwillActionError(R.string.nostr_zap_out_of_range)
-            }
-
+            val endpoint = zapEndpoint(pubKey, name)
+            val callback = zapCallback(endpoint, name, msats)
             val signer = signerProvider.signer()
                 ?: throw TwillActionError(R.string.nostr_wallet_signed_out)
             val lnurl = Bech32.encode("lnurl", endpoint.toByteArray())
@@ -196,18 +181,58 @@ internal class NostrWallet @Inject constructor(
             val url = callback + separator + "amount=$msats" +
                 "&nostr=" + URLEncoder.encode(request.toJson(), "UTF-8") +
                 "&lnurl=" + lnurl
-            val answer = getJson(url)
-            val invoice = answer.optString("pr").takeIf { it.isNotBlank() }
-                ?: answer.optString("reason").takeIf { it.isNotBlank() }
-                    ?.let { throw TwillActionError(R.string.nostr_zap_refused, it) }
-                ?: throw TwillActionError(R.string.nostr_zap_no_invoice)
-            if (TwillInvoices.parse(invoice)?.msats != msats) {
-                throw TwillActionError(R.string.nostr_zap_amount_mismatch)
-            }
+            val invoice = zapInvoice(url, msats)
             if (!_isConnected.value) return@withContext invoice
             pay(invoice)
             null
         }
+
+    /** Where [pubKey]'s Lightning address takes payments (LNURL-pay), from their profile. */
+    private suspend fun zapEndpoint(pubKey: String, name: String): String {
+        val profile = profileOf(pubKey)
+            ?: throw TwillActionError(R.string.nostr_zap_no_profile, name)
+        return lnurlEndpoint(profile)
+            ?: throw TwillActionError(R.string.nostr_zap_no_address, name)
+    }
+
+    /** The LNURL-pay callback for [msats], once [endpoint] is known to take zaps of that size. */
+    private fun zapCallback(endpoint: String, name: String, msats: Long): String {
+        val pay = getJson(endpoint)
+        val callback = pay.optString("callback").takeIf { it.startsWith("https://") }
+        val min = pay.optLong("minSendable")
+        val max = pay.optLong("maxSendable")
+        val problem = when {
+            // NIP-57: the address must accept zap requests and name the key it signs receipts with.
+            !pay.optBoolean("allowsNostr") || !Hex.isKey(pay.optString("nostrPubkey")) ->
+                TwillActionError(R.string.nostr_zap_not_supported, name)
+
+            callback == null -> TwillActionError(R.string.nostr_zap_no_invoice)
+            msats < min || (max > 0 && msats > max) ->
+                TwillActionError(R.string.nostr_zap_out_of_range)
+
+            else -> null
+        }
+        if (problem != null) throw problem
+        return requireNotNull(callback)
+    }
+
+    /** The invoice the callback [url] answers with, checked to ask for exactly [msats]. */
+    private fun zapInvoice(url: String, msats: Long): String {
+        val answer = getJson(url)
+        val invoice = answer.optString("pr").takeIf { it.isNotBlank() }
+        val problem = when {
+            invoice == null -> answer.optString("reason").takeIf { it.isNotBlank() }
+                ?.let { TwillActionError(R.string.nostr_zap_refused, it) }
+                ?: TwillActionError(R.string.nostr_zap_no_invoice)
+
+            TwillInvoices.parse(invoice)?.msats != msats ->
+                TwillActionError(R.string.nostr_zap_amount_mismatch)
+
+            else -> null
+        }
+        if (problem != null) throw problem
+        return requireNotNull(invoice)
+    }
 
     private fun markPaid(invoice: String) {
         val updated = (_paidInvoices.value + invoice).toList().takeLast(MAX_PAID).toSet()

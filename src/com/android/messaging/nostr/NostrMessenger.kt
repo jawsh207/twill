@@ -20,8 +20,6 @@ import com.android.messaging.nostr.core.PrivateMessages
 import com.android.messaging.nostr.core.Signer
 import com.android.messaging.nostr.core.normalizeRelay
 import com.android.messaging.nostr.core.nowSeconds
-import com.android.messaging.nostr.core.sha256
-import com.android.messaging.nostr.net.Http
 import com.android.messaging.nostr.net.RelayPool
 import com.android.messaging.twill.TwillAppVisibility
 import com.android.messaging.twill.TwillError
@@ -32,7 +30,6 @@ import com.android.messaging.twill.catchingFailures
 import com.android.messaging.util.LogUtil
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
-import java.net.URLEncoder
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -107,11 +104,18 @@ internal class NostrMessenger @Inject constructor(
 
     /** Gift wraps that couldn't be opened or stored this time. They're tried again later. */
     private val refusedWraps = ConcurrentHashMap.newKeySet<String>()
-    private val profileRequests = ConcurrentHashMap.newKeySet<String>()
-    private val profileFailures = ConcurrentHashMap<String, Long>()
+
+    private val profiles = NostrProfiles(store, appScope, fetchNewest = ::fetchNewestMetadata)
+    private val attachments = NostrAttachmentSender(
+        store = store,
+        media = media,
+        mediaServer = { accountStore.mediaServer.value },
+        onError = { _errors.tryEmit(it) },
+    )
 
     /** Profiles whose fetch is running, so the settings page can show progress. */
-    val refreshingProfiles = MutableStateFlow<Set<String>>(emptySet())
+    val refreshingProfiles: StateFlow<Set<String>> = profiles.refreshing
+
     private val downloadsInFlight = ConcurrentHashMap.newKeySet<String>()
 
     private val keepConnectedInBackground = MutableStateFlow(false)
@@ -169,7 +173,7 @@ internal class NostrMessenger @Inject constructor(
                     withContext(Dispatchers.IO) { store.clearAll() }
                     relayLists.forgetAll()
                     refusedWraps.clear()
-                    profileFailures.clear()
+                    profiles.forgetFailures()
                 } else {
                     withContext(Dispatchers.IO) {
                         // Messages older than the sign-in (the first sync fetches them all) are
@@ -368,55 +372,10 @@ internal class NostrMessenger @Inject constructor(
     }
 
     /**
-     * Fetches [pubKey]'s profile (name, picture, NIP-05) if it's missing or more than a day
-     * old (or always, with [force]), and checks the NIP-05 address really belongs to them.
-     * A failed lookup is retried after a few minutes rather than cached.
+     * Fetches [pubKey]'s profile if it's missing or more than a day old (or always, with
+     * [force]); see [NostrProfiles.refresh].
      */
-    fun refreshProfile(pubKey: String, force: Boolean = false) {
-        if (pubKey.length != PUBKEY_HEX_LENGTH) return
-        if (!profileRequests.add(pubKey)) return
-        refreshingProfiles.value = profileRequests.toSet()
-        appScope.launch(Dispatchers.IO) {
-            try {
-                catchingFailures {
-                    if (!force && !isProfileStale(pubKey)) return@launch
-                    val metadata = fetchNewestMetadata(pubKey)
-                    if (metadata == null) {
-                        profileFailures[pubKey] = System.currentTimeMillis()
-                        return@launch
-                    }
-                    profileFailures.remove(pubKey)
-                    val nip05 = metadata.optCleanString("nip05")
-                    store.upsertProfile(
-                        NostrProfile(
-                            pubKey = pubKey,
-                            name = metadata.optCleanString("display_name")
-                                ?: metadata.optCleanString("displayName")
-                                ?: metadata.optCleanString("name"),
-                            picture = metadata.optCleanString("picture")
-                                ?.takeIf { it.startsWith("https://", ignoreCase = true) },
-                            nip05 = nip05,
-                            isNip05Verified = nip05 != null && verifyNip05(nip05, pubKey),
-                        ),
-                    )
-                }.onFailure { exception ->
-                    profileFailures[pubKey] = System.currentTimeMillis()
-                    LogUtil.w(TAG, "Profile fetch failed: ${exception.javaClass.simpleName}")
-                }
-            } finally {
-                profileRequests.remove(pubKey)
-                refreshingProfiles.value = profileRequests.toSet()
-            }
-        }
-    }
-
-    private fun isProfileStale(pubKey: String): Boolean {
-        val now = System.currentTimeMillis()
-        val failedAt = profileFailures[pubKey]
-        val failedRecently = failedAt != null && now - failedAt < PROFILE_RETRY_MILLIS
-        return !failedRecently &&
-            store.profileUpdatedAt(pubKey).let { it == null || now - it >= PROFILE_MAX_AGE_MILLIS }
-    }
+    fun refreshProfile(pubKey: String, force: Boolean = false) = profiles.refresh(pubKey, force)
 
     /**
      * Asks the user's relays, plus the person's own DM relays when known, for their kind 0
@@ -486,37 +445,6 @@ internal class NostrMessenger @Inject constructor(
     }
 
     /**
-     * Checks that [address] (name@domain) lists [pubKey], by fetching
-     * https://domain/.well-known/nostr.json?name=name (NIP-05).
-     */
-    suspend fun verifyNip05(address: String, pubKey: String): Boolean =
-        withContext(Dispatchers.IO) {
-            withTimeoutOrNull(FETCH_TIMEOUT_MILLIS) {
-                nip05Owner(address).equals(pubKey, ignoreCase = true)
-            } ?: false
-        }
-
-    /** Who a NIP-05 address (name@domain, or just domain) belongs to, according to its domain. */
-    private fun nip05Owner(address: String): String? {
-        val trimmed = address.trim().lowercase()
-        val at = trimmed.lastIndexOf('@')
-        val name = if (at > 0) trimmed.substring(0, at) else "_"
-        val domain = if (at >= 0) trimmed.substring(at + 1) else trimmed
-        if (domain.isBlank() || '.' !in domain || domain.any { it in "/?#@ " }) return null
-        return runCatching {
-            val url = "https://$domain/.well-known/nostr.json?name=" +
-                URLEncoder.encode(name, "UTF-8")
-            // NIP-05: clients must not follow redirects.
-            val names = Http.json(url, followRedirects = false).getJSONObject("names")
-            names.keys().asSequence()
-                .firstOrNull { it.equals(name, ignoreCase = true) }
-                ?.let { names.optString(it) }
-                ?.lowercase()
-                ?.takeIf(Hex::isKey)
-        }.getOrNull()
-    }
-
-    /**
      * Deletes one of our messages for everyone (NIP-17): a kind 5 deletion, sealed and
      * gift-wrapped to the chat like a message, asks the others' apps to remove it. It goes
      * from this phone at once; apps that ignore deletions keep their copy.
@@ -551,9 +479,6 @@ internal class NostrMessenger @Inject constructor(
     /** When a message sent now in [chatKey] should disappear, or null if it shouldn't. */
     private fun expiryFor(chatKey: String): Long? =
         store.disappearAfterNow(chatKey).takeIf { it > 0 }?.let { nowSeconds() + it }
-
-    private fun JSONObject.optCleanString(key: String): String? =
-        (opt(key) as? String)?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
 
     private suspend fun sendText(chatKey: String, text: String, replyTo: String? = null) {
         val signer = signerProvider.signer() ?: return
@@ -592,117 +517,14 @@ internal class NostrMessenger @Inject constructor(
             store.clearPendingGroupSubject(chatKey)
         }
         members.forEach(::refreshProfile)
-        store.addPeople(members, NostrPeopleSource.CHAT)
+        store.people.addPeople(members, NostrPeopleSource.CHAT)
     }
 
     private suspend fun sendAttachment(chatKey: String, uri: Uri) {
         val signer = signerProvider.signer() ?: return
-        val members = NostrChatKey.members(chatKey)
-        val placeholderId = "upload-" + System.nanoTime()
-
-        val prepared = catchingFailures {
-            media.prepare(uri)
-        }.getOrElse { exception ->
-            _errors.tryEmit(
-                if (exception.message ==
-                    "File is too large"
-                ) {
-                    TwillError.FileTooLarge
-                } else {
-                    TwillError.UploadFailed
-                },
-            )
-            return
-        }
-
-        val pendingAttachment = NostrAttachment(
-            url = "",
-            mimeType = prepared.mimeType,
-            keyHex = Hex.encode(prepared.key),
-            nonceHex = Hex.encode(prepared.nonce),
-            algorithm = PrivateMessages.FILE_ALGORITHM,
-            encryptedHash = null,
-            size = prepared.encrypted.size.toLong(),
-            width = prepared.width,
-            height = prepared.height,
-            fileName = prepared.fileName,
-            localPath = prepared.localCopy.absolutePath,
-        )
-        store.insertMessage(
-            NostrMessage(
-                id = placeholderId,
-                chatKey = chatKey,
-                senderPubKey = signer.pubkey,
-                content = "",
-                createdAtSeconds = nowSeconds(),
-                isOutgoing = true,
-                isRead = true,
-                status = NostrMessage.Status.Sending,
-                attachment = pendingAttachment,
-            ),
-        )
-
-        val result = catchingFailures {
-            val url = media.upload(
-                encrypted = prepared.encrypted,
-                server = accountStore.mediaServer.value,
-                signer = signer,
-            )
-            val encryptedHash = Hex.encode(sha256(prepared.encrypted))
-            val rumor = PrivateMessages.file(
-                author = signer.pubkey,
-                members = members,
-                file = PrivateFile(
-                    url = url,
-                    mimeType = prepared.mimeType,
-                    keyHex = Hex.encode(prepared.key),
-                    nonceHex = Hex.encode(prepared.nonce),
-                    encryptedHash = encryptedHash,
-                    originalHash = prepared.originalHash,
-                    size = prepared.encrypted.size.toLong(),
-                    width = prepared.width,
-                    height = prepared.height,
-                ),
-            )
-            Triple(url, encryptedHash, rumor)
-        }.getOrElse { exception ->
-            LogUtil.w(TAG, "Upload failed: ${exception.javaClass.simpleName}: ${exception.message}")
-            _errors.tryEmit(TwillError.UploadFailed)
-            store.updateStatus(placeholderId, NostrMessage.Status.Failed)
-            return
-        }
-
-        val (url, encryptedHash, rumor) = result
-        val expiresAt = expiryFor(chatKey)
-        // Swap the placeholder for the real message (same local file).
-        store.insertMessage(
-            NostrMessage(
-                id = rumor.id,
-                chatKey = chatKey,
-                senderPubKey = signer.pubkey,
-                content = "",
-                createdAtSeconds = rumor.createdAt,
-                isOutgoing = true,
-                isRead = true,
-                status = NostrMessage.Status.Sending,
-                attachment = pendingAttachment.copy(
-                    url = url,
-                    encryptedHash = encryptedHash,
-                ),
-                expiresAtSeconds = expiresAt,
-            ),
-            rumorJson = rumor.toJson(),
-        )
-        removePlaceholderKeepingFile(placeholderId)
-        if (expiresAt != null) store.deleteExpired()
-
+        val (rumor, expiresAt) = attachments.upload(chatKey, uri, signer) { expiryFor(chatKey) }
+            ?: return
         deliver(chatKey, rumor, signer, expiresAt)
-    }
-
-    private fun removePlaceholderKeepingFile(placeholderId: String) {
-        // deleteMessage removes the local file, which the real message now points at.
-        store.setAttachmentLocalPath(placeholderId, "")
-        store.deleteMessage(placeholderId)
     }
 
     /** Seals and sends [rumor]. False if it couldn't be sealed, when nothing went out. */
@@ -939,22 +761,8 @@ internal class NostrMessenger @Inject constructor(
         }
         refreshProfile(received.author)
         NostrChatKey.members(chatKey).forEach(::refreshProfile)
-        store.addPeople(NostrChatKey.members(chatKey), NostrPeopleSource.CHAT)
+        store.people.addPeople(NostrChatKey.members(chatKey), NostrPeopleSource.CHAT)
     }
-
-    private fun PrivateFile.toAttachment() = NostrAttachment(
-        url = url,
-        mimeType = mimeType,
-        keyHex = keyHex,
-        nonceHex = nonceHex,
-        algorithm = PrivateMessages.FILE_ALGORITHM,
-        encryptedHash = encryptedHash,
-        size = size,
-        width = width,
-        height = height,
-        fileName = null,
-        localPath = null,
-    )
 
     private fun notifySinceSeconds(): Long =
         store.readState(NostrMessageStore.STATE_NOTIFY_SINCE)?.toLongOrNull() ?: Long.MAX_VALUE
@@ -1010,22 +818,14 @@ internal class NostrMessenger @Inject constructor(
     fun normalizedRelays(urls: List<String>): List<String> =
         urls.mapNotNull(::normalizeRelay).distinct()
 
-    private data class ConnectionPlan(
-        val account: NostrAccount?,
-        val relays: List<String>,
-        val shouldConnect: Boolean,
-    )
-
     private companion object {
         const val TAG = "NostrMessenger"
-        const val PROFILE_RETRY_MILLIS = 10 * 60 * 1000L
         const val PUBKEY_HEX_LENGTH = 64
 
         /** A group without a name is called after this many of its people. */
         const val TITLE_NAMES = 3
         const val FETCH_TIMEOUT_MILLIS = 8_000L
         const val ONE_SHOT_SYNC_TIMEOUT_MILLIS = 25_000L
-        const val PROFILE_MAX_AGE_MILLIS = 24 * 60 * 60 * 1000L
 
         /** How often, while connected, to try unsent messages and note that relays are read. */
         const val UPKEEP_INTERVAL_MILLIS = 2 * 60 * 1000L
@@ -1036,3 +836,25 @@ internal class NostrMessenger @Inject constructor(
         const val KEEP_REFUSED_SECONDS = 60 * 24 * 60 * 60L
     }
 }
+
+/** Whether to be connected, as who and to which relays: compared to skip needless reconnects. */
+private data class ConnectionPlan(
+    val account: NostrAccount?,
+    val relays: List<String>,
+    val shouldConnect: Boolean,
+)
+
+/** A received file message's file, before it is downloaded. */
+private fun PrivateFile.toAttachment() = NostrAttachment(
+    url = url,
+    mimeType = mimeType,
+    keyHex = keyHex,
+    nonceHex = nonceHex,
+    algorithm = PrivateMessages.FILE_ALGORITHM,
+    encryptedHash = encryptedHash,
+    size = size,
+    width = width,
+    height = height,
+    fileName = null,
+    localPath = null,
+)

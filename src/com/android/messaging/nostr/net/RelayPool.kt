@@ -595,45 +595,55 @@ internal class RelayPool(
         }
 
         private fun closed(error: Throwable?) {
-            val now = System.currentTimeMillis()
-            val failed: List<Pending>
-            val current: List<Subscription>
-            val waiting: List<(Long?) -> Unit>
-            // Losing or swapping the phone's network says nothing about the relay.
-            val isOurs: Boolean
-            synchronized(lock) {
-                isOurs = renewing || !isOnline || now < settlingUntil
-                renewing = false
-                waiting = counts.values.map { it.second }
-                counts.clear()
-                // Only a connection that lasted counts as healthy. A relay that accepts and then
-                // drops us must back off, or every subscription gets resent every few seconds.
-                val lasted = open && now - openedAt > STABLE_MS
-                resetConnection()
-                current = subs.values.toList()
-                if (isOurs) {
-                    // Kept: sent again once connected, if their senders are still waiting.
-                    failed = emptyList()
-                } else {
-                    failed = pending.values.toList()
-                    pending.clear()
-                }
-                if (lasted || isOurs) failures = 0 else failures++
-                val wait = if (isOurs) SETTLE_MS else backOff(error, lasted, now)
-                if ((subs.isNotEmpty() || pending.isNotEmpty()) && foreground) {
-                    retryLater(maxOf(wait, limitedUntil - now))
-                }
-            }
-            if (!leaving && !isOurs) {
+            val closing = synchronized(lock) { takeClosing(error) }
+            if (!leaving && !closing.isOurs) {
                 error?.let { note(url, "connection: ${it.message ?: it.javaClass.simpleName}") }
             }
-            failed.forEach {
+            closing.failed.forEach {
                 val message = error?.message ?: "connection closed"
                 it.result.complete(PublishResult(false, message, isRetryable = true))
             }
             // An inbox must know it stopped listening, even for a moment.
-            current.filter { it.isInbox || !isOurs }.forEach { it.onDone(url, false) }
-            waiting.forEach { it(null) }
+            closing.current
+                .filter { it.isInbox || !closing.isOurs }
+                .forEach { it.onDone(url, false) }
+            closing.waiting.forEach { it(null) }
+        }
+
+        /** What a dropped connection leaves to tell: who was waiting, and whether it was us. */
+        private class Closing(
+            /** Losing or swapping the phone's network says nothing about the relay. */
+            val isOurs: Boolean,
+            val failed: List<Pending>,
+            val current: List<Subscription>,
+            val waiting: List<(Long?) -> Unit>,
+        )
+
+        /** Under [lock]: resets the connection, plans the reconnect, and says what was lost. */
+        private fun takeClosing(error: Throwable?): Closing {
+            val now = System.currentTimeMillis()
+            val isOurs = renewing || !isOnline || now < settlingUntil
+            renewing = false
+            val waiting = counts.values.map { it.second }
+            counts.clear()
+            // Only a connection that lasted counts as healthy. A relay that accepts and then
+            // drops us must back off, or every subscription gets resent every few seconds.
+            val lasted = open && now - openedAt > STABLE_MS
+            resetConnection()
+            val current = subs.values.toList()
+            // If ours, unsent events are kept: sent again once connected, if their senders are
+            // still waiting.
+            val failed = if (isOurs) {
+                emptyList()
+            } else {
+                pending.values.toList().also { pending.clear() }
+            }
+            if (lasted || isOurs) failures = 0 else failures++
+            val wait = if (isOurs) SETTLE_MS else backOff(error, lasted, now)
+            if ((subs.isNotEmpty() || pending.isNotEmpty()) && foreground) {
+                retryLater(maxOf(wait, limitedUntil - now))
+            }
+            return Closing(isOurs, failed, current, waiting)
         }
 
         private fun resetConnection() {

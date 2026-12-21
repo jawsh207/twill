@@ -31,18 +31,19 @@ internal object SmsMessageSearch {
     """.trimIndent()
 
     suspend fun search(conversationId: String, query: String): List<TwillSearchHit> {
-        return withContext(Dispatchers.IO) {
-            DataModel.get().database
-                .rawQuery(SQL, arrayOf(conversationId, "%" + escapeLike(query) + "%"))
-                .use { cursor ->
-                    buildList {
-                        while (cursor.moveToNext()) {
-                            add(TwillSearchHit(cursor.getString(0), cursor.getInt(1)))
-                        }
+        return withContext(Dispatchers.IO) { searchNow(conversationId, query) }
+    }
+
+    private fun searchNow(conversationId: String, query: String): List<TwillSearchHit> =
+        DataModel.get().database
+            .rawQuery(SQL, arrayOf(conversationId, "%" + escapeLike(query) + "%"))
+            .use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) {
+                        add(TwillSearchHit(cursor.getString(0), cursor.getInt(1)))
                     }
                 }
-        }
-    }
+            }
 }
 
 /** An SMS/MMS conversation or message found by the inbox search. */
