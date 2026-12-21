@@ -204,7 +204,7 @@ internal class NostrMessenger @Inject constructor(
     suspend fun resolveIdentifier(input: String): String? = withContext(Dispatchers.IO) {
         val cleaned = input.trim().removePrefix("nostr:")
         val pubKey = catchingFailures {
-            Nip19.publicKey(cleaned) ?: nip05Owner(cleaned)
+            Nip19.publicKey(cleaned) ?: Nip05.owner(cleaned)
         }.getOrElse {
             null
         }

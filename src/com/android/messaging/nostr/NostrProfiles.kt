@@ -111,7 +111,7 @@ internal object Nip05 {
         }
 
     /** Who a NIP-05 address (name@domain, or just domain) belongs to, according to its domain. */
-    private fun owner(address: String): String? {
+    fun owner(address: String): String? {
         val trimmed = address.trim().lowercase()
         val at = trimmed.lastIndexOf('@')
         val name = if (at > 0) trimmed.substring(0, at) else "_"

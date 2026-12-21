@@ -95,21 +95,13 @@ internal fun ConversationComposeAttachmentMenu(
     Box(
         modifier = modifier,
     ) {
-        IconButton(
+        ConversationComposeAttachmentButton(
+            enabled = enabled,
             onClick = {
                 hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
                 isExpanded = true
             },
-            enabled = enabled,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.AddCircleOutline,
-                contentDescription = stringResource(
-                    id = R.string.attachMediaButtonContentDescription,
-                ),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        )
 
         DropdownMenu(
             expanded = isExpanded,
@@ -152,6 +144,22 @@ internal fun ConversationComposeAttachmentMenu(
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun ConversationComposeAttachmentButton(enabled: Boolean, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.AddCircleOutline,
+            contentDescription = stringResource(
+                id = R.string.attachMediaButtonContentDescription,
+            ),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

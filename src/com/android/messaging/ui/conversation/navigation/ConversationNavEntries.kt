@@ -83,71 +83,88 @@ private fun ConversationRoute(
     entryModel: ConversationEntryScreenModel,
     entryUiState: ConversationEntryUiState,
 ) {
-    val navigator = rememberConversationNavigator()
-    val appNavigator = LocalNavigator.current
-
+    // Twill: scheduled messages, which the screen reads for this chat.
     val scheduledMessagesViewModel = hiltViewModel<ScheduledMessagesViewModel>()
-
     CompositionLocalProvider(
         LocalScheduledMessagesController provides scheduledMessagesViewModel,
     ) {
-        ConversationScreen(
-            screenModel = hiltViewModel<ConversationViewModel>(),
+        ConversationRouteContent(
             conversationId = conversationId,
-            cancelIncomingNotification = !isLaunchedFromBubble,
-            offersArchiveUndo = !hasConversationList,
-            onAddPeopleClick = {
-                navigator.navigateToAddParticipants(conversationId = conversationId)
-            },
-            onConversationDetailsClick = {
-                navigator.navigateToConversationSettings(conversationId = conversationId)
-            },
-            onNavigateToMessageDetails = { messageId ->
-                navigator.navigateToMessageDetails(
-                    conversationId = conversationId,
-                    messageId = messageId,
-                )
-            },
-            onNavigateToVCardDetail = { uri ->
-                navigator.navigateToVCardDetail(uri = uri)
-            },
-            onNavigateToPhotoViewer = { launchRequest ->
-                navigator.navigateToPhotoViewer(
-                    conversationId = conversationId,
-                    launchRequest = launchRequest,
-                )
-            },
-            onNavigateToAddContact = { request ->
-                appNavigator.navigateToAddContact(request = request)
-            },
-            onNavigateToForward = { messageId ->
-                navigator.navigateToForward(
-                    conversationId = conversationId,
-                    messageId = messageId,
-                )
-            },
-            onNavigateBack = appNavigator::back,
-            onCloseConversation = {
-                appNavigator.closeConversation(conversationId = conversationId)
-            },
-            pendingLaunchPayload = pendingLaunchPayloadForConversation(
-                entryUiState = entryUiState,
-                conversationId = conversationId,
-            ),
-            onPendingDraftConsumed = {
-                entryModel.onDraftPayloadConsumed(conversationId = conversationId)
-            },
-            onPendingScrollMessageIdConsumed = {
-                entryModel.onScrollMessageIdConsumed(conversationId = conversationId)
-            },
-            onPendingSelfParticipantIdConsumed = {
-                entryModel.onPendingSelfParticipantIdConsumed(conversationId = conversationId)
-            },
-            onPendingStartupAttachmentConsumed = {
-                entryModel.onStartupAttachmentConsumed(conversationId = conversationId)
-            },
+            isLaunchedFromBubble = isLaunchedFromBubble,
+            hasConversationList = hasConversationList,
+            entryModel = entryModel,
+            entryUiState = entryUiState,
         )
     }
+}
+
+@Composable
+private fun ConversationRouteContent(
+    conversationId: ConversationId,
+    isLaunchedFromBubble: Boolean,
+    hasConversationList: Boolean,
+    entryModel: ConversationEntryScreenModel,
+    entryUiState: ConversationEntryUiState,
+) {
+    val navigator = rememberConversationNavigator()
+    val appNavigator = LocalNavigator.current
+
+    ConversationScreen(
+        screenModel = hiltViewModel<ConversationViewModel>(),
+        conversationId = conversationId,
+        cancelIncomingNotification = !isLaunchedFromBubble,
+        offersArchiveUndo = !hasConversationList,
+        onAddPeopleClick = {
+            navigator.navigateToAddParticipants(conversationId = conversationId)
+        },
+        onConversationDetailsClick = {
+            navigator.navigateToConversationSettings(conversationId = conversationId)
+        },
+        onNavigateToMessageDetails = { messageId ->
+            navigator.navigateToMessageDetails(
+                conversationId = conversationId,
+                messageId = messageId,
+            )
+        },
+        onNavigateToVCardDetail = { uri ->
+            navigator.navigateToVCardDetail(uri = uri)
+        },
+        onNavigateToPhotoViewer = { launchRequest ->
+            navigator.navigateToPhotoViewer(
+                conversationId = conversationId,
+                launchRequest = launchRequest,
+            )
+        },
+        onNavigateToAddContact = { request ->
+            appNavigator.navigateToAddContact(request = request)
+        },
+        onNavigateToForward = { messageId ->
+            navigator.navigateToForward(
+                conversationId = conversationId,
+                messageId = messageId,
+            )
+        },
+        onNavigateBack = appNavigator::back,
+        onCloseConversation = {
+            appNavigator.closeConversation(conversationId = conversationId)
+        },
+        pendingLaunchPayload = pendingLaunchPayloadForConversation(
+            entryUiState = entryUiState,
+            conversationId = conversationId,
+        ),
+        onPendingDraftConsumed = {
+            entryModel.onDraftPayloadConsumed(conversationId = conversationId)
+        },
+        onPendingScrollMessageIdConsumed = {
+            entryModel.onScrollMessageIdConsumed(conversationId = conversationId)
+        },
+        onPendingSelfParticipantIdConsumed = {
+            entryModel.onPendingSelfParticipantIdConsumed(conversationId = conversationId)
+        },
+        onPendingStartupAttachmentConsumed = {
+            entryModel.onStartupAttachmentConsumed(conversationId = conversationId)
+        },
+    )
 }
 
 private fun newChatRouteContent(): @Composable (NewChatNavKey) -> Unit {

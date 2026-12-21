@@ -42,7 +42,7 @@ internal fun JSONObject.toChat(protocol: TwillProtocolId): TwillChat? {
     val isOutgoing = status in OUTGOING_STATES
     val senderLabel = optString("summaryText1")
     return TwillChat(
-        protocol = id,
+        protocol = protocol,
         chatId = chatId.toString(),
         title = name,
         avatar = TwillAvatar(

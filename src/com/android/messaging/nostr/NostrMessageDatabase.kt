@@ -138,5 +138,7 @@ internal class NostrMessageDatabase(
     private companion object {
         const val DATABASE_NAME = "nostr.db"
         const val DATABASE_VERSION = 7
+        const val STATE_SIGNED_IN_AT = NostrMessageStore.STATE_SIGNED_IN_AT
+        const val STATE_NOTIFY_SINCE = NostrMessageStore.STATE_NOTIFY_SINCE
     }
 }

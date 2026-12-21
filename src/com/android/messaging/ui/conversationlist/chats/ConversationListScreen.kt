@@ -2,31 +2,16 @@ package com.android.messaging.ui.conversationlist.chats
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,27 +22,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.messaging.R
 import com.android.messaging.data.conversation.model.ConversationId
-import com.android.messaging.ui.common.components.ComposeBarControlHeight
-import com.android.messaging.ui.common.components.ComposeBarVerticalPadding
-import com.android.messaging.ui.common.components.LocalIsListDetailPane
-import com.android.messaging.ui.common.components.PrimaryActionButton
 import com.android.messaging.ui.common.components.contentSurfaceShape
 import com.android.messaging.ui.common.components.horizontalSafeDrawingInsets
 import com.android.messaging.ui.common.components.reorder.OverlayReorderAnimation
@@ -76,21 +53,17 @@ import com.android.messaging.ui.conversationlist.model.ConversationListContentUi
 import com.android.messaging.ui.conversationlist.model.ConversationListItemUiModel as Model
 import com.android.messaging.ui.core.MessagingPreviewTheme
 import com.android.messaging.ui.twill.inbox.LocalTwillInbox
-import com.android.messaging.ui.twill.inbox.TwillInboxBottomBar
-import com.android.messaging.ui.twill.inbox.TwillInboxDialogs
-import com.android.messaging.ui.twill.inbox.TwillInboxPager
-import com.android.messaging.ui.twill.inbox.TwillInboxTab
-import com.android.messaging.ui.twill.inbox.rememberStartChatLongClick
-import com.android.messaging.ui.twill.inbox.twillLongPress
+import com.android.messaging.ui.twill.inbox.TwillInboxListBottomBar
+import com.android.messaging.ui.twill.inbox.TwillInboxListPages
+import com.android.messaging.ui.twill.inbox.TwillInboxListState
+import com.android.messaging.ui.twill.inbox.rememberTwillInboxListState
 import com.android.messaging.ui.twill.search.TwillInboxSearchBar
-import com.android.messaging.ui.twill.search.TwillInboxSearchResults
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
-private val FabSpacing = 16.dp
-private val FabBottomReserve = 72.dp
+internal val FabBottomReserve = 72.dp
 
 @Composable
 internal fun ConversationListScreen(
@@ -415,43 +388,15 @@ private fun ConversationListScaffold(
         onAction = onAction,
     )
 
-    // Twill: the bottom bar (a Settings option) with a tab per service, when 2+ are on.
-    val twillInbox = LocalTwillInbox.current
-    val twillState = twillInbox?.controller?.uiState?.collectAsStateWithLifecycle()?.value
-    val twillTab = twillState?.let { twillInbox.currentTab(it) }
-    val isBottomBarShown = twillTab != null && !isSelectionMode && !twillInbox.search.isActive
-    if (twillInbox != null && twillState != null) TwillInboxDialogs(twillInbox, twillState)
-
-    // Back goes to the first tab (SMS) before leaving the app.
-    val firstTab = twillState?.tabs?.firstOrNull()
-    BackHandler(enabled = isBottomBarShown && twillTab != firstTab) {
-        if (firstTab != null) twillInbox.selectedTab.value = firstTab
-    }
+    // Twill: the bottom bar (a Settings option) with a tab per service, and search.
+    val twill = rememberTwillInboxListState(isSelectionMode)
 
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         bottomBar = {
-            if (isBottomBarShown && twillState != null && twillTab != null) {
-                val smsUnread = (uiState.content as? ConversationListContentUiState.Items)
-                    ?.items?.count { it.isUnread } ?: 0
-                TwillInboxBottomBar(
-                    tabs = twillState.tabs,
-                    selected = twillTab,
-                    unreadCount = { tab ->
-                        when (tab) {
-                            TwillInboxTab.Sms -> smsUnread
-                            is TwillInboxTab.Service ->
-                                twillState.sections
-                                    .firstOrNull { it.protocol == tab.protocol }
-                                    ?.chats?.count { it.unreadCount > 0 } ?: 0
-                        }
-                    },
-                    onSelect = { tab ->
-                        twillInbox.selectedTab.value = tab
-                        listState.requestScrollToItem(0)
-                    },
-                )
+            twill?.let { inbox ->
+                TwillInboxListBottomBar(inbox, uiState.content) { listState.requestScrollToItem(0) }
             }
         },
         topBar = {
@@ -481,107 +426,59 @@ private fun ConversationListScaffold(
                 .clip(MaterialTheme.contentSurfaceShape)
                 .background(listPaneContentColor()),
         ) {
-            // Twill: while searching, the results take the list's place.
-            if (twillInbox != null && twillInbox.search.isActive) {
-                TwillInboxSearchResults(
-                    search = twillInbox.search,
-                    onOpen = twillInbox::openSearchResult,
-                    contentPadding = contentPadding,
-                )
-            } else {
-                if (twillTab != null && twillState != null) {
-                    // Twill: the bottom bar's tabs as pages, so a swipe changes tab.
-                    TwillInboxPager(
-                        tabs = twillState.tabs,
-                        selected = twillTab,
-                        isSwipeEnabled = !isSelectionMode,
-                        onSelected = { tab -> twillInbox.selectedTab.value = tab },
-                    ) { tab ->
-                        val isSms = tab == TwillInboxTab.Sms
-                        ConversationListContent(
-                            content = uiState.content,
-                            listState = if (isSms) listState else rememberLazyListState(),
-                            onAction = onAction,
-                            scaffoldContentPadding = contentPadding,
-                            isSelectionMode = isSelectionMode,
-                            fabBottomReserve = FabBottomReserve,
-                            pinAnimationController = pinAnimationController.takeIf { isSms },
-                            twillPageTab = tab,
-                        )
-                    }
-                } else {
-                    ConversationListContent(
-                        content = uiState.content,
-                        listState = listState,
-                        onAction = onAction,
-                        scaffoldContentPadding = contentPadding,
-                        isSelectionMode = isSelectionMode,
-                        fabBottomReserve = FabBottomReserve,
-                        pinAnimationController = pinAnimationController,
-                    )
-                }
-
-                ConversationListFabs(
-                    uiState = uiState,
-                    isSelectionMode = isSelectionMode,
-                    onAction = onAction,
-                    onScrollToTop = onScrollToTop,
-                    // Twill: above the bottom bar when it's shown.
-                    bottomBarHeight = if (isBottomBarShown) {
-                        contentPadding.calculateBottomPadding()
-                    } else {
-                        null
-                    },
-                )
-            }
+            ConversationListBody(
+                uiState = uiState,
+                twill = twill,
+                listState = listState,
+                contentPadding = contentPadding,
+                isSelectionMode = isSelectionMode,
+                pinAnimationController = pinAnimationController,
+                onAction = onAction,
+                onScrollToTop = onScrollToTop,
+            )
         }
     }
 }
 
+/** The list itself, or Twill's search results in its place, with its floating buttons. */
 @Composable
-private fun BoxScope.ConversationListFabs(
+private fun BoxScope.ConversationListBody(
     uiState: State,
+    twill: TwillInboxListState?,
+    listState: LazyListState,
+    contentPadding: PaddingValues,
     isSelectionMode: Boolean,
+    pinAnimationController: OverlayReorderAnimationController<Model, ConversationId>?,
     onAction: (Action) -> Unit,
     onScrollToTop: () -> Unit,
-    bottomBarHeight: Dp? = null,
 ) {
-    // Twill: with the bottom bar, Start chat is always there (a service tab may be the one
-    // in view) and both buttons sit above the bar instead of the gesture bar.
-    val hasItems =
-        uiState.content is ConversationListContentUiState.Items || bottomBarHeight != null
-    val fabWindowInsets = when (bottomBarHeight) {
-        null -> WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
-        else -> WindowInsets(bottom = bottomBarHeight)
+    TwillInboxListPages(
+        twill = twill,
+        isSelectionMode = isSelectionMode,
+        listState = listState,
+        contentPadding = contentPadding,
+    ) { pageListState, isSms, tab ->
+        ConversationListContent(
+            content = uiState.content,
+            listState = pageListState,
+            onAction = onAction,
+            scaffoldContentPadding = contentPadding,
+            isSelectionMode = isSelectionMode,
+            fabBottomReserve = FabBottomReserve,
+            pinAnimationController = pinAnimationController.takeIf { isSms },
+            twillPageTab = tab,
+        )
     }
-    val horizontalInsets = horizontalSafeDrawingInsets()
-    val bottomSpacing = when {
-        LocalIsListDetailPane.current -> ComposeBarVerticalPadding
-        else -> FabSpacing
+    if (twill?.isSearching != true) {
+        ConversationListFabs(
+            uiState = uiState,
+            isSelectionMode = isSelectionMode,
+            onAction = onAction,
+            onScrollToTop = onScrollToTop,
+            // Twill: above the bottom bar when it's shown.
+            bottomBarHeight = twill?.bottomBarHeight(contentPadding),
+        )
     }
-
-    ScrollToTopFab(
-        visible = uiState.isScrollToTopVisible,
-        onClick = onScrollToTop,
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .windowInsetsPadding(fabWindowInsets)
-            .padding(bottom = bottomSpacing),
-    )
-
-    StartChatFab(
-        visible = hasItems && !isSelectionMode,
-        expanded = !uiState.isScrollToTopVisible,
-        onClick = { onAction(Action.StartChatClicked) },
-        // Twill: long press chooses the service (SMS/MMS, Nostr, Delta Chat...).
-        onLongClick = rememberStartChatLongClick(),
-        modifier = Modifier
-            .align(Alignment.BottomEnd)
-            .windowInsetsPadding(fabWindowInsets)
-            .padding(horizontalInsets)
-            .padding(horizontal = FabSpacing)
-            .padding(bottom = bottomSpacing),
-    )
 }
 
 @Composable
@@ -645,61 +542,6 @@ private fun ConversationListScrollReporter(
             .collect { isAtTop ->
                 onAction(Action.NewestConversationVisibilityChanged(isVisible = isAtTop))
             }
-    }
-}
-
-@Composable
-private fun ScrollToTopFab(
-    visible: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    AnimatedVisibility(
-        modifier = modifier,
-        visible = visible,
-        enter = scaleIn() + fadeIn(),
-        exit = scaleOut() + fadeOut(),
-    ) {
-        SmallFloatingActionButton(
-            onClick = onClick,
-            shape = CircleShape,
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.ArrowUpward,
-                contentDescription = stringResource(R.string.conversation_list_scroll_to_top),
-            )
-        }
-    }
-}
-
-@Composable
-private fun StartChatFab(
-    visible: Boolean,
-    expanded: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    onLongClick: (() -> Unit)? = null,
-) {
-    AnimatedVisibility(
-        modifier = modifier,
-        visible = visible,
-        enter = scaleIn() + fadeIn(),
-        exit = scaleOut() + fadeOut(),
-    ) {
-        PrimaryActionButton(
-            text = stringResource(R.string.conversation_list_start_chat),
-            onClick = onClick,
-            modifier = Modifier
-                .height(height = ComposeBarControlHeight)
-                .twillLongPress(
-                    label = stringResource(R.string.inbox_start_chat_choose),
-                    onLongClick = onLongClick,
-                ),
-            expanded = expanded,
-            // Twill: the same speech bubble as the SMS/MMS, Nostr and Delta Chat icons.
-            leadingIcon = ImageVector.vectorResource(id = R.drawable.ic_start_chat),
-        )
     }
 }
 
