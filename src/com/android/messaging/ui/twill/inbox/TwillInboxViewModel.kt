@@ -243,7 +243,7 @@ internal class TwillInboxViewModel @Inject constructor(
     runtime: TwillRuntime,
     private val preferenceReader: AppPreferenceReader,
     private val sms: TwillSms,
-    private val inboxSettings: TwillInboxSettings,
+    inboxSettings: TwillInboxSettings,
 ) : ViewModel(),
     TwillInboxController {
 

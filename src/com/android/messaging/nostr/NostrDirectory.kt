@@ -105,7 +105,7 @@ internal class NostrDirectory @Inject constructor(
         store.upsertProfiles(profiles)
         store.addPeople(profiles.map { it.pubKey }, NostrPeopleSource.SEARCH)
         // Strangers are where copycats hide: check their addresses straight away.
-        checkNip05(profiles.filter { it.nip05 != null }.map { it.pubKey to it.nip05!! })
+        checkNip05(profiles.mapNotNull { profile -> profile.nip05?.let { profile.pubKey to it } })
     }
 
     /** Checks the NIP-05 addresses of suggestions on screen that haven't been checked. */
@@ -212,12 +212,13 @@ internal class NostrDirectory @Inject constructor(
         }
     }
 
-    private suspend fun fetch(relays: List<String>, filter: Filter): List<Event> = catchingFailures {
-        messenger.fetchAll(relays, filter, timeoutMillis = FETCH_TIMEOUT_MILLIS)
-            .distinctBy { it.id }
-    }.getOrElse {
-        emptyList()
-    }
+    private suspend fun fetch(relays: List<String>, filter: Filter): List<Event> =
+        catchingFailures {
+            messenger.fetchAll(relays, filter, timeoutMillis = FETCH_TIMEOUT_MILLIS)
+                .distinctBy { it.id }
+        }.getOrElse {
+            emptyList()
+        }
 
     /** The newest signed kind 0 profile per author in [events]. */
     private fun newestProfiles(events: List<Event>): List<NostrProfile> = events

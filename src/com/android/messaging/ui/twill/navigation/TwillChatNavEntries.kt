@@ -19,14 +19,6 @@ import com.android.messaging.ui.navigation.LocalNavigator
 import com.android.messaging.ui.navigation.paneTitleMetadata
 import com.android.messaging.ui.twill.chat.TwillChatScreen
 import com.android.messaging.ui.twill.chat.TwillChatViewModel
-import kotlinx.serialization.Serializable
-
-/** A chat of one of Twill's protocols; [protocol] is a [TwillProtocolId.key]. */
-@Serializable
-internal data class TwillChatNavKey(
-    val protocol: String,
-    val chatId: String,
-) : NavKey
 
 /** The chat a Twill notification should open, if [intent] came from one. */
 internal fun twillChatRoute(intent: Intent?): NavKey? {

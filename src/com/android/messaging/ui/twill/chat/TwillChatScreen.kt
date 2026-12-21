@@ -26,11 +26,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -112,6 +112,7 @@ import com.android.messaging.twill.TwillMessage
 import com.android.messaging.twill.TwillProtocolId
 import com.android.messaging.twill.TwillProtocolText
 import com.android.messaging.twill.TwillScheduledTarget
+import com.android.messaging.ui.common.components.bottomBarInsets
 import com.android.messaging.ui.common.components.contentSurfaceShape
 import com.android.messaging.ui.conversation.composer.ui.DelayedSendUi
 import com.android.messaging.ui.conversation.composer.ui.LocalDelayedSendUi
@@ -245,7 +246,6 @@ internal fun TwillChatScreen(
     }
 
     val info = details
-    val title = info?.title.orEmpty()
     val isGroup = info?.isGroup == true
 
     // As in SMS chats: "Delay sending" shows a countdown on the send button with an undo, a
@@ -1176,7 +1176,8 @@ private fun RequestBar(onAccept: () -> Unit, onBlock: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
+                // Clears the camera cutout in landscape too, unlike navigationBarsPadding.
+                .windowInsetsPadding(bottomBarInsets())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

@@ -425,7 +425,7 @@ private fun ConversationListScaffold(
     // Back goes to the first tab (SMS) before leaving the app.
     val firstTab = twillState?.tabs?.firstOrNull()
     BackHandler(enabled = isBottomBarShown && twillTab != firstTab) {
-        if (firstTab != null) twillInbox?.selectedTab?.value = firstTab
+        if (firstTab != null) twillInbox.selectedTab.value = firstTab
     }
 
     Scaffold(

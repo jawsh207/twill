@@ -195,7 +195,7 @@ internal class DeltaChatProtocol @Inject constructor(
         }
     }
 
-    private suspend fun account(): Int =
+    private fun account(): Int =
         accountStore.accountId.value ?: throw DeltaChatRpcException("No Delta Chat profile")
 
     private fun onEvent(event: DeltaChatEvent) {
@@ -425,29 +425,31 @@ internal class DeltaChatProtocol @Inject constructor(
         }
 
     /** The last [limit] messages; only messages missing from the cache are fetched. */
-    private suspend fun loadMessages(chatId: Int, limit: Int): List<TwillMessage> = catchingFailures {
-        val account = account()
-        val ids = rpc.callArray("get_message_ids", account, chatId, false, false).ints()
-            .takeLast(limit)
-        ids.filter { messageCache.get(it) == null }
-            .chunked(FETCH_CHUNK)
-            .forEach { chunk ->
-                val loaded = rpc.callObject("get_messages", account, chunk)
-                chunk.forEach { msgId ->
-                    loaded.optJSONObject(msgId.toString())
-                        // MessageLoadResult is tagged in camelCase: "message" or "loadingError".
-                        ?.takeIf { it.optString("kind").equals("message", ignoreCase = true) }
-                        ?.let { messageCache.put(msgId, it.toCached()) }
+    private suspend fun loadMessages(chatId: Int, limit: Int): List<TwillMessage> =
+        catchingFailures {
+            val account = account()
+            val ids = rpc.callArray("get_message_ids", account, chatId, false, false).ints()
+                .takeLast(limit)
+            ids.filter { messageCache.get(it) == null }
+                .chunked(FETCH_CHUNK)
+                .forEach { chunk ->
+                    val loaded = rpc.callObject("get_messages", account, chunk)
+                    chunk.forEach { msgId ->
+                        loaded.optJSONObject(msgId.toString())
+                            // MessageLoadResult is tagged in camelCase: "message" or
+                            // "loadingError".
+                            ?.takeIf { it.optString("kind").equals("message", ignoreCase = true) }
+                            ?.let { messageCache.put(msgId, it.toCached()) }
+                    }
                 }
-            }
-        val cached = ids.mapNotNull { messageCache.get(it) }
-        val idSet = ids.map(Int::toString).toSet()
-        _downloading.value = (_downloading.value - idSet) +
-            cached.filter { it.isDownloading }.map { it.message.id }
-        cached.map { it.message }
-    }.getOrElse {
-        emptyList()
-    }
+            val cached = ids.mapNotNull { messageCache.get(it) }
+            val idSet = ids.map(Int::toString).toSet()
+            _downloading.value = (_downloading.value - idSet) +
+                cached.filter { it.isDownloading }.map { it.message.id }
+            cached.map { it.message }
+        }.getOrElse {
+            emptyList()
+        }
 
     /** The core's summary of a message's reactions: each emoji, its count, and whether ours. */
     private fun reactionsOf(message: JSONObject): List<TwillReaction> {
@@ -875,7 +877,7 @@ internal class DeltaChatProtocol @Inject constructor(
                 "fprOk", "addr" -> rpc.callInt(
                     "create_chat_by_contact_id",
                     account,
-                    qr?.optInt("contactId") ?: return@withContext null,
+                    qr.optInt("contactId"),
                 )
 
                 else -> {

@@ -124,7 +124,7 @@ private class SettingsListScope : LazyListScope {
 
 private fun rowPositions(entries: List<Entry>): Map<Int, RowPosition> {
     val positions = mutableMapOf<Int, RowPosition>()
-    var group = mutableListOf<Int>()
+    val group = mutableListOf<Int>()
     var followsTitle = false
     fun close() {
         group.forEachIndexed { i, entryIndex ->
@@ -134,7 +134,7 @@ private fun rowPositions(entries: List<Entry>): Map<Int, RowPosition> {
                 followsTitle = followsTitle,
             )
         }
-        group = mutableListOf()
+        group.clear()
     }
     entries.forEachIndexed { index, entry ->
         when (entry.kind) {

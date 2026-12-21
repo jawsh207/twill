@@ -133,7 +133,8 @@ private val SearchBarShape = RoundedCornerShape(percent = 50)
 
 /**
  * The inbox's top bar: a "Search messages" field (surface container highest, the search bar
- * role shared with Dialtone and Contacts), with Settings on the right. Tapping it starts [search]; while searching it edits the query.
+ * role shared with Dialtone and Contacts), with Settings on the right. Tapping it starts
+ * [search]; while searching it edits the query.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

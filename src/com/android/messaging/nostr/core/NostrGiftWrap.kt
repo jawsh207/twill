@@ -102,11 +102,12 @@ internal object GiftWrap {
             .minOrNull()
 
     /** Null when it can't be decrypted, whatever the reason. */
-    private suspend fun decrypt(payload: String, peer: String, signer: Signer): String? = catchingFailures {
-        signer.nip44Decrypt(payload, peer)
-    }.getOrElse {
-        null
-    }
+    private suspend fun decrypt(payload: String, peer: String, signer: Signer): String? =
+        catchingFailures {
+            signer.nip44Decrypt(payload, peer)
+        }.getOrElse {
+            null
+        }
 
     /**
      * With our own key, failing to decrypt is final. A signer app doesn't say whether it refused,

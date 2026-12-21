@@ -549,7 +549,7 @@ private fun OwnProfileRow(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
                         )
-                        if (profile?.isNip05Verified == true) {
+                        if (profile.isNip05Verified) {
                             Icon(
                                 imageVector = Icons.Rounded.Verified,
                                 contentDescription = stringResource(R.string.nostr_nip05_verified),

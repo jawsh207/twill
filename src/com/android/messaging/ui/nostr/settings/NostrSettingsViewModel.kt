@@ -52,7 +52,7 @@ internal class NostrSettingsViewModel @Inject constructor(
     private val signerProvider: NostrSignerProvider,
     private val messenger: NostrMessenger,
     private val runtime: TwillRuntime,
-    private val messageStore: NostrMessageStore,
+    messageStore: NostrMessageStore,
     private val wallet: NostrWallet,
 ) : ViewModel() {
 
@@ -106,25 +106,19 @@ internal class NostrSettingsViewModel @Inject constructor(
         accountStore.deliveryMode,
         mediaSettings,
         ownProfile,
-    ) {
-            account,
-            (relays, searchRelayUrls, hasWallet, walletInfo),
-            deliveryMode,
-            (server, autoDownload, loadPictures, search),
-            (profile, refreshing),
-        ->
+    ) { account, relaySettings, deliveryMode, media, (profile, refreshing) ->
         NostrSettingsUiState(
             account = account,
-            relays = relays,
+            relays = relaySettings.relays,
             isExternalSignerInstalled = signerProvider.isExternalSignerInstalled(),
             deliveryMode = deliveryMode,
-            mediaServer = server,
-            autoDownloadMedia = autoDownload,
-            loadProfilePictures = loadPictures,
-            searchRelays = search,
-            searchRelayUrls = searchRelayUrls,
-            hasWallet = hasWallet,
-            walletInfo = walletInfo,
+            mediaServer = media.server,
+            autoDownloadMedia = media.autoDownload,
+            loadProfilePictures = media.loadPictures,
+            searchRelays = media.searchRelays,
+            searchRelayUrls = relaySettings.searchRelays,
+            hasWallet = relaySettings.hasWallet,
+            walletInfo = relaySettings.walletInfo,
             ownProfile = profile,
             isRefreshingProfile = refreshing,
         )

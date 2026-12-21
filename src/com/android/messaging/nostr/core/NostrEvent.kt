@@ -1,5 +1,6 @@
 package com.android.messaging.nostr.core
 
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -54,7 +55,7 @@ private fun StringBuilder.jsonString(value: String) {
             '\t' -> append("\\t")
             '\b' -> append("\\b")
             '\u000c' -> append("\\f")
-            else -> if (c < ' ') append(String.format("\\u%04x", c.code)) else append(c)
+            else -> if (c < ' ') append("\\u%04x".format(Locale.ROOT, c.code)) else append(c)
         }
     }
     append('"')

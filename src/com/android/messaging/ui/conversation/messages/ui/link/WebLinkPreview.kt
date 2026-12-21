@@ -237,7 +237,7 @@ internal object WebLinkPreviewLoader {
                 val location = connection.getHeaderField("Location")
                 connection.disconnect()
                 // Only follow redirects that stay on https.
-                current = location?.let { resolveHttpsUrl(current, it) }
+                current = location?.let { target -> resolveHttpsUrl(current, target) }
                     ?: throw IOException("Redirect to non-https location")
             } else {
                 return connection

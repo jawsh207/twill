@@ -49,7 +49,7 @@ internal data class NostrWalletInfo(
  */
 @Singleton
 internal class NostrWallet @Inject constructor(
-    @param:ApplicationContext private val context: Context,
+    @param:ApplicationContext context: Context,
     private val accountStore: NostrAccountStore,
     private val messenger: NostrMessenger,
     private val signerProvider: NostrSignerProvider,

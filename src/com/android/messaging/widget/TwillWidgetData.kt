@@ -123,7 +123,7 @@ internal class TwillWidgetData(
         val others = protocols.all.flatMap { protocol ->
             if (!protocol.isEnabled.value) return@flatMap emptyList()
             val chats = withTimeoutOrNull(PROTOCOL_TIMEOUT_MILLIS) { protocol.chats.first() }
-            chats.orEmpty().filter { !it.isRequest }.map { it.toWidgetChat() }
+            chats.orEmpty().filter { !it.isRequest }.map { it.twillWidgetChat() }
         }
         return (sms + others).sortedByDescending { it.timeMillis }.take(limit)
     }
@@ -145,7 +145,7 @@ internal class TwillWidgetData(
             } else {
                 withTimeoutOrNull(PROTOCOL_TIMEOUT_MILLIS) { protocol.chats.first() }
                     ?.firstOrNull { it.chatId == key.chatId }
-                    ?.toWidgetChat()
+                    ?.twillWidgetChat()
             }
         }
     }
@@ -181,13 +181,13 @@ internal class TwillWidgetData(
                 while (it.moveToNext() && size < MAX_CHATS) {
                     val conv = ConversationListItemData()
                     conv.bind(it)
-                    add(conv.toWidgetChat())
+                    add(conv.smsWidgetChat())
                 }
             }
         }
     }
 
-    private fun ConversationListItemData.toWidgetChat(): WidgetChat {
+    private fun ConversationListItemData.smsWidgetChat(): WidgetChat {
         val contactId = participantContactId
         val group = isGroup
         val body = snippetText?.takeIf { it.isNotBlank() }?.replace('\n', ' ')
@@ -209,7 +209,7 @@ internal class TwillWidgetData(
         )
     }
 
-    private fun TwillChat.toWidgetChat(): WidgetChat {
+    private fun TwillChat.twillWidgetChat(): WidgetChat {
         val last = lastMessage
         val attachment = last?.attachment
         val body = when {

@@ -33,6 +33,7 @@ import com.android.messaging.ui.conversation.ConversationActivity
 import com.android.messaging.util.AvatarUriUtil
 import com.android.messaging.util.LogUtil
 import java.security.MessageDigest
+import java.util.Locale
 
 /** A message to show in a Twill chat's notification. */
 internal data class TwillNotificationMessage(
@@ -631,7 +632,7 @@ internal object TwillNotifications {
             chatId
         } else {
             MessageDigest.getInstance("SHA-256").digest(chatId.toByteArray())
-                .joinToString("") { "%02x".format(it) }
+                .joinToString("") { "%02x".format(Locale.ROOT, it) }
                 .take(HASHED_ID_LENGTH)
         }
         return "twill:" + protocol.key + ":" + id

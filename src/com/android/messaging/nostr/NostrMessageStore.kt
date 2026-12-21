@@ -285,7 +285,7 @@ internal class NostrMessageStore @Inject constructor(
         changes.map { queryProfile(pubKey) }.flowOn(Dispatchers.IO)
 
     fun profiles(pubKeys: List<String>): Flow<Map<String, NostrProfile>> =
-        changes.map { pubKeys.mapNotNull(::queryProfile).associateBy { it.pubKey } }
+        changes.map { pubKeys.mapNotNull(::queryProfile).associateBy(NostrProfile::pubKey) }
             .flowOn(Dispatchers.IO)
 
     fun group(chatKey: String): Flow<NostrGroupInfo> =

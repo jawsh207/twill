@@ -123,7 +123,7 @@ internal class ScheduledMessageStore @Inject constructor(
                 JSONObject()
                     .put(FIELD_ID, message.id)
                     .put(FIELD_CONVERSATION_ID, message.conversationId.value)
-                    .put(FIELD_SELF_PARTICIPANT_ID, message.selfParticipantId?.value ?: "")
+                    .put(FIELD_SELF_PARTICIPANT_ID, message.selfParticipantId?.value.orEmpty())
                     .put(FIELD_TEXT, message.messageText)
                     .put(FIELD_SUBJECT, message.subjectText)
                     .put(FIELD_SEND_AT, message.sendAtMillis),
