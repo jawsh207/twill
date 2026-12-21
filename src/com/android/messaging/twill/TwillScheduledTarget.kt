@@ -17,9 +17,8 @@ internal object TwillScheduledTarget {
 
     /** The protocol and chat a schedule key stands for, or null for an SMS conversation. */
     fun parse(conversationId: ConversationId): Pair<TwillProtocolId, String>? {
-        val value = conversationId.value
-        if (!value.startsWith(PREFIX)) return null
-        val rest = value.removePrefix(PREFIX)
+        val rest = conversationId.value.takeIf { it.startsWith(PREFIX) }?.removePrefix(PREFIX)
+            ?: return null
         val protocol = TwillProtocolId.entries.firstOrNull { rest.startsWith(it.key + ":") }
             ?: return null
         return protocol to rest.removePrefix(protocol.key + ":")

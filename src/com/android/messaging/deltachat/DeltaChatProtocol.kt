@@ -472,9 +472,11 @@ internal class DeltaChatProtocol @Inject constructor(
     private fun mimeOf(message: JSONObject): String? {
         val mime = message.optStringOrNull("fileMime")
         val viewType = message.optString("viewType")
-        if (viewType != "Voice" && viewType != "Audio") return mime
-        if (mime?.startsWith("audio/") == true) return mime
-        return "audio/" + (mime?.substringAfter('/', "")?.ifBlank { null } ?: "mp4")
+        return when {
+            viewType != "Voice" && viewType != "Audio" -> mime
+            mime?.startsWith("audio/") == true -> mime
+            else -> "audio/" + (mime?.substringAfter('/', "")?.ifBlank { null } ?: "mp4")
+        }
     }
 
     private fun JSONObject.toCached(): CachedMessage {

@@ -186,11 +186,10 @@ internal fun rememberConversationListSections(
     if (inbox == null || (state.isSmsEnabled && state.sections.isEmpty())) return null
     val controller = inbox.controller
 
-    // The bottom bar (Settings option, two or more services): one service per tab, no headers.
-    when (val tab = pageTab ?: inbox.currentTab(state)) {
-        null -> Unit
-
-        TwillInboxTab.Sms -> return ConversationListSections(
+    // With the bottom bar (Settings option, two or more services) a tab shows one service and
+    // no headers; without it (null) every section shows under its header.
+    return when (val tab = pageTab ?: inbox.currentTab(state)) {
+        TwillInboxTab.Sms -> ConversationListSections(
             isSmsCollapsed = false,
             isSmsHidden = false,
             smsHeader = null,
@@ -200,7 +199,7 @@ internal fun rememberConversationListSections(
 
         is TwillInboxTab.Service -> {
             val section = state.sections.first { it.protocol == tab.protocol }
-            return ConversationListSections(
+            ConversationListSections(
                 isSmsCollapsed = false,
                 isSmsHidden = true,
                 smsHeader = null,
@@ -214,34 +213,34 @@ internal fun rememberConversationListSections(
                 },
             )
         }
-    }
 
-    return ConversationListSections(
-        isSmsCollapsed = state.isSmsCollapsed,
-        isSmsHidden = !state.isSmsEnabled,
-        smsHeader = {
-            InboxSectionHeader(
-                title = stringResource(R.string.inbox_section_sms),
-                count = smsCount,
-                isCollapsed = state.isSmsCollapsed,
-                onToggle = controller::toggleSmsCollapsed,
-            )
-        },
-        trailingItems = {
-            if (state.sections.isEmpty()) {
-                item(key = "twill_setup_hint") {
-                    SetupHint(onOpenSettings = inbox.onOpenSettings)
-                }
-            }
-            state.sections.forEach { section ->
-                protocolSection(
-                    section = section,
-                    controller = controller,
-                    onOpen = { chat -> inbox.onOpenChat(chat.protocol, chat.chatId) },
+        null -> ConversationListSections(
+            isSmsCollapsed = state.isSmsCollapsed,
+            isSmsHidden = !state.isSmsEnabled,
+            smsHeader = {
+                InboxSectionHeader(
+                    title = stringResource(R.string.inbox_section_sms),
+                    count = smsCount,
+                    isCollapsed = state.isSmsCollapsed,
+                    onToggle = controller::toggleSmsCollapsed,
                 )
-            }
-        },
-    )
+            },
+            trailingItems = {
+                if (state.sections.isEmpty()) {
+                    item(key = "twill_setup_hint") {
+                        SetupHint(onOpenSettings = inbox.onOpenSettings)
+                    }
+                }
+                state.sections.forEach { section ->
+                    protocolSection(
+                        section = section,
+                        controller = controller,
+                        onOpen = { chat -> inbox.onOpenChat(chat.protocol, chat.chatId) },
+                    )
+                }
+            },
+        )
+    }
 }
 
 /** Shown when SMS is off and no other protocol is set up yet. */

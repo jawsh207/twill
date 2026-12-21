@@ -411,11 +411,11 @@ internal class NostrMessenger @Inject constructor(
     }
 
     private fun isProfileStale(pubKey: String): Boolean {
-        profileFailures[pubKey]?.let { failedAt ->
-            if (System.currentTimeMillis() - failedAt < PROFILE_RETRY_MILLIS) return false
-        }
-        val updatedAt = store.profileUpdatedAt(pubKey) ?: return true
-        return System.currentTimeMillis() - updatedAt >= PROFILE_MAX_AGE_MILLIS
+        val now = System.currentTimeMillis()
+        val failedAt = profileFailures[pubKey]
+        val failedRecently = failedAt != null && now - failedAt < PROFILE_RETRY_MILLIS
+        return !failedRecently &&
+            store.profileUpdatedAt(pubKey).let { it == null || now - it >= PROFILE_MAX_AGE_MILLIS }
     }
 
     /**
@@ -430,12 +430,10 @@ internal class NostrMessenger @Inject constructor(
         if (relays.isEmpty()) return null
 
         val filter = Filter(kinds = listOf(Kind.METADATA), authors = listOf(pubKey))
-        val events = fetchAll(relays, filter)
-        val newest = events
+        val newest = fetchAll(relays, filter)
             .filter { it.kind == Kind.METADATA && it.pubkey == pubKey }
             .maxByOrNull { it.createdAt }
-            ?: return null
-        return runCatching { JSONObject(newest.content) }.getOrNull() ?: JSONObject()
+        return newest?.let { runCatching { JSONObject(it.content) }.getOrNull() ?: JSONObject() }
     }
 
     /**
@@ -844,32 +842,30 @@ internal class NostrMessenger @Inject constructor(
 
     private suspend fun openWrap(id: String, me: String) {
         val wrap = store.delivery.keptWrap(id)
-        if (wrap == null) {
+        val opened = wrap?.let { kept ->
+            signerProvider.signer()?.let { GiftWrap.open(kept, it) }
+                ?: OpenedWrap.SignerUnavailable
+        }
+        val isDone = when (opened) {
             // Unreadable, or gone since the list was made: either way there's nothing to open.
-            store.delivery.finishWrap(id)
-            return
+            null -> true
+            OpenedWrap.SignerUnavailable -> false
+            else -> keepOpened(opened, me)
         }
-        val signer = signerProvider.signer()
-        val opened = signer?.let { GiftWrap.open(wrap, it) } ?: OpenedWrap.SignerUnavailable
-        if (opened == OpenedWrap.SignerUnavailable) {
-            refusedWraps += id
-            return
-        }
-        catchingFailures {
-            when (opened) {
-                is OpenedWrap.Message -> receive(opened, me)
-                is OpenedWrap.Invalid -> LogUtil.w(TAG, "Dropped a gift wrap: ${opened.reason}")
-                OpenedWrap.SignerUnavailable -> Unit
-            }
-        }.getOrElse { exception ->
-            // Opened but not stored (the phone is full, say): keep it and try again later.
-            LogUtil.w(TAG, "Could not store message: ${exception.javaClass.simpleName}")
-            refusedWraps += id
-            return
-        }
-        // Only now, so a message is never forgotten before it's stored.
-        store.delivery.finishWrap(id)
+        // Only finished once stored, so a message is never forgotten before it's kept.
+        if (isDone) store.delivery.finishWrap(id) else refusedWraps += id
     }
+
+    /** Stores what [opened] holds. False if that failed (the phone is full, say), to retry. */
+    private suspend fun keepOpened(opened: OpenedWrap, me: String): Boolean = catchingFailures {
+        when (opened) {
+            is OpenedWrap.Message -> receive(opened, me)
+            is OpenedWrap.Invalid -> LogUtil.w(TAG, "Dropped a gift wrap: ${opened.reason}")
+            OpenedWrap.SignerUnavailable -> Unit
+        }
+    }.onFailure { exception ->
+        LogUtil.w(TAG, "Could not store message: ${exception.javaClass.simpleName}")
+    }.isSuccess
 
     private suspend fun receive(opened: OpenedWrap.Message, me: String) {
         // NIP-40: a disappearing message whose time has already passed.

@@ -76,7 +76,15 @@ internal object GiftWrap {
             ?: return undecryptable(signer)
         val seal = Event.parse(sealJson)
         val problem = sealProblem(seal)
-        if (seal == null || problem != null) return OpenedWrap.Invalid(problem.orEmpty())
+        return if (seal == null || problem != null) {
+            OpenedWrap.Invalid(problem.orEmpty())
+        } else {
+            openSeal(wrap, seal, signer)
+        }
+    }
+
+    /** The message inside a [seal] already checked by [sealProblem]. */
+    private suspend fun openSeal(wrap: Event, seal: Event, signer: Signer): OpenedWrap {
         val rumorJson = decrypt(seal.content, seal.pubkey, signer)
             ?: return undecryptable(signer)
         val rumor = Event.parseRumor(rumorJson)

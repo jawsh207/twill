@@ -359,18 +359,19 @@ internal class RelayPool(
         }
     }
 
+    /** Whether [event] from [url] is genuine; a signature is checked once per event id. */
     private fun accept(event: Event, url: String): Boolean {
-        if (!event.hasValidId()) {
-            note(url, "dropped kind ${event.kind}: id does not match its content")
-            return false
+        val problem = when {
+            !event.hasValidId() -> "id does not match its content"
+            synchronized(verified) { verified.containsKey(event.id) } -> null
+            !event.hasValidSignature() -> "bad signature"
+            else -> {
+                synchronized(verified) { verified[event.id] = true }
+                null
+            }
         }
-        synchronized(verified) { if (verified.containsKey(event.id)) return true }
-        if (!event.hasValidSignature()) {
-            note(url, "dropped kind ${event.kind}: bad signature")
-            return false
-        }
-        synchronized(verified) { verified[event.id] = true }
-        return true
+        problem?.let { note(url, "dropped kind ${event.kind}: $it") }
+        return problem == null
     }
 
     private class Pending(
@@ -698,59 +699,20 @@ internal class RelayPool(
         }
 
         private fun message(text: String) {
-            val msg = try {
-                JSONArray(text)
-            } catch (_: Exception) {
-                return
-            }
+            // Anything that isn't a JSON array isn't a relay message.
+            val msg = catchingFailures { JSONArray(text) }.getOrNull() ?: return
             when (msg.optString(0)) {
-                "EVENT" -> {
-                    val sub = synchronized(lock) { subs[msg.optString(1)] } ?: return
-                    val raw = msg.optJSONObject(2) ?: return
-                    val event = Event.parse(raw)
-                    if (event == null) {
-                        note(url, "dropped kind ${raw.optInt("kind", -1)}: could not be parsed")
-                        return
-                    }
-                    if (accept(event, url)) sub.onEvent(event, url)
-                }
-                "COUNT" -> {
-                    val item = synchronized(lock) { counts.remove(msg.optString(1)) } ?: return
-                    item.second(msg.optJSONObject(2)?.optLong("count"))
-                }
+                "EVENT" -> onEvent(msg)
+                "COUNT" -> synchronized(lock) { counts.remove(msg.optString(1)) }
+                    ?.second
+                    ?.invoke(msg.optJSONObject(2)?.optLong("count"))
                 "EOSE" -> synchronized(lock) { subs[msg.optString(1)] }?.let { sub ->
                     if (saysComplete(msg.optJSONArray(2))) sub.onComplete(url)
                     sub.onDone(url, true)
                 }
                 // ["OK", <event id>, <accepted>, <message>]
                 "OK" -> ok(msg.optString(1), msg.optBoolean(2), msg.optString(OK_MESSAGE_AT))
-                "CLOSED" -> {
-                    val id = msg.optString(1)
-                    val reason = msg.optString(2)
-                    synchronized(lock) { counts.remove(id) }?.let {
-                        it.second(null)
-                        return
-                    }
-                    val sub = synchronized(lock) { subs[id] } ?: return
-                    // Damus puts "ERROR: " before it.
-                    if ("auth-required" in reason && signer() != null && !signInRefused) {
-                        AppLog.add("$url asked for sign-in: $reason")
-                        synchronized(lock) { waitingForAuth += id }
-                        authenticate()
-                    } else {
-                        note(url, "closed: $reason")
-                        // A refused request is not resent on the next reconnect.
-                        synchronized(lock) {
-                            subs.remove(id)
-                            sent.remove(id)
-                            if (reason.startsWith("rate-limited")) {
-                                limitedUntil = System.currentTimeMillis() + RATE_LIMIT_PAUSE_MS
-                            }
-                            pump()
-                        }
-                        sub.onDone(url, false)
-                    }
-                }
+                "CLOSED" -> onClosed(id = msg.optString(1), reason = msg.optString(2))
                 "AUTH" -> {
                     val hasInbox = synchronized(lock) {
                         challenge = msg.optString(1)
@@ -758,6 +720,47 @@ internal class RelayPool(
                     }
                     // Our inbox request names us anyway, so signing in tells the relay nothing new.
                     if (hasInbox && signer() != null && !signInRefused) authenticate()
+                }
+            }
+        }
+
+        /** ["EVENT", <subscription>, <event>]: passed on if it's genuine and still wanted. */
+        private fun onEvent(msg: JSONArray) {
+            val sub = synchronized(lock) { subs[msg.optString(1)] } ?: return
+            val raw = msg.optJSONObject(2) ?: return
+            val event = Event.parse(raw)
+            if (event == null) {
+                note(url, "dropped kind ${raw.optInt("kind", -1)}: could not be parsed")
+            } else if (accept(event, url)) {
+                sub.onEvent(event, url)
+            }
+        }
+
+        /** ["CLOSED", <subscription>, <reason>]: the relay ended a count or a request. */
+        private fun onClosed(id: String, reason: String) {
+            val count = synchronized(lock) { counts.remove(id) }
+            val sub = if (count == null) synchronized(lock) { subs[id] } else null
+            when {
+                count != null -> count.second(null)
+                sub == null -> Unit
+                // Damus puts "ERROR: " before it.
+                "auth-required" in reason && signer() != null && !signInRefused -> {
+                    AppLog.add("$url asked for sign-in: $reason")
+                    synchronized(lock) { waitingForAuth += id }
+                    authenticate()
+                }
+                else -> {
+                    note(url, "closed: $reason")
+                    // A refused request is not resent on the next reconnect.
+                    synchronized(lock) {
+                        subs.remove(id)
+                        sent.remove(id)
+                        if (reason.startsWith("rate-limited")) {
+                            limitedUntil = System.currentTimeMillis() + RATE_LIMIT_PAUSE_MS
+                        }
+                        pump()
+                    }
+                    sub.onDone(url, false)
                 }
             }
         }
@@ -770,21 +773,24 @@ internal class RelayPool(
 
         private fun ok(id: String, accepted: Boolean, message: String) {
             val isAuth = synchronized(lock) { id == authEventId }
-            if (isAuth) {
-                if (accepted) {
-                    AppLog.add("$url signed in")
-                    signedIn = true
-                    signInRefused = false
-                    replayAfterAuth()
-                } else {
-                    signInRefused = true
-                    failAuth(message)
-                }
-                return
+            if (!isAuth) {
+                publishAnswered(id, accepted, message)
+            } else if (accepted) {
+                AppLog.add("$url signed in")
+                signedIn = true
+                signInRefused = false
+                replayAfterAuth()
+            } else {
+                signInRefused = true
+                failAuth(message)
             }
+        }
+
+        /** The relay's answer to one of our events: retried once after signing in if asked. */
+        private fun publishAnswered(id: String, accepted: Boolean, message: String) {
             val item = synchronized(lock) { pending[id] } ?: return
-            val canSignIn = signer() != null && !signInRefused
-            if (!accepted && "auth-required" in message && !item.retriedAuth && canSignIn) {
+            val mayRetry = !item.retriedAuth && signer() != null && !signInRefused
+            if (!accepted && "auth-required" in message && mayRetry) {
                 item.retriedAuth = true
                 authenticate()
                 return

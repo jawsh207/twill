@@ -19,6 +19,7 @@ import com.android.messaging.nostr.core.nowSeconds
 import com.android.messaging.nostr.core.randomBytes
 import com.android.messaging.nostr.core.sha256
 import com.android.messaging.nostr.net.Http
+import com.android.messaging.twill.scaledToFit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -185,10 +186,13 @@ internal class NostrMedia @Inject constructor(
         }
 
     /** A profile picture, from memory, disk cache or the network (https only). */
-    suspend fun loadAvatar(url: String): Bitmap? {
-        avatarMemory.get(url)?.let { return it }
-        if (!url.startsWith("https://", ignoreCase = true)) return null
+    suspend fun loadAvatar(url: String): Bitmap? = when {
+        !url.startsWith("https://", ignoreCase = true) -> null
+        else -> avatarMemory.get(url) ?: loadAvatarOnce(url)
+    }
 
+    /** Loads [url] (from the disk cache or the web), one caller per address at a time. */
+    private suspend fun loadAvatarOnce(url: String): Bitmap? {
         val lock = synchronized(avatarLocks) { avatarLocks.getOrPut(url) { Mutex() } }
         return lock.withLock {
             avatarMemory.get(url)?.let { return@withLock it }
@@ -266,15 +270,7 @@ internal class NostrMedia @Inject constructor(
         while (maxOf(width, height) / (sample * 2) >= maxSide) sample *= 2
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return null
-        val largest = maxOf(bitmap.width, bitmap.height)
-        if (largest <= maxSide) return bitmap
-        val scale = maxSide.toFloat() / largest
-        return Bitmap.createScaledBitmap(
-            bitmap,
-            (bitmap.width * scale).toInt().coerceAtLeast(1),
-            (bitmap.height * scale).toInt().coerceAtLeast(1),
-            true,
-        )
+        return bitmap.scaledToFit(maxSide)
     }
 
     private fun readLimited(input: InputStream, limit: Int): ByteArray {

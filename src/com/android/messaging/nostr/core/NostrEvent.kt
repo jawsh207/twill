@@ -331,9 +331,9 @@ private const val RELAY_SCHEME = "wss://"
 private const val MIN_HOST_LENGTH = 3
 
 /** A relay address as Twill keeps it: lowercase wss://, no trailing slash. Null if invalid. */
-internal fun normalizeRelay(url: String): String? {
-    val u = url.trim().trimEnd('/').lowercase()
-    if (!u.startsWith(RELAY_SCHEME) || u.length < RELAY_SCHEME.length + MIN_HOST_LENGTH) return null
-    if (u.any { it.isWhitespace() }) return null
-    return u
-}
+internal fun normalizeRelay(url: String): String? =
+    url.trim().trimEnd('/').lowercase().takeIf { u ->
+        u.startsWith(RELAY_SCHEME) &&
+            u.length >= RELAY_SCHEME.length + MIN_HOST_LENGTH &&
+            u.none { it.isWhitespace() }
+    }

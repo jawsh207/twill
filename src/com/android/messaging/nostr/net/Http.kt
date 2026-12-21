@@ -71,9 +71,9 @@ internal object Http {
     fun media(url: String, limit: Int): ByteArray? {
         val conn = open(url, true)
         return try {
-            if (conn.responseCode !in SUCCESS) return null
-            if (conn.contentType.orEmpty().startsWith("text/")) return null
-            read(conn, limit)
+            val isMedia = conn.responseCode in SUCCESS &&
+                !conn.contentType.orEmpty().startsWith("text/")
+            if (isMedia) read(conn, limit) else null
         } catch (_: IOException) {
             // Unreachable is what null means here.
             conn.disconnect()

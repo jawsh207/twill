@@ -76,8 +76,6 @@ internal object PrivateMessages {
 
     /** A custom emoji's name between colons (NIP-30). */
     private val CUSTOM_EMOJI = Regex(":[A-Za-z0-9_-]+:")
-    private val WHITESPACE = Regex("\\s+")
-    private const val MAX_SUBJECT_LENGTH = 100
 
     /** A text message to [members], answering [replyTo] and naming the chat [subject] if given. */
     fun text(
@@ -151,6 +149,18 @@ internal object PrivateMessages {
     private fun people(members: List<String>): Tags = members.map { listOf("p", it) }
 
     /** What [rumor] says, or null when it's a kind or shape Twill doesn't show. */
+    fun read(rumor: Draft): PrivateMessage? = RumorReader.read(rumor)
+
+    /** Whether [text] is a custom emoji's `:name:` (NIP-30). */
+    fun isCustomEmoji(text: String): Boolean = CUSTOM_EMOJI.matches(text)
+}
+
+/** Reads the rumors [PrivateMessages] builds, and other apps' rumors of the same kinds. */
+private object RumorReader {
+    private val WHITESPACE = Regex("\\s+")
+    private const val MAX_SUBJECT_LENGTH = 100
+
+    /** What [rumor] says, or null when it's a kind or shape Twill doesn't show. */
     fun read(rumor: Draft): PrivateMessage? = when (rumor.kind) {
         Kind.DM -> chat(rumor, text = rumor.content, file = null)
         Kind.FILE_DM -> fileOf(rumor)?.let { chat(rumor, text = "", file = it) }
@@ -185,9 +195,10 @@ internal object PrivateMessages {
     private fun reactionGlyph(rumor: Draft): String? {
         val content = rumor.content
         return when {
-            content == "+" || content.isEmpty() -> LIKE
+            content == "+" || content.isEmpty() -> PrivateMessages.LIKE
             content == "-" -> null
-            isCustomEmoji(content) -> content.takeIf { content.trim(':') in customEmoji(rumor) }
+            PrivateMessages.isCustomEmoji(content) ->
+                content.takeIf { content.trim(':') in customEmoji(rumor) }
             else -> content
         }
     }
@@ -195,15 +206,13 @@ internal object PrivateMessages {
     /** The names a message defines in its `emoji` tags. */
     private fun customEmoji(rumor: Draft): List<String> = rumor.tags.values("emoji")
 
-    fun isCustomEmoji(text: String): Boolean = CUSTOM_EMOJI.matches(text)
-
     private fun fileOf(rumor: Draft): PrivateFile? {
         val tags = rumor.tags
-        val algorithm = tags.value("encryption-algorithm") ?: FILE_ALGORITHM
+        val algorithm = tags.value("encryption-algorithm") ?: PrivateMessages.FILE_ALGORITHM
         val url = rumor.content.trim()
         val key = tags.value("decryption-key")
         val nonce = tags.value("decryption-nonce")
-        val isReadable = algorithm.equals(FILE_ALGORITHM, ignoreCase = true) &&
+        val isReadable = algorithm.equals(PrivateMessages.FILE_ALGORITHM, ignoreCase = true) &&
             url.startsWith("https://", ignoreCase = true)
         if (!isReadable || key == null || nonce == null) return null
         val (width, height) = dimensions(tags.value("dim")) ?: (null to null)

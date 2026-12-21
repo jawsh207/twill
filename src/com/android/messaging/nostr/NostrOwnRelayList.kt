@@ -38,9 +38,11 @@ internal class NostrOwnRelayList(
         val found = lists.find(signer.pubkey)
         val theirs = found.newest
         val theirRelays = theirs?.let(lists::relaysIn).orEmpty()
+        // Settled unless publishing was needed and failed: then nothing is noted, to try again.
+        var isSettled = true
         val takeOver = when {
             isChangedHere(relays) -> {
-                if (!publish(relays, found, signer)) return null
+                isSettled = publish(relays, found, signer)
                 null
             }
 
@@ -50,11 +52,11 @@ internal class NostrOwnRelayList(
             theirs != null && theirs.tags.values("relay").isNotEmpty() -> null
 
             else -> {
-                if (!found.isCertain || !publish(relays, found, signer)) return null
+                isSettled = found.isCertain && publish(relays, found, signer)
                 null
             }
         }
-        store.writeState(STATE_CHECKED_AT, now().toString())
+        if (isSettled) store.writeState(STATE_CHECKED_AT, now().toString())
         return takeOver
     }
 

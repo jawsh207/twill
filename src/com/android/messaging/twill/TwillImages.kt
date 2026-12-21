@@ -31,20 +31,29 @@ internal object TwillImages {
         if (!file.exists()) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
-        val bitmap = BitmapFactory.decodeFile(
-            file.path,
-            BitmapFactory.Options().apply { inSampleSize = sample },
-        ) ?: return null
-        val largest = maxOf(bitmap.width, bitmap.height)
-        if (largest <= maxSide) return bitmap
-        val scale = maxSide.toFloat() / largest
-        return Bitmap.createScaledBitmap(
-            bitmap,
-            (bitmap.width * scale).toInt().coerceAtLeast(1),
-            (bitmap.height * scale).toInt().coerceAtLeast(1),
+        val bitmap = if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            BitmapFactory.decodeFile(file.path, options)
+        } else {
+            null
+        }
+        return bitmap?.scaledToFit(maxSide)
+    }
+}
+
+/** This bitmap, or a copy scaled down so neither side is longer than [maxSide]. */
+internal fun Bitmap.scaledToFit(maxSide: Int): Bitmap {
+    val largest = maxOf(width, height)
+    val scale = maxSide.toFloat() / largest
+    return if (largest <= maxSide) {
+        this
+    } else {
+        Bitmap.createScaledBitmap(
+            this,
+            (width * scale).toInt().coerceAtLeast(1),
+            (height * scale).toInt().coerceAtLeast(1),
             true,
         )
     }

@@ -166,7 +166,9 @@ internal object ChaCha20 {
         s[b] = rotl(s[b] xor s[c], ROTATE_FOURTH)
     }
 
-    private fun rounds(s: IntArray) = repeat(DOUBLE_ROUNDS) { QUARTERS.forEach { q -> quarter(s, q) } }
+    private fun rounds(s: IntArray) = repeat(DOUBLE_ROUNDS) {
+        QUARTERS.forEach { q -> quarter(s, q) }
+    }
 
     fun apply(key: ByteArray, nonce: ByteArray, input: ByteArray): ByteArray {
         require(key.size == KEY_BYTES && nonce.size == NONCE_BYTES)

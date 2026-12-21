@@ -301,12 +301,18 @@ internal class NostrProtocol @Inject constructor(
             ?: return TwillGroupResult.Invalid(emptyList())
         val resolved = typedEntries.map { entry -> entry to startChat(entry) }
         val invalid = resolved.filter { it.second == null }.map { it.first }
-        if (invalid.isNotEmpty()) return TwillGroupResult.Invalid(invalid)
         val members = (contactIds + resolved.mapNotNull { it.second }).distinct()
-        if (members.isEmpty()) return TwillGroupResult.Invalid(emptyList())
-        val chatKey = NostrChatKey.forParticipants(participants = members, me = me)
-        if (name.isNotBlank() && NostrChatKey.isGroup(chatKey)) messenger.renameGroup(chatKey, name)
-        return TwillGroupResult.Created(chatKey)
+        return when {
+            invalid.isNotEmpty() -> TwillGroupResult.Invalid(invalid)
+            members.isEmpty() -> TwillGroupResult.Invalid(emptyList())
+            else -> {
+                val chatKey = NostrChatKey.forParticipants(participants = members, me = me)
+                if (name.isNotBlank() && NostrChatKey.isGroup(chatKey)) {
+                    messenger.renameGroup(chatKey, name)
+                }
+                TwillGroupResult.Created(chatKey)
+            }
+        }
     }
 
     override suspend fun loadAvatar(ref: String): Bitmap? =

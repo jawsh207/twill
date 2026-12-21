@@ -347,8 +347,8 @@ internal class NostrWallet @Inject constructor(
         )
             .filter { it.kind == Kind.METADATA && it.pubkey == pubKey }
             .maxByOrNull { it.createdAt }
+        val content = newest?.let { runCatching { JSONObject(it.content) }.getOrNull() }
             ?: return null
-        val content = runCatching { JSONObject(newest.content) }.getOrNull() ?: return null
         return Profile(
             lud16 = content.optString("lud16").trim().takeIf { '@' in it },
             lud06 = content.optString("lud06").trim().takeIf { it.isNotEmpty() },

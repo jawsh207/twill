@@ -124,22 +124,7 @@ internal class NostrInbox(
 
         /** True once everything new is here. Then carries on with older history, if any is left. */
         suspend fun finish(isComplete: Boolean, onNewest: () -> Unit = {}) {
-            val from = oldest
-            if (before == null) {
-                // Some relays send nothing until signed in to, so an empty first answer proves
-                // nothing: the relay is asked for everything again next time.
-                if (from == null) return
-                val older = from.takeUnless { isComplete }
-                store.saveRelaySync(url, RelaySync(startedAt, older, startedAt))
-            } else {
-                if (from != null && !isComplete && !readBack(since, from)) return
-                update {
-                    it.copy(
-                        syncedTo = startedAt,
-                        deepCheckAt = if (isDeep) startedAt else it.deepCheckAt,
-                    )
-                }
-            }
+            if (!finishNewest(isComplete)) return
             onNewest()
             val older = store.relaySync(url)?.olderUntil ?: return
             // Saved page by page, so closing the app partway through doesn't start it over.
@@ -149,6 +134,32 @@ internal class NostrInbox(
             if (isDone) update { it.copy(olderUntil = null) }
         }
 
+        /** Notes how far the new messages got. False while some of them are still missing. */
+        private suspend fun finishNewest(isComplete: Boolean): Boolean {
+            val from = oldest
+            // Some relays send nothing until signed in to, so an empty first answer proves
+            // nothing: the relay is asked for everything again next time.
+            val isDone = if (before == null) {
+                from != null
+            } else {
+                from == null || isComplete || readBack(since, from)
+            }
+            when {
+                !isDone -> Unit
+                before == null -> store.saveRelaySync(
+                    url,
+                    RelaySync(startedAt, from?.takeUnless { isComplete }, startedAt),
+                )
+                else -> update {
+                    it.copy(
+                        syncedTo = startedAt,
+                        deepCheckAt = if (isDeep) startedAt else it.deepCheckAt,
+                    )
+                }
+            }
+            return isDone
+        }
+
         /** Asks for older pages until there are none. False when the relay stopped answering. */
         private suspend fun readBack(
             since: Long?,
@@ -156,19 +167,27 @@ internal class NostrInbox(
             onPage: (Long) -> Unit = {},
         ): Boolean {
             var until = from
-            repeat(MAX_PAGES) {
+            var pages = 0
+            var isDone: Boolean? = null
+            while (isDone == null && pages < MAX_PAGES) {
+                pages++
                 var reached = until
                 val page = pool.page(url, filter(since, until)) { wrap ->
                     reached = minOf(reached, wrap.createdAt)
                     keep(wrap)
                 }
-                if (!page.isAnswered) return false
-                if (page.isComplete || reached >= until) return true
-                until = reached
-                onPage(until)
-                delay(PAGE_SPACING_MS)
+                isDone = when {
+                    !page.isAnswered -> false
+                    page.isComplete || reached >= until -> true
+                    else -> null
+                }
+                if (isDone == null) {
+                    until = reached
+                    onPage(until)
+                    delay(PAGE_SPACING_MS)
+                }
             }
-            return false
+            return isDone ?: false
         }
 
         private fun update(change: (RelaySync) -> RelaySync) = synchronized(store) {

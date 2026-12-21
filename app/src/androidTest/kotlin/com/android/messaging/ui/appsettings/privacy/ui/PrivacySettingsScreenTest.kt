@@ -1,8 +1,9 @@
 package com.android.messaging.ui.appsettings.privacy.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -41,7 +42,8 @@ class PrivacySettingsScreenTest {
         )
         composeTestRule.onNodeWithText(title).assertIsDisplayed()
         composeTestRule.onNodeWithText(summary).assertIsDisplayed()
-        composeTestRule.onNode(isToggleable()).assertIsOff()
+        // Twill adds a second switch (previews for other sites), also off by default.
+        composeTestRule.onAllNodes(isToggleable()).assertAll(isOff())
     }
 
     @Test

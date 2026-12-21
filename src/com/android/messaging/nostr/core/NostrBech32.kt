@@ -120,15 +120,18 @@ internal object Nip19 {
         return key?.takeIf { Keys.isValidSecret(it) }
     }
 
+    /** The first "special" (type 0) entry; null if there is none or an entry runs past the end. */
     private fun tlvSpecial(data: ByteArray): ByteArray? {
         var i = 0
-        while (i + 2 <= data.size) {
+        var special: ByteArray? = null
+        var isWhole = true
+        while (special == null && isWhole && i + 2 <= data.size) {
             val type = data[i].toInt() and 0xff
             val length = data[i + 1].toInt() and 0xff
-            if (i + 2 + length > data.size) return null
-            if (type == 0) return data.copyOfRange(i + 2, i + 2 + length)
+            isWhole = i + 2 + length <= data.size
+            if (isWhole && type == 0) special = data.copyOfRange(i + 2, i + 2 + length)
             i += 2 + length
         }
-        return null
+        return special
     }
 }

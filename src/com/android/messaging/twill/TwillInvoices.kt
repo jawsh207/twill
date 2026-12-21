@@ -24,11 +24,8 @@ internal object TwillInvoices {
     private val INVOICE = Regex("""(?<![\p{L}\p{N}])(?i:(?:lightning:)?lnbc[a-z0-9]{50,})""")
     private val HRP = Regex("lnbc(\\d+[munp]?)?")
     private val AMOUNT = Regex("^lnbc(\\d+)?([munp])?1")
-    private const val CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
-    private val GEN = intArrayOf(0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3)
     private const val SIGNATURE_WORDS = 104
     private const val TIMESTAMP_WORDS = 7
-    private const val CHECKSUM_LENGTH = 6
     private const val DEFAULT_EXPIRY = 3600L
     private const val TAG_DESCRIPTION = 13
     private const val TAG_EXPIRY = 6
@@ -37,10 +34,6 @@ internal object TwillInvoices {
     /** A field is its tag, two words of length, then the data. */
     private const val FIELD_LENGTH_WORDS = 2
     private const val FIELD_HEADER_WORDS = 1 + FIELD_LENGTH_WORDS
-    private const val WORD_BITS = 5
-    private const val BYTE_MASK = 0xff
-    private const val CHECK_TOP_SHIFT = 25
-    private const val CHECK_LOW_MASK = 0x1ffffff
     private const val MSATS_PER_BTC = 100_000_000_000L
     private const val MSATS_PER_SAT = 1_000L
     private const val MILLI = 1_000L
@@ -89,22 +82,16 @@ internal object TwillInvoices {
     /** Null unless [raw] is a whole mainnet invoice with a valid checksum. */
     fun parse(raw: String): TwillInvoice? {
         val text = raw.trim().lowercase().removePrefix("lightning:")
-        val (hrp, words) = decodeWords(text) ?: return null
-        val isValid = HRP.matches(hrp) && words.size >= TIMESTAMP_WORDS + SIGNATURE_WORDS
+        val (hrp, words) = InvoiceWords.decode(text) ?: return null
         val msats = if (hrp == "lnbc") null else amountMsats(text)
-        if (!isValid || (hrp != "lnbc" && msats == null)) return null
-        return readFields(text, msats, words)
-    }
-
-    private fun number(words: IntArray, from: Int, count: Int): Long {
-        var value = 0L
-        for (i in from until from + count) value = (value shl WORD_BITS) + words[i]
-        return value
+        val isValid = HRP.matches(hrp) && words.size >= TIMESTAMP_WORDS + SIGNATURE_WORDS &&
+            (hrp == "lnbc" || msats != null)
+        return if (isValid) readFields(text, msats, words) else null
     }
 
     /** The tagged fields after the timestamp: a field running past the end voids the invoice. */
     private fun readFields(text: String, msats: Long?, words: IntArray): TwillInvoice? {
-        val created = number(words, 0, TIMESTAMP_WORDS)
+        val created = InvoiceWords.number(words, 0, TIMESTAMP_WORDS)
         val end = words.size - SIGNATURE_WORDS
         var memo: String? = null
         var expiry = DEFAULT_EXPIRY
@@ -112,16 +99,18 @@ internal object TwillInvoices {
         var isWhole = true
         while (isWhole && at + FIELD_HEADER_WORDS <= end) {
             val tag = words[at]
-            val length = number(words, at + 1, FIELD_LENGTH_WORDS).toInt()
+            val length = InvoiceWords.number(words, at + 1, FIELD_LENGTH_WORDS).toInt()
             val start = at + FIELD_HEADER_WORDS
             isWhole = start + length <= end
             if (isWhole) {
                 when (tag) {
                     TAG_DESCRIPTION ->
-                        memo = String(wordsToBytes(words, start, length), Charsets.UTF_8)
+                        memo = String(InvoiceWords.toBytes(words, start, length), Charsets.UTF_8)
 
                     TAG_EXPIRY ->
-                        if (length <= MAX_EXPIRY_WORDS) expiry = number(words, start, length)
+                        if (length <= MAX_EXPIRY_WORDS) {
+                            expiry = InvoiceWords.number(words, start, length)
+                        }
                 }
             }
             at = start + length
@@ -145,37 +134,46 @@ internal object TwillInvoices {
             else -> null
         }
     }
+}
 
-    /** Bech32 without the length limit (invoices are long): the 5-bit words, checksum checked. */
-    private fun decodeWords(text: String): Pair<String, IntArray>? {
+/** An invoice's 5-bit words: Bech32 without the length limit, since invoices are long. */
+private object InvoiceWords {
+    private const val CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+    private val GEN = intArrayOf(0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3)
+    private const val CHECKSUM_LENGTH = 6
+    private const val WORD_BITS = 5
+    private const val BYTE_MASK = 0xff
+    private const val CHECK_TOP_SHIFT = 25
+    private const val CHECK_LOW_MASK = 0x1ffffff
+
+    /** The human-readable part and the data words, or null if the checksum is wrong. */
+    fun decode(text: String): Pair<String, IntArray>? {
         val separator = text.lastIndexOf('1')
-        if (separator < 1 || separator + CHECKSUM_LENGTH + 1 > text.length) return null
+            .takeIf { it >= 1 && it + CHECKSUM_LENGTH + 1 <= text.length }
+            ?: return null
         val hrp = text.substring(0, separator)
         val values = IntArray(text.length - separator - 1) {
             CHARSET.indexOf(text[separator + 1 + it])
         }
-        if (values.any { it < 0 }) return null
         val expanded = IntArray(hrp.length * 2 + 1).also { out ->
             hrp.forEachIndexed { i, c ->
                 out[i] = c.code ushr 5
                 out[hrp.length + 1 + i] = c.code and 31
             }
         }
-        if (polymod(expanded + values) != 1) return null
-        return hrp to values.copyOf(values.size - CHECKSUM_LENGTH)
+        val isValid = values.none { it < 0 } && polymod(expanded + values) == 1
+        return if (isValid) hrp to values.copyOf(values.size - CHECKSUM_LENGTH) else null
     }
 
-    private fun polymod(values: IntArray): Int {
-        var check = 1
-        for (value in values) {
-            val top = check ushr CHECK_TOP_SHIFT
-            check = ((check and CHECK_LOW_MASK) shl WORD_BITS) xor value
-            for (i in GEN.indices) if ((top ushr i) and 1 == 1) check = check xor GEN[i]
-        }
-        return check
+    /** [count] words from [from] read as one big-endian number. */
+    fun number(words: IntArray, from: Int, count: Int): Long {
+        var value = 0L
+        for (i in from until from + count) value = (value shl WORD_BITS) + words[i]
+        return value
     }
 
-    private fun wordsToBytes(words: IntArray, start: Int, length: Int): ByteArray {
+    /** [length] words from [start] regrouped into bytes; leftover bits are dropped. */
+    fun toBytes(words: IntArray, start: Int, length: Int): ByteArray {
         var accumulator = 0
         var bits = 0
         val out = java.io.ByteArrayOutputStream()
@@ -189,5 +187,15 @@ internal object TwillInvoices {
             accumulator = accumulator and ((1 shl bits) - 1)
         }
         return out.toByteArray()
+    }
+
+    private fun polymod(values: IntArray): Int {
+        var check = 1
+        for (value in values) {
+            val top = check ushr CHECK_TOP_SHIFT
+            check = ((check and CHECK_LOW_MASK) shl WORD_BITS) xor value
+            for (i in GEN.indices) if ((top ushr i) and 1 == 1) check = check xor GEN[i]
+        }
+        return check
     }
 }

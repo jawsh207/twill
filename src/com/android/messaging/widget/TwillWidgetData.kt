@@ -66,10 +66,10 @@ internal sealed interface WidgetChatKey {
             if (value.isNullOrEmpty()) return null
             if (!value.startsWith(TWILL_PREFIX)) return Sms(value)
             val rest = value.removePrefix(TWILL_PREFIX)
-            val separator = rest.indexOf(':')
-            if (separator <= 0) return null
-            val protocol = TwillProtocolId.from(rest.substring(0, separator)) ?: return null
-            return Twill(protocol, rest.substring(separator + 1))
+            val protocol = rest.substringBefore(':', missingDelimiterValue = "")
+                .takeIf { it.isNotEmpty() }
+                ?.let(TwillProtocolId::from)
+            return protocol?.let { Twill(it, rest.substringAfter(':')) }
         }
     }
 }

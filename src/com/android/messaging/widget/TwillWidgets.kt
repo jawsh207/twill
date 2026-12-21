@@ -46,9 +46,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal object TwillWidgets {
     private const val DEBOUNCE_MILLIS = 1_000L
     private const val UPDATE_TIMEOUT_MILLIS = 9_000L
-    private const val REQUEST_OPEN_APP = -1
-    private const val REQUEST_CHAT_TEMPLATE = -2
-    private const val REQUEST_NEW_CHAT = -3
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
@@ -131,9 +128,12 @@ internal object TwillWidgets {
 
     private suspend fun listViews(context: Context, data: TwillWidgetData): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.twill_widget_list)
-        val openApp = openAppIntent(context)
+        val openApp = WidgetIntents.openAppIntent(context)
         views.setOnClickPendingIntent(R.id.twill_widget_title, openApp)
-        views.setOnClickPendingIntent(R.id.twill_widget_new_chat, newChatIntent(context))
+        views.setOnClickPendingIntent(
+            R.id.twill_widget_new_chat,
+            WidgetIntents.newChatIntent(context),
+        )
 
         val chats = data.chats()
         val items = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(1)
@@ -141,7 +141,7 @@ internal object TwillWidgets {
             items.addItem(index.toLong(), chatRow(context, chat, rowBackground(index, chats.size)))
         }
         views.setRemoteAdapter(R.id.twill_widget_list, items.build())
-        views.setPendingIntentTemplate(R.id.twill_widget_list, chatTemplate(context))
+        views.setPendingIntentTemplate(R.id.twill_widget_list, WidgetIntents.chatTemplate(context))
         views.setEmptyView(R.id.twill_widget_list, R.id.twill_widget_empty)
         views.setTextViewText(
             R.id.twill_widget_empty,
@@ -229,7 +229,7 @@ internal object TwillWidgets {
             return views
         }
 
-        val open = openChatIntent(context, chat.key, appWidgetId)
+        val open = WidgetIntents.openChatIntent(context, chat.key, appWidgetId)
         views.setTextViewText(R.id.twill_widget_title, chat.title)
         views.setImageViewResource(R.id.twill_widget_protocol, chat.iconRes)
         views.setAvatar(chat.title, chat.isGroup, chat.loadPhoto())
@@ -261,7 +261,7 @@ internal object TwillWidgets {
             items.addItem(index.toLong(), item)
         }
         views.setRemoteAdapter(R.id.twill_widget_list, items.build())
-        views.setPendingIntentTemplate(R.id.twill_widget_list, chatTemplate(context))
+        views.setPendingIntentTemplate(R.id.twill_widget_list, WidgetIntents.chatTemplate(context))
         views.setTextViewText(
             R.id.twill_widget_empty,
             context.getString(R.string.twill_widget_no_messages)
@@ -311,11 +311,19 @@ internal object TwillWidgets {
             setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
+}
+
+/** Where the widgets' taps go. */
+private object WidgetIntents {
+    // Negative so they never clash with a widget id, which openChatIntent uses.
+    private const val REQUEST_OPEN_APP = -1
+    private const val REQUEST_CHAT_TEMPLATE = -2
+    private const val REQUEST_NEW_CHAT = -3
 
     private fun mainIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
-    private fun openAppIntent(context: Context): PendingIntent = PendingIntent.getActivity(
+    fun openAppIntent(context: Context): PendingIntent = PendingIntent.getActivity(
         context,
         REQUEST_OPEN_APP,
         mainIntent(context),
@@ -323,14 +331,14 @@ internal object TwillWidgets {
     )
 
     /** List items fill in which conversation to open ([WidgetChatKey.fillInIntent]). */
-    private fun chatTemplate(context: Context): PendingIntent = PendingIntent.getActivity(
+    fun chatTemplate(context: Context): PendingIntent = PendingIntent.getActivity(
         context,
         REQUEST_CHAT_TEMPLATE,
         mainIntent(context),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
     )
 
-    private fun openChatIntent(
+    fun openChatIntent(
         context: Context,
         key: WidgetChatKey,
         appWidgetId: Int,
@@ -343,7 +351,7 @@ internal object TwillWidgets {
         )
 
     /** A new SMS when SMS is on (like the app's button); otherwise the inbox, to pick a service. */
-    private fun newChatIntent(context: Context): PendingIntent = if (TwillSms.isEnabled(context)) {
+    fun newChatIntent(context: Context): PendingIntent = if (TwillSms.isEnabled(context)) {
         UIIntents.get().getWidgetPendingIntentForNewConversation(context, REQUEST_NEW_CHAT)
     } else {
         openAppIntent(context)
