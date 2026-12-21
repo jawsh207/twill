@@ -43,7 +43,7 @@ internal class NostrSignerProvider @Inject constructor(
         return signer
     }
 
-    /** True when an app that handles NIP-55 `nostrsigner:` requests (such as Amber) is installed. */
+    /** True when an app handling NIP-55 `nostrsigner:` requests (Amber, say) is installed. */
     fun isExternalSignerInstalled(): Boolean {
         val intent = Intent(Intent.ACTION_VIEW, "nostrsigner:".toUri())
         return context.packageManager.queryIntentActivities(intent, 0).isNotEmpty()
@@ -91,6 +91,10 @@ internal class NostrSignerProvider @Inject constructor(
     }
 
     companion object {
+        /** "npub1" and a few characters, then the last few: enough to tell people apart. */
+        private const val SHORT_START = 12
+        private const val SHORT_END = 6
+
         private val EXTERNAL_SIGNER_PERMISSIONS = buildString {
             append('[')
             listOf(
@@ -114,7 +118,7 @@ internal class NostrSignerProvider @Inject constructor(
 
         fun shortNpub(pubKeyHex: String): String {
             val npub = npubOf(pubKeyHex)
-            return npub.take(12) + "…" + npub.takeLast(6)
+            return npub.take(SHORT_START) + "…" + npub.takeLast(SHORT_END)
         }
 
         /** Hex form of a key typed as npub, nprofile or hex; null when it isn't one. */

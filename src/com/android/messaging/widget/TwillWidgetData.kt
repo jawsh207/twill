@@ -23,6 +23,7 @@ import com.android.messaging.twill.TwillNotifications
 import com.android.messaging.twill.TwillProtocolId
 import com.android.messaging.twill.TwillProtocols
 import com.android.messaging.twill.TwillSms
+import com.android.messaging.twill.catchingFailures
 import com.android.messaging.ui.UIIntents
 import com.android.messaging.util.ContentType
 import com.android.messaging.util.OsUtil
@@ -166,7 +167,7 @@ internal class TwillWidgetData(
         selection: String = ConversationListData.WHERE_NOT_ARCHIVED,
         args: Array<String>? = null,
     ): List<WidgetChat> {
-        val cursor = try {
+        val cursor = catchingFailures {
             context.contentResolver.query(
                 MessagingContentProvider.CONVERSATIONS_URI,
                 ConversationListItemData.PROJECTION,
@@ -174,9 +175,7 @@ internal class TwillWidgetData(
                 args,
                 ConversationListData.SORT_ORDER,
             )
-        } catch (exception: RuntimeException) {
-            null
-        } ?: return emptyList()
+        }.getOrNull() ?: return emptyList()
         return cursor.use {
             buildList {
                 while (it.moveToNext() && size < MAX_CHATS) {
@@ -248,7 +247,7 @@ internal class TwillWidgetData(
             conversationId,
             MAX_MESSAGES
         )
-        val cursor = try {
+        val cursor = catchingFailures {
             context.contentResolver.query(
                 uri,
                 ConversationMessageData.getProjection(),
@@ -256,9 +255,7 @@ internal class TwillWidgetData(
                 null,
                 null
             )
-        } catch (exception: RuntimeException) {
-            null
-        } ?: return emptyList()
+        }.getOrNull() ?: return emptyList()
         return cursor.use {
             buildList {
                 while (it.moveToNext()) {
@@ -338,14 +335,13 @@ internal class TwillWidgetData(
         },
     )
 
-    private fun contactPhoto(contactId: Long): Bitmap? = try {
+    /** Null with no photo, or when Contacts won't give it (no permission, say). */
+    private fun contactPhoto(contactId: Long): Bitmap? = catchingFailures {
         val uri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId)
         ContactsContract.Contacts.openContactPhotoInputStream(context.contentResolver, uri, false)
             ?.use(BitmapFactory::decodeStream)
             ?.let(::circle)
-    } catch (exception: Exception) {
-        null
-    }
+    }.getOrNull()
 
     /** [source] cropped to a circle, small enough for many rows in one widget. */
     private fun circle(source: Bitmap): Bitmap {

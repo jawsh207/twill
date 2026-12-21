@@ -135,8 +135,9 @@ internal class TwillRuntime @Inject constructor(
         } else {
             try {
                 context.startForegroundService(serviceIntent)
-            } catch (exception: Exception) {
-                // Android refuses while Twill is in the background; the service starts the
+            } catch (exception: IllegalStateException) {
+                // ForegroundServiceStartNotAllowedException: Android refuses while Twill is in
+                // the background; the service starts the
                 // next time Twill opens, or after a reboot.
                 LogUtil.w(
                     TAG,

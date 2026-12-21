@@ -70,6 +70,7 @@ import com.android.messaging.twill.TwillAvatar
 import com.android.messaging.twill.TwillDeliveryMode
 import com.android.messaging.twill.TwillInvoices
 import com.android.messaging.twill.TwillProtocolId
+import com.android.messaging.twill.catchingFailures
 import com.android.messaging.ui.appsettings.common.SettingsCategoryHeader
 import com.android.messaging.ui.appsettings.common.SettingsClickableItem
 import com.android.messaging.ui.appsettings.common.SettingsGroupBreak
@@ -79,7 +80,6 @@ import com.android.messaging.ui.appsettings.common.SettingsSwitchItem
 import com.android.messaging.ui.appsettings.common.SettingsTopAppBar
 import com.android.messaging.ui.twill.TwillAvatarImage
 import com.android.messaging.util.UiUtils
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Which Nostr settings dialog is open. */
@@ -847,17 +847,19 @@ private fun ConnectWalletDialog(
                     isConnecting = true
                     scope.launch {
                         try {
-                            onConnect(input)
-                            onDismiss()
-                        } catch (failure: TwillActionError) {
-                            error = context.getString(failure.messageRes, *failure.args)
-                        } catch (failure: CancellationException) {
-                            throw failure
-                        } catch (failure: Exception) {
-                            error = context.getString(
-                                R.string.nostr_wallet_error,
-                                failure.message ?: failure.javaClass.simpleName,
-                            )
+                            catchingFailures {
+                                onConnect(input)
+                                onDismiss()
+                            }.onFailure { failure ->
+                                error = if (failure is TwillActionError) {
+                                    context.getString(failure.messageRes, *failure.args)
+                                } else {
+                                    context.getString(
+                                        R.string.nostr_wallet_error,
+                                        failure.message ?: failure.javaClass.simpleName,
+                                    )
+                                }
+                            }
                         } finally {
                             isConnecting = false
                         }

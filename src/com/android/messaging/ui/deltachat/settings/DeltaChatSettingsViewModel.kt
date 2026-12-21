@@ -7,9 +7,9 @@ import com.android.messaging.deltachat.DeltaChatAccountStore
 import com.android.messaging.deltachat.DeltaChatProtocol
 import com.android.messaging.twill.TwillDeliveryMode
 import com.android.messaging.twill.TwillRuntime
+import com.android.messaging.twill.catchingFailures
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -100,11 +100,11 @@ internal class DeltaChatSettingsViewModel @Inject constructor(
         error.value = null
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                block()
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                error.value = exception.message ?: exception.javaClass.simpleName
+                catchingFailures {
+                    block()
+                }.onFailure { exception ->
+                    error.value = exception.message ?: exception.javaClass.simpleName
+                }
             } finally {
                 isWorking.value = false
             }

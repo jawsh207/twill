@@ -14,12 +14,12 @@ import com.android.messaging.di.core.ApplicationCoroutineScope
 import com.android.messaging.domain.conversation.usecase.draft.SendConversationDraft
 import com.android.messaging.receiver.ScheduledMessageReceiver
 import com.android.messaging.twill.TwillScheduledTarget
+import com.android.messaging.twill.catchingFailures
 import com.android.messaging.twill.twillEntryPoint
 import com.android.messaging.util.LogUtil
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -112,7 +112,7 @@ internal class ScheduledMessageScheduler @Inject constructor(
         // Remove first so a crash mid-send can never cause a duplicate send.
         store.remove(message.id) ?: return
 
-        try {
+        catchingFailures {
             // Twill: Nostr and Delta Chat messages share this schedule; send those through
             // their protocol, which connects for the moment if it has to.
             TwillScheduledTarget.parse(message.conversationId)?.let { (protocol, chatId) ->
@@ -129,9 +129,7 @@ internal class ScheduledMessageScheduler @Inject constructor(
                 ),
                 ignoreMessageSizeLimit = true,
             ).collect()
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
+        }.getOrElse { exception ->
             LogUtil.e(TAG, "Scheduled message failed to send", exception)
             notifyFailure(message)
         }

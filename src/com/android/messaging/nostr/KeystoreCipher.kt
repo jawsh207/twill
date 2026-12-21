@@ -20,6 +20,7 @@ internal object KeystoreCipher {
     const val WALLET_ALIAS = "twill_nostr_wallet"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val TAG_BITS = 128
+    private const val KEY_BITS = 256
     private const val SEPARATOR = ":"
 
     fun encrypt(plaintext: ByteArray, alias: String = LOCAL_KEY_ALIAS): String {
@@ -58,7 +59,7 @@ internal object KeystoreCipher {
             )
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
+                .setKeySize(KEY_BITS)
                 .build(),
         )
         return generator.generateKey()

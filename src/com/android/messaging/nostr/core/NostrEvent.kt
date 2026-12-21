@@ -117,7 +117,7 @@ internal class Draft(
 ) {
     val id: String by lazy { computeEventId(pubkey, createdAt, kind, tags, content) }
 
-    fun toJson(): String = StringBuilder(content.length + 256).apply {
+    fun toJson(): String = StringBuilder(content.length + JSON_OVERHEAD).apply {
         append("{\"id\":\"").append(id).append("\",\"pubkey\":\"").append(pubkey)
         append("\",\"created_at\":").append(createdAt)
         append(",\"kind\":").append(kind).append(",\"tags\":")
@@ -141,7 +141,7 @@ internal class Event(
     val content: String,
     val sig: String,
 ) {
-    fun toJson(): String = StringBuilder(content.length + 400).apply {
+    fun toJson(): String = StringBuilder(content.length + JSON_OVERHEAD + SIGNED_OVERHEAD).apply {
         append("{\"id\":\"").append(id).append("\",\"pubkey\":\"").append(pubkey)
         append("\",\"created_at\":").append(createdAt)
         append(",\"kind\":").append(kind).append(",\"tags\":")
@@ -166,7 +166,7 @@ internal class Event(
             val id = o.getString("id")
             val pubkey = o.getString("pubkey")
             val sig = o.getString("sig")
-            if (Hex.isKey(id) && Hex.isKey(pubkey) && sig.length == 128) {
+            if (Hex.isKey(id) && Hex.isKey(pubkey) && sig.length == Sizes.SIGNATURE_HEX) {
                 Event(
                     id = id,
                     pubkey = pubkey,
@@ -205,8 +205,16 @@ internal class Event(
     }
 }
 
+internal const val MILLIS_PER_SECOND = 1_000L
+
 /** The current time in seconds, as Nostr timestamps are. */
-internal fun nowSeconds() = System.currentTimeMillis() / 1000
+internal fun nowSeconds() = System.currentTimeMillis() / MILLIS_PER_SECOND
+
+/** Room in an event's JSON for its fields and a few tags, beyond its content. */
+private const val JSON_OVERHEAD = 256
+
+/** And for a signed event's signature. */
+private const val SIGNED_OVERHEAD = 144
 
 /**
  * A NIP-01 subscription filter: which events to ask relays for (by author, kind, tag,
@@ -316,10 +324,15 @@ internal class LocalSigner(
         Nip44.decrypt(payload, conversation(peer))
 }
 
+private const val RELAY_SCHEME = "wss://"
+
+/** The shortest host name with a dot, such as "a.b". */
+private const val MIN_HOST_LENGTH = 3
+
 /** A relay address as Twill keeps it: lowercase wss://, no trailing slash. Null if invalid. */
 internal fun normalizeRelay(url: String): String? {
     val u = url.trim().trimEnd('/').lowercase()
-    if (!u.startsWith("wss://") || u.length < 9) return null
+    if (!u.startsWith(RELAY_SCHEME) || u.length < RELAY_SCHEME.length + MIN_HOST_LENGTH) return null
     if (u.any { it.isWhitespace() }) return null
     return u
 }

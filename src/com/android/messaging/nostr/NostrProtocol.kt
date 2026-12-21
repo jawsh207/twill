@@ -380,6 +380,9 @@ internal class NostrProtocol @Inject constructor(
     companion object {
         private const val MAX_SUGGESTIONS = 8
 
+        /** Names shown in an untitled group's title before "+ more". */
+        private const val SHOWN_NAMES = 3
+
         /** A conversation's title: its name, or members' names, or short npubs. */
         fun conversationTitle(conversation: NostrConversation): String {
             conversation.displayName?.let { return it }
@@ -393,8 +396,8 @@ internal class NostrProtocol @Inject constructor(
         }
 
         private fun joinNames(names: List<String>): String = when {
-            names.size <= 3 -> names.joinToString(", ")
-            else -> names.take(3).joinToString(", ") + " +" + (names.size - 3)
+            names.size <= SHOWN_NAMES -> names.joinToString(", ")
+            else -> names.take(SHOWN_NAMES).joinToString(", ") + " +" + (names.size - SHOWN_NAMES)
         }
     }
 }

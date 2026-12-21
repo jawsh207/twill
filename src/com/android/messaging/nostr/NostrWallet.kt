@@ -16,13 +16,13 @@ import com.android.messaging.nostr.net.Http
 import com.android.messaging.twill.TwillActionError
 import com.android.messaging.twill.TwillInvoices
 import com.android.messaging.twill.TwillWallet
+import com.android.messaging.twill.catchingFailures
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -186,12 +186,10 @@ internal class NostrWallet @Inject constructor(
                 listOf("lnurl", lnurl),
                 listOf("p", pubKey),
             )
-            val request = try {
+            val request = catchingFailures {
                 signer.sign(Draft(signer.pubkey, nowSeconds(), Kind.ZAP_REQUEST, tags, comment))
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                throw TwillActionError(R.string.nostr_zap_sign_failed)
+            }.getOrElse { exception ->
+                throw TwillActionError(R.string.nostr_zap_sign_failed, cause = exception)
             }
             val separator = if ('?' in callback) '&' else '?'
             val url = callback + separator + "amount=$msats" +
@@ -270,7 +268,7 @@ internal class NostrWallet @Inject constructor(
         val request = signer.signNow(
             Draft(signer.pubkey, nowSeconds(), Kind.NWC_REQUEST, tags, content),
         )
-        Log.i(TAG, "call $method: request ${request.id.take(8)}")
+        Log.i(TAG, "call $method: request ${request.id.take(LOGGED_ID_CHARS)}")
         val response = messenger.request(
             relays = current.relays,
             request = request,
@@ -284,7 +282,7 @@ internal class NostrWallet @Inject constructor(
             Log.i(TAG, "call $method: no response")
             throw TwillActionError(R.string.nostr_wallet_no_response)
         }
-        Log.i(TAG, "call $method: response ${response.id.take(8)}")
+        Log.i(TAG, "call $method: response ${response.id.take(LOGGED_ID_CHARS)}")
         if (response.pubkey != current.walletPubKey) {
             throw TwillActionError(R.string.nostr_wallet_no_response)
         }
@@ -365,15 +363,17 @@ internal class NostrWallet @Inject constructor(
         String(Bech32.decode(input.trim().removePrefix("lightning:")).second, Charsets.UTF_8)
     }.getOrNull()
 
-    private fun getJson(url: String): JSONObject = try {
-        Http.json(url)
-    } catch (exception: Exception) {
-        val host = runCatching { URI(url).host }.getOrNull() ?: url
-        throw TwillActionError(R.string.nostr_zap_unreachable, host)
-    }
+    private fun getJson(url: String): JSONObject = catchingFailures { Http.json(url) }
+        .getOrElse { exception ->
+            val host = runCatching { URI(url).host }.getOrNull() ?: url
+            throw TwillActionError(R.string.nostr_zap_unreachable, host, cause = exception)
+        }
 
     private companion object {
         const val TAG = "TwillWallet"
+
+        /** Enough of an id to match a request with its answer in the log. */
+        const val LOGGED_ID_CHARS = 8
         const val PREFS_NAME = "nostr_wallet"
         const val KEY_PAID = "paid_invoices"
         const val MAX_PAID = 200

@@ -5,12 +5,12 @@ import com.android.messaging.nostr.core.Event
 import com.android.messaging.nostr.core.Filter
 import com.android.messaging.nostr.core.Kind
 import com.android.messaging.nostr.core.normalizeRelay
+import com.android.messaging.twill.catchingFailures
 import com.android.messaging.util.LogUtil
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -71,11 +71,11 @@ internal class NostrDirectory @Inject constructor(
         if (!isRefreshing.compareAndSet(false, true)) return
         appScope.launch(Dispatchers.IO) {
             try {
-                refresh()
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                LogUtil.w(TAG, "Directory refresh failed: ${exception.javaClass.simpleName}")
+                catchingFailures {
+                    refresh()
+                }.onFailure { exception ->
+                    LogUtil.w(TAG, "Directory refresh failed: ${exception.javaClass.simpleName}")
+                }
             } finally {
                 isRefreshing.set(false)
             }
@@ -91,15 +91,13 @@ internal class NostrDirectory @Inject constructor(
         if (!accountStore.searchRelays.value || text.length < MIN_SEARCH_LENGTH) return@withContext
         if (accountStore.account.value == null) return@withContext
         val relays = messenger.normalizedRelays(accountStore.searchRelayUrls.value)
-        val events = try {
+        val events = catchingFailures {
             messenger.fetchAll(
                 relays,
                 Filter(kinds = listOf(Kind.METADATA), search = text, limit = SEARCH_LIMIT),
                 timeoutMillis = SEARCH_TIMEOUT_MILLIS,
             )
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
+        }.getOrElse {
             emptyList()
         }
         val profiles = newestProfiles(events)
@@ -214,12 +212,10 @@ internal class NostrDirectory @Inject constructor(
         }
     }
 
-    private suspend fun fetch(relays: List<String>, filter: Filter): List<Event> = try {
+    private suspend fun fetch(relays: List<String>, filter: Filter): List<Event> = catchingFailures {
         messenger.fetchAll(relays, filter, timeoutMillis = FETCH_TIMEOUT_MILLIS)
             .distinctBy { it.id }
-    } catch (exception: CancellationException) {
-        throw exception
-    } catch (exception: Exception) {
+    }.getOrElse {
         emptyList()
     }
 

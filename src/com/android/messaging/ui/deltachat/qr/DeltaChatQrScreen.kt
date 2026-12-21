@@ -460,9 +460,10 @@ private fun decode(reader: QRCodeReader, image: ImageProxy): String? {
             BinaryBitmap(HybridBinarizer(source)),
             mapOf(DecodeHintType.TRY_HARDER to true),
         ).text
-    } catch (exception: ReaderException) {
+    } catch (_: ReaderException) {
+        // No code in this frame: the usual case, until the camera finds one.
         null
-    } catch (exception: IllegalArgumentException) {
+    } catch (_: IllegalArgumentException) {
         null
     } finally {
         reader.reset()

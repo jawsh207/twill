@@ -6,6 +6,7 @@ import android.net.Uri
 import com.android.messaging.nostr.core.Draft
 import com.android.messaging.nostr.core.Event
 import com.android.messaging.nostr.core.Signer
+import com.android.messaging.twill.catchingFailures
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -54,11 +55,8 @@ internal object SignerBridge {
             ?: error("open Twill to approve this in the signer app")
         val reply = CompletableDeferred<SignerReply>()
         withContext(Dispatchers.Main) {
-            try {
-                launcher(intent, reply)
-            } catch (e: Exception) {
-                reply.completeExceptionally(e)
-            }
+            // The signer app may be gone; the caller hears why instead of waiting forever.
+            catchingFailures { launcher(intent, reply) }.onFailure(reply::completeExceptionally)
         }
         reply.await()
     }

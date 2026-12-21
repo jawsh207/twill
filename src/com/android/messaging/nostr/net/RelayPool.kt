@@ -8,6 +8,7 @@ import com.android.messaging.nostr.core.Kind
 import com.android.messaging.nostr.core.Signer
 import com.android.messaging.nostr.core.nowSeconds
 import com.android.messaging.nostr.core.quoteJson
+import com.android.messaging.twill.catchingFailures
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -354,7 +355,7 @@ internal class RelayPool(
         AppLog.add("$url $problem")
         synchronized(problems) {
             val list = problems.getOrPut(url) { ArrayList() }
-            if (problem !in list && list.size < 6) list += problem
+            if (problem !in list && list.size < MAX_PROBLEMS) list += problem
         }
     }
 
@@ -721,7 +722,8 @@ internal class RelayPool(
                     if (saysComplete(msg.optJSONArray(2))) sub.onComplete(url)
                     sub.onDone(url, true)
                 }
-                "OK" -> ok(msg.optString(1), msg.optBoolean(2), msg.optString(3))
+                // ["OK", <event id>, <accepted>, <message>]
+                "OK" -> ok(msg.optString(1), msg.optBoolean(2), msg.optString(OK_MESSAGE_AT))
                 "CLOSED" -> {
                     val id = msg.optString(1)
                     val reason = msg.optString(2)
@@ -850,7 +852,7 @@ internal class RelayPool(
                 return
             }
             scope.launch {
-                try {
+                catchingFailures {
                     val auth = who.sign(
                         Draft(
                             pubkey = who.pubkey,
@@ -863,7 +865,7 @@ internal class RelayPool(
                     )
                     synchronized(lock) { authEventId = auth.id }
                     socket?.send("[\"AUTH\",${auth.toJson()}]")
-                } catch (e: Exception) {
+                }.onFailure { e ->
                     // The signer app may allow it later.
                     failAuth("auth-required: ${e.message}", isRetryable = true)
                 }
@@ -879,6 +881,8 @@ internal class RelayPool(
         const val RATE_LIMIT_PAUSE_MS = 300_000L
         const val REFUSED_MS = 30 * 60 * 1000L
         const val MAX_OPEN_SUBS = 12
+        const val MAX_PROBLEMS = 6
+        const val OK_MESSAGE_AT = 3
         const val REQ_SPACING_MS = 120L
     }
 }

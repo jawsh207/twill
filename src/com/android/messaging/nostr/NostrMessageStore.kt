@@ -6,6 +6,8 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import androidx.compose.runtime.Immutable
+import com.android.messaging.nostr.core.MILLIS_PER_SECOND
+import com.android.messaging.nostr.core.nowSeconds
 import com.android.messaging.twill.TwillMessageHit
 import com.android.messaging.twill.TwillSearchHit
 import com.android.messaging.twill.escapeLike
@@ -207,7 +209,7 @@ internal class NostrMessageStore @Inject constructor(
      * startup and whenever a disappearing message is stored.
      */
     fun deleteExpired() {
-        val now = System.currentTimeMillis() / 1000
+        val now = nowSeconds()
         val db = helper.writableDatabase
         val expired = db.rawQuery(
             "SELECT id, peer FROM messages WHERE expires_at IS NOT NULL AND expires_at <= ?",
@@ -233,7 +235,7 @@ internal class NostrMessageStore @Inject constructor(
         expiryJob?.cancel()
         if (next != null) {
             expiryJob = expiryScope.launch {
-                delay(((next - now).coerceAtLeast(1)) * 1000)
+                delay(((next - now).coerceAtLeast(1)) * MILLIS_PER_SECOND)
                 deleteExpired()
             }
         }
@@ -945,11 +947,13 @@ internal class NostrMessageStore @Inject constructor(
                 while (cursor.moveToNext()) {
                     add(
                         TwillMessageHit(
-                            chatId = cursor.getString(1),
-                            messageId = cursor.getString(0),
-                            text = cursor.getString(2),
-                            timeMillis = cursor.getLong(3) * 1000,
-                            isOutgoing = cursor.getInt(4) != 0,
+                            chatId = cursor.getString(cursor.getColumnIndexOrThrow("peer")),
+                            messageId = cursor.getString(cursor.getColumnIndexOrThrow("id")),
+                            text = cursor.getString(cursor.getColumnIndexOrThrow("content")),
+                            timeMillis = MILLIS_PER_SECOND *
+                                cursor.getLong(cursor.getColumnIndexOrThrow("created_at")),
+                            isOutgoing =
+                                cursor.getInt(cursor.getColumnIndexOrThrow("outgoing")) != 0,
                         ),
                     )
                 }
@@ -1123,12 +1127,16 @@ internal class NostrMessageStore @Inject constructor(
         }
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-            if (oldVersion < 2) upgradeToVersion2(db)
-            if (oldVersion < 3) upgradeToVersion3(db)
-            if (oldVersion < 4) upgradeToVersion4(db)
-            if (oldVersion < 5) upgradeToVersion5(db)
-            if (oldVersion < 6) upgradeToVersion6(db)
-            if (oldVersion < 7) upgradeToVersion7(db)
+            // Each step brings the database up one version, from 2 on.
+            val steps = listOf(
+                ::upgradeToVersion2,
+                ::upgradeToVersion3,
+                ::upgradeToVersion4,
+                ::upgradeToVersion5,
+                ::upgradeToVersion6,
+                ::upgradeToVersion7,
+            )
+            steps.drop(oldVersion - 1).forEach { it(db) }
         }
 
         /** Version 7: what was deleted, so it can't come back or arrive late. */
@@ -1212,7 +1220,8 @@ internal class NostrMessageStore @Inject constructor(
             db.execSQL("ALTER TABLE profiles ADD COLUMN nip05_verified INTEGER NOT NULL DEFAULT 0")
             db.execSQL(
                 "CREATE TABLE groups (chat_key TEXT PRIMARY KEY, name TEXT, " +
-                    "name_at INTEGER NOT NULL DEFAULT 0, subject_pending INTEGER NOT NULL DEFAULT 0)",
+                    "name_at INTEGER NOT NULL DEFAULT 0, " +
+                    "subject_pending INTEGER NOT NULL DEFAULT 0)",
             )
             // Profiles were cached without pictures or NIP-05 checks; refetch them.
             db.execSQL("UPDATE profiles SET updated_at = 0")

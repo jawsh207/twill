@@ -197,7 +197,7 @@ internal fun TwillInvoiceCard(
 internal fun openInWallet(context: Context, invoice: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("lightning:$invoice")))
-    } catch (exception: ActivityNotFoundException) {
+    } catch (_: ActivityNotFoundException) {
         Toast.makeText(context, R.string.twill_invoice_no_wallet, Toast.LENGTH_SHORT).show()
     }
 }

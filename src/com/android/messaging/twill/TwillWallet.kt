@@ -17,8 +17,9 @@ internal interface TwillWallet {
     suspend fun pay(invoice: String)
 }
 
-/** A failure to show the user: [messageRes], formatted with [args]. */
+/** A failure to show the user: [messageRes], formatted with [args], and what caused it. */
 internal class TwillActionError(
     @StringRes val messageRes: Int,
     vararg val args: String,
-) : Exception()
+    cause: Throwable? = null,
+) : Exception(cause)

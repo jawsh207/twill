@@ -3,8 +3,10 @@ package com.android.messaging.ui.twill.chat
 import android.content.Context
 import android.media.MediaRecorder
 import android.os.SystemClock
+import com.android.messaging.twill.catchingFailures
 import com.android.messaging.ui.conversation.audio.model.ConversationAudioRecordingPhase
 import com.android.messaging.ui.conversation.audio.model.ConversationAudioRecordingUiState
+import com.android.messaging.util.LogUtil
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -39,7 +41,8 @@ internal class TwillVoiceRecorder(
         val output = File(context.cacheDir, "voice/voice-${System.currentTimeMillis()}.m4a")
             .apply { parentFile?.mkdirs() }
         val started = MediaRecorder(context)
-        try {
+        // No microphone, another app using it, or no space: any of them means no recording.
+        val isStarted = catchingFailures {
             started.setAudioSource(MediaRecorder.AudioSource.MIC)
             started.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             started.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
@@ -50,7 +53,8 @@ internal class TwillVoiceRecorder(
             started.setOutputFile(output.absolutePath)
             started.prepare()
             started.start()
-        } catch (exception: Exception) {
+        }.onFailure { LogUtil.w(TAG, "Could not record: ${it.javaClass.simpleName}") }.isSuccess
+        if (!isStarted) {
             started.release()
             output.delete()
             return false
@@ -111,6 +115,7 @@ internal class TwillVoiceRecorder(
     }
 
     private companion object {
+        const val TAG = "TwillVoice"
         const val SAMPLE_RATE = 44_100
         const val BIT_RATE = 32_000
         const val MAX_DURATION_MILLIS = 10 * 60 * 1000

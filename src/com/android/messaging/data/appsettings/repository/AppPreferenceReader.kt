@@ -18,15 +18,11 @@ internal fun interface AppPreferenceReader {
          * initialized (plain JVM unit tests), which matches every default these prefs use.
          */
         val Default: AppPreferenceReader = AppPreferenceReader { pref ->
-            try {
-                val context = Factory.get().applicationContext
-                BuglePrefs.getApplicationPrefs().getBoolean(
-                    context.getString(pref.keyResId),
-                    false,
-                )
-            } catch (exception: RuntimeException) {
-                false
-            }
+            val factory: Factory? = Factory.get()
+            factory != null && BuglePrefs.getApplicationPrefs().getBoolean(
+                factory.applicationContext.getString(pref.keyResId),
+                false,
+            )
         }
     }
 }

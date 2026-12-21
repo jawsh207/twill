@@ -1,6 +1,6 @@
 package com.android.messaging.nostr.core
 
-import kotlinx.coroutines.CancellationException
+import com.android.messaging.twill.catchingFailures
 
 /** What came of opening a gift wrap. */
 internal sealed interface OpenedWrap {
@@ -102,11 +102,9 @@ internal object GiftWrap {
             .minOrNull()
 
     /** Null when it can't be decrypted, whatever the reason. */
-    private suspend fun decrypt(payload: String, peer: String, signer: Signer): String? = try {
+    private suspend fun decrypt(payload: String, peer: String, signer: Signer): String? = catchingFailures {
         signer.nip44Decrypt(payload, peer)
-    } catch (exception: CancellationException) {
-        throw exception
-    } catch (_: Exception) {
+    }.getOrElse {
         null
     }
 

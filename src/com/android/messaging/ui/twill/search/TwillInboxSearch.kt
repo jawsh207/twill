@@ -62,11 +62,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.messaging.R
+import com.android.messaging.twill.catchingFailures
 import com.android.messaging.ui.core.searchBar
 import com.android.messaging.ui.twill.inbox.TwillCards
 import com.android.messaging.ui.twill.inbox.TwillInboxSearchItem
 import com.android.messaging.ui.twill.inbox.TwillInboxSearchResults
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -114,11 +114,9 @@ internal class TwillInboxSearch(
                 }
                 delay(SEARCH_DELAY_MILLIS)
                 isSearching = true
-                results = try {
+                results = catchingFailures {
                     search(text)
-                } catch (exception: CancellationException) {
-                    throw exception
-                } catch (exception: Exception) {
+                }.getOrElse {
                     TwillInboxSearchResults()
                 }
                 isSearching = false

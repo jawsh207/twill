@@ -45,7 +45,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.android.messaging.R
 import com.android.messaging.twill.TwillSearchHit
-import kotlin.coroutines.cancellation.CancellationException
+import com.android.messaging.twill.catchingFailures
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -132,11 +132,9 @@ internal class TwillConversationSearch(
                 }
                 delay(SEARCH_DELAY_MILLIS)
                 isSearching = true
-                val result = try {
+                val result = catchingFailures {
                     search(text)
-                } catch (exception: CancellationException) {
-                    throw exception
-                } catch (exception: Exception) {
+                }.getOrElse {
                     emptyList()
                 }
                 hits = result

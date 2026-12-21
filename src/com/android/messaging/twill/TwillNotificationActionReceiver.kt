@@ -10,7 +10,6 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -80,11 +79,9 @@ class TwillNotificationActionReceiver : BroadcastReceiver() {
         // up to the time Android allows.
         val pending = goAsync()
         val job = entryPoint.appScope().launch(Dispatchers.IO) {
-            try {
+            catchingFailures {
                 work()
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
+            }.getOrElse { exception ->
                 LogUtil.w(TAG, "Notification action failed: ${exception.javaClass.simpleName}")
             }
         }

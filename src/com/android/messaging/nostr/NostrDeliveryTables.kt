@@ -3,6 +3,7 @@ package com.android.messaging.nostr
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import com.android.messaging.nostr.core.Event
+import com.android.messaging.nostr.core.nowSeconds
 
 /**
  * The parts of `nostr.db` that messages pass through on their way in and out: gift wraps not
@@ -26,7 +27,7 @@ internal class NostrDeliveryTables(
                 put("id", wrap.id)
                 put("event", wrap.toJson())
                 put("created_at", wrap.createdAt)
-                put("kept_at", System.currentTimeMillis() / 1000)
+                put("kept_at", nowSeconds())
             },
             SQLiteDatabase.CONFLICT_IGNORE,
         )
@@ -51,7 +52,7 @@ internal class NostrDeliveryTables(
 
     /** Gives up on gift wraps the signer app never opened in [seconds]. */
     fun dropWrapsKeptFor(seconds: Long) {
-        val before = System.currentTimeMillis() / 1000 - seconds
+        val before = nowSeconds() - seconds
         database().delete("kept_wraps", "kept_at < ?", arrayOf(before.toString()))
     }
 
@@ -110,15 +111,16 @@ internal class NostrDeliveryTables(
     ).use { cursor ->
         buildList {
             while (cursor.moveToNext()) {
-                val event = Event.parse(cursor.getString(0)) ?: continue
+                fun column(name: String) = cursor.getColumnIndexOrThrow(name)
+                val event = Event.parse(cursor.getString(column("event"))) ?: continue
                 add(
                     OutgoingWrap(
                         event = event,
-                        rumorId = cursor.getString(1),
-                        recipient = cursor.getString(2),
-                        isOwnCopy = cursor.getInt(3) == 1,
-                        isReleased = cursor.getInt(4) == 1,
-                        queuedAt = cursor.getLong(5),
+                        rumorId = cursor.getString(column("rumor_id")),
+                        recipient = cursor.getString(column("recipient")),
+                        isOwnCopy = cursor.getInt(column("own_copy")) == 1,
+                        isReleased = cursor.getInt(column("released")) == 1,
+                        queuedAt = cursor.getLong(column("queued_at")),
                     ),
                 )
             }

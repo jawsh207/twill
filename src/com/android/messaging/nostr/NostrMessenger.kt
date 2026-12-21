@@ -28,6 +28,7 @@ import com.android.messaging.twill.TwillError
 import com.android.messaging.twill.TwillNotificationMessage
 import com.android.messaging.twill.TwillNotifications
 import com.android.messaging.twill.TwillProtocolId
+import com.android.messaging.twill.catchingFailures
 import com.android.messaging.util.LogUtil
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -37,7 +38,6 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -199,11 +199,9 @@ internal class NostrMessenger @Inject constructor(
      */
     suspend fun resolveIdentifier(input: String): String? = withContext(Dispatchers.IO) {
         val cleaned = input.trim().removePrefix("nostr:")
-        val pubKey = try {
+        val pubKey = catchingFailures {
             Nip19.publicKey(cleaned) ?: nip05Owner(cleaned)
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
+        }.getOrElse {
             null
         }
         pubKey?.takeIf { it.length == PUBKEY_HEX_LENGTH }
@@ -276,11 +274,9 @@ internal class NostrMessenger @Inject constructor(
                     isOutgoing = true,
                 ),
             )
-            try {
+            catchingFailures {
                 outbox.send(rumor, members, signer, expiryFor(chatKey))
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
+            }.getOrElse { exception ->
                 LogUtil.w(TAG, "Could not send reaction: ${exception.javaClass.simpleName}")
             }
         }
@@ -345,13 +341,13 @@ internal class NostrMessenger @Inject constructor(
 
         appScope.launch(Dispatchers.IO) {
             try {
-                val file = media.download(message.id, attachment)
-                store.setAttachmentLocalPath(message.id, file.absolutePath)
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                LogUtil.w(TAG, "Download failed: ${exception.javaClass.simpleName}")
-                _errors.tryEmit(TwillError.DownloadFailed)
+                catchingFailures {
+                    val file = media.download(message.id, attachment)
+                    store.setAttachmentLocalPath(message.id, file.absolutePath)
+                }.onFailure { exception ->
+                    LogUtil.w(TAG, "Download failed: ${exception.javaClass.simpleName}")
+                    _errors.tryEmit(TwillError.DownloadFailed)
+                }
             } finally {
                 downloadsInFlight.remove(message.id)
                 downloading.value = downloadsInFlight.toSet()
@@ -365,7 +361,7 @@ internal class NostrMessenger @Inject constructor(
             store.setGroupName(
                 chatKey = chatKey,
                 name = name.trim(),
-                atSeconds = System.currentTimeMillis() / 1000,
+                atSeconds = nowSeconds(),
                 isPendingSend = true,
             )
         }
@@ -382,31 +378,31 @@ internal class NostrMessenger @Inject constructor(
         refreshingProfiles.value = profileRequests.toSet()
         appScope.launch(Dispatchers.IO) {
             try {
-                if (!force && !isProfileStale(pubKey)) return@launch
-                val metadata = fetchNewestMetadata(pubKey)
-                if (metadata == null) {
+                catchingFailures {
+                    if (!force && !isProfileStale(pubKey)) return@launch
+                    val metadata = fetchNewestMetadata(pubKey)
+                    if (metadata == null) {
+                        profileFailures[pubKey] = System.currentTimeMillis()
+                        return@launch
+                    }
+                    profileFailures.remove(pubKey)
+                    val nip05 = metadata.optCleanString("nip05")
+                    store.upsertProfile(
+                        NostrProfile(
+                            pubKey = pubKey,
+                            name = metadata.optCleanString("display_name")
+                                ?: metadata.optCleanString("displayName")
+                                ?: metadata.optCleanString("name"),
+                            picture = metadata.optCleanString("picture")
+                                ?.takeIf { it.startsWith("https://", ignoreCase = true) },
+                            nip05 = nip05,
+                            isNip05Verified = nip05 != null && verifyNip05(nip05, pubKey),
+                        ),
+                    )
+                }.onFailure { exception ->
                     profileFailures[pubKey] = System.currentTimeMillis()
-                    return@launch
+                    LogUtil.w(TAG, "Profile fetch failed: ${exception.javaClass.simpleName}")
                 }
-                profileFailures.remove(pubKey)
-                val nip05 = metadata.optCleanString("nip05")
-                store.upsertProfile(
-                    NostrProfile(
-                        pubKey = pubKey,
-                        name = metadata.optCleanString("display_name")
-                            ?: metadata.optCleanString("displayName")
-                            ?: metadata.optCleanString("name"),
-                        picture = metadata.optCleanString("picture")
-                            ?.takeIf { it.startsWith("https://", ignoreCase = true) },
-                        nip05 = nip05,
-                        isNip05Verified = nip05 != null && verifyNip05(nip05, pubKey),
-                    ),
-                )
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                profileFailures[pubKey] = System.currentTimeMillis()
-                LogUtil.w(TAG, "Profile fetch failed: ${exception.javaClass.simpleName}")
             } finally {
                 profileRequests.remove(pubKey)
                 refreshingProfiles.value = profileRequests.toSet()
@@ -539,11 +535,9 @@ internal class NostrMessenger @Inject constructor(
                 isFile = target.attachment != null,
             )
             store.deleteForGood(messageId)
-            try {
+            catchingFailures {
                 outbox.send(rumor, members, signer, expiresAt = null)
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
+            }.getOrElse { exception ->
                 LogUtil.w(TAG, "Could not send deletion: ${exception.javaClass.simpleName}")
             }
         }
@@ -608,11 +602,9 @@ internal class NostrMessenger @Inject constructor(
         val members = NostrChatKey.members(chatKey)
         val placeholderId = "upload-" + System.nanoTime()
 
-        val prepared = try {
+        val prepared = catchingFailures {
             media.prepare(uri)
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
+        }.getOrElse { exception ->
             _errors.tryEmit(
                 if (exception.message ==
                     "File is too large"
@@ -644,7 +636,7 @@ internal class NostrMessenger @Inject constructor(
                 chatKey = chatKey,
                 senderPubKey = signer.pubkey,
                 content = "",
-                createdAtSeconds = System.currentTimeMillis() / 1000,
+                createdAtSeconds = nowSeconds(),
                 isOutgoing = true,
                 isRead = true,
                 status = NostrMessage.Status.Sending,
@@ -652,7 +644,7 @@ internal class NostrMessenger @Inject constructor(
             ),
         )
 
-        val result = try {
+        val result = catchingFailures {
             val url = media.upload(
                 encrypted = prepared.encrypted,
                 server = accountStore.mediaServer.value,
@@ -675,9 +667,7 @@ internal class NostrMessenger @Inject constructor(
                 ),
             )
             Triple(url, encryptedHash, rumor)
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
+        }.getOrElse { exception ->
             LogUtil.w(TAG, "Upload failed: ${exception.javaClass.simpleName}: ${exception.message}")
             _errors.tryEmit(TwillError.UploadFailed)
             store.updateStatus(placeholderId, NostrMessage.Status.Failed)
@@ -723,12 +713,10 @@ internal class NostrMessenger @Inject constructor(
         rumor: Draft,
         signer: Signer,
         expiresAt: Long?,
-    ): Boolean = try {
+    ): Boolean = catchingFailures {
         outbox.send(rumor, NostrChatKey.members(chatKey), signer, expiresAt)
         true
-    } catch (exception: CancellationException) {
-        throw exception
-    } catch (exception: Exception) {
+    }.getOrElse { exception ->
         LogUtil.w(TAG, "Could not seal message: ${exception.javaClass.simpleName}")
         store.updateStatus(rumor.id, NostrMessage.Status.Failed)
         false
@@ -826,12 +814,10 @@ internal class NostrMessenger @Inject constructor(
         if (!pool.isOnline || !ownRelayList.isDue(relays)) return
         // Several relays added or removed in a row are published once, as the last of them.
         delay(EDIT_SETTLE_MILLIS)
-        try {
+        catchingFailures {
             val signer = signerProvider.signer() ?: return
             ownRelayList.sync(relays, signer)?.let { accountStore.replaceRelays(it) }
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
+        }.getOrElse { exception ->
             LogUtil.w(TAG, "Could not publish DM relay list: ${exception.javaClass.simpleName}")
         }
     }
@@ -869,15 +855,13 @@ internal class NostrMessenger @Inject constructor(
             refusedWraps += id
             return
         }
-        try {
+        catchingFailures {
             when (opened) {
                 is OpenedWrap.Message -> receive(opened, me)
                 is OpenedWrap.Invalid -> LogUtil.w(TAG, "Dropped a gift wrap: ${opened.reason}")
                 OpenedWrap.SignerUnavailable -> Unit
             }
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
+        }.getOrElse { exception ->
             // Opened but not stored (the phone is full, say): keep it and try again later.
             LogUtil.w(TAG, "Could not store message: ${exception.javaClass.simpleName}")
             refusedWraps += id
@@ -1024,7 +1008,7 @@ internal class NostrMessenger @Inject constructor(
     private suspend fun chatTitle(chatKey: String): String {
         if (!NostrChatKey.isGroup(chatKey)) return nameOf(chatKey)
         store.group(chatKey).first().name?.let { return it }
-        return NostrChatKey.members(chatKey).take(3).map { nameOf(it) }.joinToString(", ")
+        return NostrChatKey.members(chatKey).take(TITLE_NAMES).map { nameOf(it) }.joinToString(", ")
     }
 
     fun normalizedRelays(urls: List<String>): List<String> =
@@ -1040,6 +1024,9 @@ internal class NostrMessenger @Inject constructor(
         const val TAG = "NostrMessenger"
         const val PROFILE_RETRY_MILLIS = 10 * 60 * 1000L
         const val PUBKEY_HEX_LENGTH = 64
+
+        /** A group without a name is called after this many of its people. */
+        const val TITLE_NAMES = 3
         const val FETCH_TIMEOUT_MILLIS = 8_000L
         const val ONE_SHOT_SYNC_TIMEOUT_MILLIS = 25_000L
         const val PROFILE_MAX_AGE_MILLIS = 24 * 60 * 60 * 1000L

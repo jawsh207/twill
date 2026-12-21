@@ -142,12 +142,13 @@ internal fun TwillZapSheet(
 
 /** 21, 100, 500, 1k, 5k. */
 private fun compact(sats: Long): String = when {
-    sats >= 1000 && sats % 1000 == 0L -> "${sats / 1000}k"
+    sats >= THOUSAND && sats % THOUSAND == 0L -> "${sats / THOUSAND}k"
     else -> sats.toString()
 }
 
 private const val PREFS_NAME = "nostr_zaps"
 private const val KEY_DEFAULT_AMOUNT = "default_amount"
 private const val DEFAULT_SATS = 100L
+private const val THOUSAND = 1_000L
 private const val MAX_DIGITS = 9
 private val PRESETS = listOf(21L, 100L, 500L, 1000L, 5000L)

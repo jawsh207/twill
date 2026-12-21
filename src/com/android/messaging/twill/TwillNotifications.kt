@@ -364,14 +364,17 @@ internal object TwillNotifications {
                 .addPerson(person)
         }
         builder.setBubbleMetadata(metadata).setOnlyAlertOnce(true).setSilent(true)
-        return try {
+        return catchingFailures {
             NotificationManagerCompat.from(context).notify(tag, id, builder.build())
             BubbleResult.Opened
-        } catch (exception: SecurityException) {
-            BubbleResult.NotAllowed
-        } catch (exception: RuntimeException) {
-            LogUtil.w(TAG, "Could not bubble chat: ${exception.javaClass.simpleName}")
-            BubbleResult.Failed
+        }.getOrElse { exception ->
+            // Notifications turned off; anything else is the system refusing this bubble.
+            if (exception is SecurityException) {
+                BubbleResult.NotAllowed
+            } else {
+                LogUtil.w(TAG, "Could not bubble chat: ${exception.javaClass.simpleName}")
+                BubbleResult.Failed
+            }
         }
     }
 
@@ -401,12 +404,11 @@ internal object TwillNotifications {
     const val BUBBLE_HEIGHT_DP = 600
 
     private fun post(manager: NotificationManagerCompat, tag: String, notification: Notification) {
-        try {
-            manager.notify(tag, 0, notification)
-        } catch (exception: SecurityException) {
-            // Notification permission was revoked.
-        } catch (exception: RuntimeException) {
-            LogUtil.w(TAG, "Could not post notification: ${exception.javaClass.simpleName}")
+        catchingFailures { manager.notify(tag, 0, notification) }.onFailure { exception ->
+            // A revoked notification permission needs no note.
+            if (exception !is SecurityException) {
+                LogUtil.w(TAG, "Could not post notification: ${exception.javaClass.simpleName}")
+            }
         }
     }
 
@@ -463,9 +465,13 @@ internal object TwillNotifications {
         return IconCompat.createWithAdaptiveBitmap(output)
     }
 
+    /** Nostr's purple and a neutral grey, around avatars in notifications. */
+    private val NOSTR_RING = Color.rgb(0x8E, 0x30, 0xEB)
+    private val DELTA_CHAT_RING = Color.rgb(0x9E, 0x9E, 0x9E)
+
     private fun ringColor(protocol: TwillProtocolId) = when (protocol) {
-        TwillProtocolId.Nostr -> Color.rgb(0x8E, 0x30, 0xEB)
-        TwillProtocolId.DeltaChat -> Color.rgb(0x9E, 0x9E, 0x9E)
+        TwillProtocolId.Nostr -> NOSTR_RING
+        TwillProtocolId.DeltaChat -> DELTA_CHAT_RING
     }
 
     private const val RING_ICON_SIZE = 288

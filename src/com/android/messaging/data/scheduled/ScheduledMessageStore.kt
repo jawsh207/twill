@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.android.messaging.data.conversation.model.ConversationId
 import com.android.messaging.data.conversation.model.ParticipantId
+import com.android.messaging.util.LogUtil
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
@@ -109,6 +110,8 @@ internal class ScheduledMessageStore @Inject constructor(
                 .mapNotNull { index -> array.optJSONObject(index)?.toScheduledMessage() }
                 .sortedBy { it.sendAtMillis }
         } catch (exception: JSONException) {
+            // Unreadable, so every scheduled message would be lost without a word.
+            LogUtil.w(TAG, "Scheduled messages unreadable: ${exception.message}")
             emptyList()
         }
     }
@@ -146,6 +149,7 @@ internal class ScheduledMessageStore @Inject constructor(
     }
 
     private companion object {
+        const val TAG = "ScheduledMessages"
         const val PREFS_NAME = "scheduled_messages"
         const val KEY_MESSAGES = "messages"
         const val FIELD_ID = "id"
