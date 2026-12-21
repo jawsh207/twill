@@ -727,7 +727,6 @@ internal class DeltaChatProtocol @Inject constructor(
     override fun setKeepConnectedInBackground(enabled: Boolean) {
         keepConnectedInBackground.value = enabled
     }
-
 }
 
 private const val PER_MILLE = 1000

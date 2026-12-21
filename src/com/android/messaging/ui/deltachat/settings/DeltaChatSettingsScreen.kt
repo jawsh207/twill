@@ -137,7 +137,10 @@ internal fun DeltaChatSettingsScreen(
 }
 
 /** Whether Twill may post notifications ([isAllowed]), and a way to turn them on. */
-private class DeltaChatNotifications(val isAllowed: Boolean, val fix: () -> Unit)
+private class DeltaChatNotifications(
+    val isAllowed: Boolean,
+    val fix: () -> Unit,
+)
 
 /**
  * Notifications for this page: Twill only gets the permission automatically as the default
