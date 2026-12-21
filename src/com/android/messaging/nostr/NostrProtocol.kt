@@ -138,13 +138,16 @@ internal class NostrProtocol @Inject constructor(
                 title = title,
                 subtitle = when {
                     isGroup -> context.getString(R.string.nostr_group_subtitle, members.size + 1)
+
+                    // Under the person's name, never in place of it: anyone can send any subject.
+                    group.name != null -> context.getString(R.string.nostr_chat_topic, group.name)
                     peer?.isVerified == true -> peer.detail.orEmpty()
                     else -> context.getString(
                         R.string.nostr_chat_subtitle,
                         NostrSignerProvider.shortNpub(chatId),
                     )
                 },
-                isSubtitleVerified = !isGroup && peer?.isVerified == true,
+                isSubtitleVerified = !isGroup && group.name == null && peer?.isVerified == true,
                 avatar = TwillAvatar(
                     name = title,
                     ref = if (isGroup) null else peer?.avatar?.ref,
@@ -166,6 +169,7 @@ internal class NostrProtocol @Inject constructor(
 
     override fun onChatOpened(chatId: String) {
         NostrChatKey.members(chatId).forEach { messenger.refreshProfile(it) }
+        messenger.prepareChat(chatId)
     }
 
     override fun send(chatId: String, text: String) = messenger.send(chatKey = chatId, text = text)
@@ -182,7 +186,7 @@ internal class NostrProtocol @Inject constructor(
         messenger.sendNow(chatKey = chatId, text = text)
 
     override suspend fun deleteMessages(chatId: String, messageIds: List<String>) =
-        withContext(Dispatchers.IO) { messageIds.forEach(store::deleteMessage) }
+        withContext(Dispatchers.IO) { messageIds.forEach(store::deleteForGood) }
 
     override val canDeleteForEveryone: Boolean get() = true
 
@@ -297,12 +301,18 @@ internal class NostrProtocol @Inject constructor(
             ?: return TwillGroupResult.Invalid(emptyList())
         val resolved = typedEntries.map { entry -> entry to startChat(entry) }
         val invalid = resolved.filter { it.second == null }.map { it.first }
-        if (invalid.isNotEmpty()) return TwillGroupResult.Invalid(invalid)
         val members = (contactIds + resolved.mapNotNull { it.second }).distinct()
-        if (members.isEmpty()) return TwillGroupResult.Invalid(emptyList())
-        val chatKey = NostrChatKey.forParticipants(participants = members, me = me)
-        if (name.isNotBlank() && NostrChatKey.isGroup(chatKey)) messenger.renameGroup(chatKey, name)
-        return TwillGroupResult.Created(chatKey)
+        return when {
+            invalid.isNotEmpty() -> TwillGroupResult.Invalid(invalid)
+            members.isEmpty() -> TwillGroupResult.Invalid(emptyList())
+            else -> {
+                val chatKey = NostrChatKey.forParticipants(participants = members, me = me)
+                if (name.isNotBlank() && NostrChatKey.isGroup(chatKey)) {
+                    messenger.renameGroup(chatKey, name)
+                }
+                TwillGroupResult.Created(chatKey)
+            }
+        }
     }
 
     override suspend fun loadAvatar(ref: String): Bitmap? =
@@ -376,6 +386,9 @@ internal class NostrProtocol @Inject constructor(
     companion object {
         private const val MAX_SUGGESTIONS = 8
 
+        /** Names shown in an untitled group's title before "+ more". */
+        private const val SHOWN_NAMES = 3
+
         /** A conversation's title: its name, or members' names, or short npubs. */
         fun conversationTitle(conversation: NostrConversation): String {
             conversation.displayName?.let { return it }
@@ -389,8 +402,8 @@ internal class NostrProtocol @Inject constructor(
         }
 
         private fun joinNames(names: List<String>): String = when {
-            names.size <= 3 -> names.joinToString(", ")
-            else -> names.take(3).joinToString(", ") + " +" + (names.size - 3)
+            names.size <= SHOWN_NAMES -> names.joinToString(", ")
+            else -> names.take(SHOWN_NAMES).joinToString(", ") + " +" + (names.size - SHOWN_NAMES)
         }
     }
 }

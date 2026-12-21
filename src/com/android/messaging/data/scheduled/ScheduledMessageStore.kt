@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.android.messaging.data.conversation.model.ConversationId
 import com.android.messaging.data.conversation.model.ParticipantId
+import com.android.messaging.util.LogUtil
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
@@ -109,6 +110,8 @@ internal class ScheduledMessageStore @Inject constructor(
                 .mapNotNull { index -> array.optJSONObject(index)?.toScheduledMessage() }
                 .sortedBy { it.sendAtMillis }
         } catch (exception: JSONException) {
+            // Unreadable, so every scheduled message would be lost without a word.
+            LogUtil.w(TAG, "Scheduled messages unreadable: ${exception.message}")
             emptyList()
         }
     }
@@ -120,7 +123,7 @@ internal class ScheduledMessageStore @Inject constructor(
                 JSONObject()
                     .put(FIELD_ID, message.id)
                     .put(FIELD_CONVERSATION_ID, message.conversationId.value)
-                    .put(FIELD_SELF_PARTICIPANT_ID, message.selfParticipantId?.value ?: "")
+                    .put(FIELD_SELF_PARTICIPANT_ID, message.selfParticipantId?.value.orEmpty())
                     .put(FIELD_TEXT, message.messageText)
                     .put(FIELD_SUBJECT, message.subjectText)
                     .put(FIELD_SEND_AT, message.sendAtMillis),
@@ -146,6 +149,7 @@ internal class ScheduledMessageStore @Inject constructor(
     }
 
     private companion object {
+        const val TAG = "ScheduledMessages"
         const val PREFS_NAME = "scheduled_messages"
         const val KEY_MESSAGES = "messages"
         const val FIELD_ID = "id"

@@ -31,12 +31,15 @@ internal object NostrDefaults {
 
     /**
      * Search relays until the user changes them: they answer NIP-50 people search (when that
-     * is on) and, as indexers, hold profiles and follow lists.
+     * is on) and, as indexers, hold profiles, follow lists and the lists of relays people
+     * receive messages on. The last two are only indexers.
      */
     val SEARCH_RELAYS = listOf(
         "wss://relay.nostr.band",
         "wss://search.nos.today",
         "wss://relay.noswhere.com",
+        "wss://purplepag.es",
+        "wss://indexer.coracle.social",
     )
 
     /** Package of the Amber signer app. */

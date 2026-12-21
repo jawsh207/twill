@@ -4,6 +4,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import com.android.messaging.R
 import com.android.messaging.data.conversation.model.ParticipantId
@@ -128,8 +131,11 @@ internal class ParticipantsListTest : ConversationSettingsTestBase() {
     }
 
     private fun clickParticipantRow(participantId: ParticipantId) {
+        val tag = conversationSettingsParticipantRowTestTag(participantId)
+        // The list is lazy: a row below the fold isn't composed until the list scrolls to it.
+        composeTestRule.onNode(hasScrollAction()).performScrollToNode(hasTestTag(tag))
         composeTestRule
-            .onNodeWithTag(testTag = conversationSettingsParticipantRowTestTag(participantId))
+            .onNodeWithTag(testTag = tag)
             .performScrollTo()
             .assertIsDisplayed()
             .performClick()

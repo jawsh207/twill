@@ -8,7 +8,6 @@ import android.util.LruCache
 import com.android.messaging.R
 import com.android.messaging.di.core.ApplicationCoroutineScope
 import com.android.messaging.twill.TwillAppVisibility
-import com.android.messaging.twill.TwillAttachment
 import com.android.messaging.twill.TwillAvatar
 import com.android.messaging.twill.TwillChat
 import com.android.messaging.twill.TwillChatDetails
@@ -24,16 +23,14 @@ import com.android.messaging.twill.TwillNotifications
 import com.android.messaging.twill.TwillProtocol
 import com.android.messaging.twill.TwillProtocolId
 import com.android.messaging.twill.TwillProtocolText
-import com.android.messaging.twill.TwillQuote
-import com.android.messaging.twill.TwillReaction
 import com.android.messaging.twill.TwillSearchHit
+import com.android.messaging.twill.catchingFailures
 import com.android.messaging.util.LogUtil
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -59,12 +56,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * Delta Chat (chatmail) as one of Twill's protocols, backed by the official core over
@@ -124,23 +117,36 @@ internal class DeltaChatProtocol @Inject constructor(
     /** Bumped when the user's own profile or settings changed. */
     private val profileVersion = MutableStateFlow(0L)
 
-    /**
-     * Loaded messages by message id, so a refresh only fetches messages that are new or that
-     * an event said changed. Events evict entries; nothing else does, besides size.
-     */
-    private class CachedMessage(
-        val message: TwillMessage,
-        val state: Int,
-        val isDownloading: Boolean,
-    )
+    private val messageCache = LruCache<Int, DeltaChatCachedMessage>(MESSAGE_CACHE_SIZE)
+    private val search = DeltaChatSearch(rpc, account = ::account)
+    private val _configureProgress = MutableStateFlow<Int?>(null)
 
-    private val messageCache = LruCache<Int, CachedMessage>(MESSAGE_CACHE_SIZE)
+    /** Setting up and changing the user's profile, for Delta Chat Settings. */
+    val profile = DeltaChatProfile(
+        rpc = rpc,
+        accountStore = accountStore,
+        configureProgress = _configureProgress,
+        account = ::account,
+        onChanged = {
+            listChanged()
+            profileVersion.value += 1
+        },
+        onRemoved = {
+            messageCache.evictAll()
+            listChanged()
+        },
+    )
+    private val notifier = DeltaChatNotifier(
+        context = context,
+        rpc = rpc,
+        visibility = visibility,
+        icon = text.notificationIcon,
+        account = ::account,
+    )
 
     private val keepConnectedInBackground = MutableStateFlow(false)
     private val _downloading = MutableStateFlow<Set<String>>(emptySet())
     private val _errors = MutableSharedFlow<TwillError>(extraBufferCapacity = 8)
-    private val _configureProgress = MutableStateFlow<Int?>(null)
-    private val setupMutex = Mutex()
     private var isInstalled = false
 
     override val downloading: StateFlow<Set<String>> = _downloading.asStateFlow()
@@ -195,7 +201,7 @@ internal class DeltaChatProtocol @Inject constructor(
         }
     }
 
-    private suspend fun account(): Int =
+    private fun account(): Int =
         accountStore.accountId.value ?: throw DeltaChatRpcException("No Delta Chat profile")
 
     private fun onEvent(event: DeltaChatEvent) {
@@ -204,13 +210,14 @@ internal class DeltaChatProtocol @Inject constructor(
         val msgId = event.data2
         when (event.id) {
             DeltaChatEvents.CONFIGURE_PROGRESS -> {
-                _configureProgress.value = event.data1.takeIf { it in 1..999 }
+                // Per mille; 0 means it failed and 1000 that it's done, neither shown as progress.
+                _configureProgress.value = event.data1.takeIf { it in 1 until PER_MILLE }
             }
 
             DeltaChatEvents.INCOMING_MSG -> {
                 listChanged()
                 chatChanged(chatId, affectsDetails = false)
-                appScope.launch(Dispatchers.IO) { notify(chatId, msgId) }
+                appScope.launch(Dispatchers.IO) { notifier.notify(chatId, msgId) }
             }
 
             DeltaChatEvents.MSGS_CHANGED, DeltaChatEvents.MSG_DELIVERED,
@@ -262,48 +269,6 @@ internal class DeltaChatProtocol @Inject constructor(
         chatChanges.tryEmit(ChatChange(chatId, affectsDetails))
     }
 
-    private suspend fun notify(chatId: Int, msgId: Int) {
-        if (visibility.isViewing(id, chatId.toString())) return
-        try {
-            val account = account()
-            if (rpc.call("is_chat_muted", account, chatId) == true) return
-            val info = rpc.callObject("get_message_notification_info", account, msgId)
-            val message = rpc.callObject("get_messages", account, listOf(msgId))
-                .optJSONObject(msgId.toString())
-            val sender = message?.optJSONObject("sender")
-            val chat = rpc.callObject("get_full_chat_by_id", account, chatId)
-            val isGroup = chat.optString("chatType") != "Single"
-            val senderName = sender?.optString("displayName")?.takeIf { it.isNotBlank() }
-                ?: info.optStringOrNull("summaryPrefix")?.takeIf { it.isNotBlank() }
-                ?: info.optString("chatName")
-            TwillNotifications.showMessage(
-                context = context,
-                protocol = id,
-                icon = text.notificationIcon,
-                chatId = chatId.toString(),
-                title = info.optString("chatName"),
-                isGroup = isGroup,
-                chatPicture = chat.optStringOrNull("profileImage")
-                    ?.let { TwillImages.loadLocalAvatar(it) },
-                message = TwillNotificationMessage(
-                    id = msgId.toString(),
-                    senderKey = message?.optInt("fromId")?.toString() ?: senderName,
-                    senderName = senderName,
-                    senderPicture = sender?.optStringOrNull("profileImage")
-                        ?.let { TwillImages.loadLocalAvatar(it) },
-                    text = info.optString("summaryText"),
-                    timeMillis = message?.optLong("timestamp")?.takeIf { it > 0 }
-                        ?.let { it * 1000 }
-                        ?: System.currentTimeMillis(),
-                ),
-            )
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            LogUtil.w(TAG, "Notification failed: ${exception.javaClass.simpleName}")
-        }
-    }
-
     // ---- Shared inbox ----
 
     // Bursts of events (e.g. a sync) are coalesced into one reload.
@@ -317,53 +282,19 @@ internal class DeltaChatProtocol @Inject constructor(
         }
     }
 
-    private suspend fun loadChats(): List<TwillChat> = try {
+    private suspend fun loadChats(): List<TwillChat> = catchingFailures {
         val account = account()
         val entries = rpc.callArray("get_chatlist_entries", account, DC_GCL_NO_SPECIALS, null, null)
         if (entries.length() == 0) {
             emptyList()
         } else {
             val items = rpc.callObject("get_chatlist_items_by_entries", account, entries)
-            entries.ints().mapNotNull { chatId -> items.optJSONObject(chatId.toString())?.toChat() }
+            entries.ints().mapNotNull { chatId ->
+                items.optJSONObject(chatId.toString())?.toChat(id)
+            }
         }
-    } catch (exception: CancellationException) {
-        throw exception
-    } catch (exception: Exception) {
+    }.getOrElse {
         emptyList()
-    }
-
-    private fun JSONObject.toChat(): TwillChat? {
-        if (optString("kind") != "ChatListItem") return null
-        val chatId = optInt("id")
-        val name = optString("name")
-        val isGroup = optString("chatType") != "Single"
-        val status = optInt("summaryStatus")
-        val isOutgoing = status in OUTGOING_STATES
-        val senderLabel = optString("summaryText1")
-        return TwillChat(
-            protocol = id,
-            chatId = chatId.toString(),
-            title = name,
-            avatar = TwillAvatar(
-                name = name,
-                ref = optStringOrNull("avatarPath"),
-                isGroup = isGroup
-            ),
-            isGroup = isGroup,
-            isPinned = optBoolean("isPinned"),
-            unreadCount = optInt("freshMessageCounter"),
-            lastMessage = TwillMessage(
-                id = optInt("lastMessageId").toString(),
-                chatId = chatId.toString(),
-                senderId = "",
-                text = optString("summaryText2"),
-                timeMillis = optLong("lastUpdated"),
-                isOutgoing = isOutgoing,
-                status = stateToStatus(status, isOutgoing),
-            ),
-            lastSenderName = senderLabel.takeIf { isGroup && !isOutgoing && it.isNotBlank() },
-            isRequest = optBoolean("isContactRequest"),
-        )
     }
 
     /** Changes that concern [chatId], starting with one that triggers the first load. */
@@ -381,155 +312,37 @@ internal class DeltaChatProtocol @Inject constructor(
 
     /** The core's own chat search; ranks come from the chat's message order (newest last). */
     override suspend fun searchMessages(chatId: String, query: String): List<TwillSearchHit> =
-        withContext(Dispatchers.IO) {
-            try {
-                val account = account()
-                val chat = chatId.toInt()
-                val found = rpc.callArray("search_messages", account, query, chat).ints().toSet()
-                if (found.isEmpty()) return@withContext emptyList()
-                val ids = rpc.callArray("get_message_ids", account, chat, false, false).ints()
-                ids.withIndex()
-                    .filter { it.value in found }
-                    .asReversed()
-                    .map { TwillSearchHit(it.value.toString(), ids.size - it.index) }
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                emptyList()
-            }
-        }
+        search.inChat(chatId, query)
 
-    /** The core's search across all chats: newest first, at most [MAX_GLOBAL_HITS]. */
     override suspend fun searchAllMessages(query: String): List<TwillMessageHit> =
-        withContext(Dispatchers.IO) {
-            try {
-                if (!isEnabled.value) return@withContext emptyList()
-                val account = account()
-                val ids = rpc.callArray("search_messages", account, query, null).ints()
-                if (ids.isEmpty()) return@withContext emptyList()
-                // Across all chats the core returns the newest first.
-                val newest = ids.take(MAX_GLOBAL_HITS)
-                val loaded = rpc.callObject("get_messages", account, newest)
-                newest.mapNotNull { msgId ->
-                    loaded.optJSONObject(msgId.toString())
-                        ?.takeIf { it.optString("kind").equals("message", ignoreCase = true) }
-                        ?.takeIf { !it.optBoolean("isInfo") }
-                        ?.let { message ->
-                            TwillMessageHit(
-                                chatId = message.optInt("chatId").toString(),
-                                messageId = msgId.toString(),
-                                text = message.optString("text"),
-                                timeMillis = message.optLong("timestamp") * 1000,
-                                isOutgoing = message.optInt("fromId") == DC_CONTACT_ID_SELF,
-                            )
-                        }
-                }.sortedByDescending { it.timeMillis }
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                emptyList()
-            }
-        }
+        if (isEnabled.value) search.everywhere(query) else emptyList()
 
     /** The last [limit] messages; only messages missing from the cache are fetched. */
-    private suspend fun loadMessages(chatId: Int, limit: Int): List<TwillMessage> = try {
-        val account = account()
-        val ids = rpc.callArray("get_message_ids", account, chatId, false, false).ints()
-            .takeLast(limit)
-        ids.filter { messageCache.get(it) == null }
-            .chunked(FETCH_CHUNK)
-            .forEach { chunk ->
-                val loaded = rpc.callObject("get_messages", account, chunk)
-                chunk.forEach { msgId ->
-                    loaded.optJSONObject(msgId.toString())
-                        // MessageLoadResult is tagged in camelCase: "message" or "loadingError".
-                        ?.takeIf { it.optString("kind").equals("message", ignoreCase = true) }
-                        ?.let { messageCache.put(msgId, it.toCached()) }
+    private suspend fun loadMessages(chatId: Int, limit: Int): List<TwillMessage> =
+        catchingFailures {
+            val account = account()
+            val ids = rpc.callArray("get_message_ids", account, chatId, false, false).ints()
+                .takeLast(limit)
+            ids.filter { messageCache.get(it) == null }
+                .chunked(FETCH_CHUNK)
+                .forEach { chunk ->
+                    val loaded = rpc.callObject("get_messages", account, chunk)
+                    chunk.forEach { msgId ->
+                        loaded.optJSONObject(msgId.toString())
+                            // MessageLoadResult is tagged in camelCase: "message" or
+                            // "loadingError".
+                            ?.takeIf { it.optString("kind").equals("message", ignoreCase = true) }
+                            ?.let { messageCache.put(msgId, it.toCached()) }
+                    }
                 }
-            }
-        val cached = ids.mapNotNull { messageCache.get(it) }
-        val idSet = ids.map(Int::toString).toSet()
-        _downloading.value = (_downloading.value - idSet) +
-            cached.filter { it.isDownloading }.map { it.message.id }
-        cached.map { it.message }
-    } catch (exception: CancellationException) {
-        throw exception
-    } catch (exception: Exception) {
-        emptyList()
-    }
-
-    /** The core's summary of a message's reactions: each emoji, its count, and whether ours. */
-    private fun reactionsOf(message: JSONObject): List<TwillReaction> {
-        val list = message.optJSONObject("reactions")?.optJSONArray("reactions")
-            ?: return emptyList()
-        return (0 until list.length()).mapNotNull { index ->
-            val reaction = list.optJSONObject(index) ?: return@mapNotNull null
-            TwillReaction(
-                emoji = reaction.optString("emoji").ifBlank { return@mapNotNull null },
-                count = reaction.optInt("count"),
-                isMine = reaction.optBoolean("isFromSelf"),
-            )
-        }.sortedByDescending { it.count }
-    }
-
-    /**
-     * The file's type. Voice and audio messages always count as audio, so they play in the
-     * chat whichever client recorded them (some name WebM or Ogg recordings as video).
-     */
-    private fun mimeOf(message: JSONObject): String? {
-        val mime = message.optStringOrNull("fileMime")
-        val viewType = message.optString("viewType")
-        if (viewType != "Voice" && viewType != "Audio") return mime
-        if (mime?.startsWith("audio/") == true) return mime
-        return "audio/" + (mime?.substringAfter('/', "")?.ifBlank { null } ?: "mp4")
-    }
-
-    private fun JSONObject.toCached(): CachedMessage {
-        val fromId = optInt("fromId")
-        val isOutgoing = fromId == DC_CONTACT_ID_SELF
-        val file = optStringOrNull("file")
-        val downloadState = optString("downloadState")
-        val state = optInt("state")
-        return CachedMessage(
-            message = TwillMessage(
-                id = optInt("id").toString(),
-                chatId = optInt("chatId").toString(),
-                senderId = fromId.toString(),
-                text = optString("text"),
-                timeMillis = optLong("timestamp") * 1000,
-                isOutgoing = isOutgoing,
-                status = stateToStatus(state, isOutgoing),
-                isInfo = optBoolean("isInfo"),
-                replyToId = optJSONObject("quote")
-                    ?.takeIf { it.optString("kind") == "WithMessage" }
-                    ?.optInt("messageId")
-                    ?.takeIf { it > 0 }
-                    ?.toString(),
-                quote = optJSONObject("quote")?.let { quote ->
-                    TwillQuote(
-                        author = quote.optStringOrNull("overrideSenderName")
-                            ?: quote.optStringOrNull("authorDisplayName"),
-                        text = quote.optString("text"),
-                    )
-                },
-                reactions = reactionsOf(this),
-                attachment = when {
-                    file != null || downloadState == "Available" -> TwillAttachment(
-                        mimeType = mimeOf(this),
-                        fileName = optStringOrNull("fileName"),
-                        size = optLong("fileBytes").takeIf { it > 0 },
-                        width = optInt("dimensionsWidth").takeIf { it > 0 },
-                        height = optInt("dimensionsHeight").takeIf { it > 0 },
-                        localPath = file.takeIf { downloadState == "Done" },
-                    )
-
-                    else -> null
-                },
-            ),
-            state = state,
-            isDownloading = downloadState == "InProgress",
-        )
-    }
+            val cached = ids.mapNotNull { messageCache.get(it) }
+            val idSet = ids.map(Int::toString).toSet()
+            _downloading.value = (_downloading.value - idSet) +
+                cached.filter { it.isDownloading }.map { it.message.id }
+            cached.map { it.message }
+        }.getOrElse {
+            emptyList()
+        }
 
     override fun details(chatId: String): Flow<TwillChatDetails> {
         val id = chatId.toInt()
@@ -538,7 +351,7 @@ internal class DeltaChatProtocol @Inject constructor(
             .flowOn(Dispatchers.IO)
     }
 
-    private suspend fun loadDetails(chatId: Int): TwillChatDetails = try {
+    private suspend fun loadDetails(chatId: Int): TwillChatDetails = catchingFailures {
         val account = account()
         val chat = rpc.callObject("get_full_chat_by_id", account, chatId)
         val isGroup = chat.optString("chatType") != "Single"
@@ -571,9 +384,7 @@ internal class DeltaChatProtocol @Inject constructor(
             isEncrypted = chat.optBoolean("isEncrypted"),
             members = members,
         )
-    } catch (exception: CancellationException) {
-        throw exception
-    } catch (exception: Exception) {
+    }.getOrElse {
         TwillChatDetails(
             chatId = chatId.toString(),
             title = "",
@@ -594,16 +405,6 @@ internal class DeltaChatProtocol @Inject constructor(
         return ids.mapNotNull { contactId ->
             contacts.optJSONObject(contactId.toString())?.toMember()
         }.associateBy { it.id }
-    }
-
-    private fun JSONObject.toMember(): TwillMember {
-        val name = optString("displayName").ifBlank { optString("address") }
-        return TwillMember(
-            id = optInt("id").toString(),
-            name = name,
-            detail = optStringOrNull("address"),
-            avatar = TwillAvatar(name = name, ref = optStringOrNull("profileImage")),
-        )
     }
 
     override fun send(chatId: String, text: String) = launchCall(
@@ -643,7 +444,7 @@ internal class DeltaChatProtocol @Inject constructor(
         TwillError.UploadFailed,
         chatId
     ) { account ->
-        val copy = copyToCache(uri)
+        val copy = context.copyForDeltaChat(uri)
         try {
             val mime = context.contentResolver.getType(uri)
             rpc.call(
@@ -686,28 +487,6 @@ internal class DeltaChatProtocol @Inject constructor(
             // The core copies the file into its own storage.
             file.delete()
         }
-    }
-
-    private fun copyToCache(uri: Uri): File {
-        val name =
-            context.contentResolver.query(
-                uri,
-                arrayOf(OpenableColumns.DISPLAY_NAME),
-                null,
-                null,
-                null
-            )
-                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-                ?.replace('/', '_')
-                ?: "file"
-        val dir = File(context.cacheDir, "deltachat-outgoing/" + System.nanoTime()).apply {
-            mkdirs()
-        }
-        val target = File(dir, name)
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            target.outputStream().use { input.copyTo(it) }
-        } ?: throw DeltaChatRpcException("Can't read the file")
-        return target
     }
 
     override fun retry(message: TwillMessage) = launchCall(
@@ -858,11 +637,9 @@ internal class DeltaChatProtocol @Inject constructor(
     /** Runs [block] in the background; afterwards refreshes [chatId] and the chat list. */
     private fun launchCall(error: TwillError?, chatId: String?, block: suspend (Int) -> Unit) {
         appScope.launch(Dispatchers.IO) {
-            try {
+            catchingFailures {
                 block(account())
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
+            }.getOrElse { exception ->
                 LogUtil.w(TAG, "Call failed: ${exception.message}")
                 error?.let(_errors::tryEmit)
             }
@@ -878,7 +655,7 @@ internal class DeltaChatProtocol @Inject constructor(
      * email address (an unencrypted chat until both sides have exchanged keys).
      */
     override suspend fun startChat(input: String): String? = withContext(Dispatchers.IO) {
-        try {
+        catchingFailures {
             val account = account()
             val qr = runCatching { rpc.callObject("check_qr", account, input) }.getOrNull()
             val chatId = when (qr?.optString("kind")) {
@@ -888,7 +665,7 @@ internal class DeltaChatProtocol @Inject constructor(
                 "fprOk", "addr" -> rpc.callInt(
                     "create_chat_by_contact_id",
                     account,
-                    qr?.optInt("contactId") ?: return@withContext null,
+                    qr.optInt("contactId"),
                 )
 
                 else -> {
@@ -899,22 +676,18 @@ internal class DeltaChatProtocol @Inject constructor(
             }
             listChanged()
             chatId.toString()
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
+        }.getOrElse {
             null
         }
     }
 
     override suspend fun knownContacts(): List<TwillMember> = withContext(Dispatchers.IO) {
-        try {
+        catchingFailures {
             val account = account()
             val ids = rpc.callArray("get_contact_ids", account, 0, null).ints()
                 .filter { it != DC_CONTACT_ID_SELF }
             loadContacts(account, ids).values.sortedBy { it.name.lowercase() }
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
+        }.getOrElse {
             emptyList()
         }
     }
@@ -924,7 +697,7 @@ internal class DeltaChatProtocol @Inject constructor(
         contactIds: List<String>,
         typedEntries: List<String>,
     ): TwillGroupResult = withContext(Dispatchers.IO) {
-        try {
+        catchingFailures {
             val account = account()
             val groupName = name.ifBlank {
                 context.getString(R.string.deltachat_default_group_name)
@@ -935,9 +708,7 @@ internal class DeltaChatProtocol @Inject constructor(
             }
             listChanged()
             TwillGroupResult.Created(chatId.toString())
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
+        }.getOrElse {
             TwillGroupResult.Invalid(emptyList())
         }
     }
@@ -956,128 +727,21 @@ internal class DeltaChatProtocol @Inject constructor(
     override fun setKeepConnectedInBackground(enabled: Boolean) {
         keepConnectedInBackground.value = enabled
     }
-
-    // ---- Setup and profile, for Delta Chat Settings ----
-
-    /** Creates the core account Twill uses, or returns the existing one. */
-    private suspend fun ensureAccount(): Int {
-        accountStore.accountId.value?.let { return it }
-        val existing = rpc.callArray("get_all_account_ids").ints().firstOrNull()
-        val created = existing ?: rpc.callInt("add_account")
-        accountStore.setAccountId(created)
-        return created
-    }
-
-    /** Signs up for a new address on the chatmail server [server] (e.g. nine.testrun.org). */
-    suspend fun createProfile(displayName: String, server: String) =
-        setup(displayName) { account ->
-            val host = server.trim().removePrefix("https://").trimEnd('/')
-            rpc.call("add_transport_from_qr", account, "dcaccount:$host")
-        }
-
-    /** Uses a dcaccount: or dclogin: code (from a chatmail server's page or another app). */
-    suspend fun setupFromCode(displayName: String, code: String) =
-        setup(displayName) { account -> rpc.call("add_transport_from_qr", account, code.trim()) }
-
-    /** Uses an existing email account; servers are found automatically. */
-    suspend fun setupWithEmail(displayName: String, address: String, password: String) =
-        setup(displayName) { account ->
-            rpc.call(
-                "add_or_update_transport",
-                account,
-                mapOf("addr" to address.trim(), "password" to password),
-            )
-        }
-
-    private suspend fun setup(displayName: String, configure: suspend (Int) -> Unit) =
-        withContext(Dispatchers.IO) {
-            setupMutex.withLock {
-                rpc.start()
-                val account = ensureAccount()
-                if (displayName.isNotBlank()) {
-                    rpc.call("set_config", account, "displayname", displayName.trim())
-                }
-                _configureProgress.value = 0
-                try {
-                    configure(account)
-                } finally {
-                    _configureProgress.value = null
-                }
-                accountStore.setConfigured(true)
-                listChanged()
-                profileVersion.value += 1
-            }
-        }
-
-    suspend fun getConfig(key: String): String? = withContext(Dispatchers.IO) {
-        runCatching { rpc.call("get_config", account(), key) as? String }.getOrNull()
-    }
-
-    suspend fun setConfig(key: String, value: String?) = withContext(Dispatchers.IO) {
-        runCatching { rpc.call("set_config", account(), key, value) }
-        profileVersion.value += 1
-    }
-
-    /**
-     * The user's invite link, which others open or paste to start an encrypted chat; with
-     * [groupChatId], that group's invite link, which lets others join it.
-     */
-    suspend fun inviteLink(groupChatId: Int? = null): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            rpc.call("get_chat_securejoin_qr_code", account(), groupChatId) as? String
-        }.getOrNull()
-    }
-
-    /** Deletes the profile, its keys and all Delta Chat messages from this phone. */
-    suspend fun removeProfile() = withContext(Dispatchers.IO) {
-        val account = accountStore.accountId.value
-        accountStore.setConfigured(false)
-        if (account != null) {
-            runCatching { rpc.call("stop_io", account) }
-            runCatching { rpc.call("remove_account", account) }
-        }
-        accountStore.setAccountId(null)
-        messageCache.evictAll()
-        rpc.stop()
-        listChanged()
-    }
-
-    private fun stateToStatus(state: Int, isOutgoing: Boolean): TwillMessage.Status = when {
-        !isOutgoing -> TwillMessage.Status.Sent
-        state == DC_STATE_OUT_FAILED -> TwillMessage.Status.Failed
-        state == DC_STATE_OUT_MDN_RCVD -> TwillMessage.Status.Read
-        state == DC_STATE_OUT_DELIVERED -> TwillMessage.Status.Delivered
-        state == DC_STATE_OUT_PENDING -> TwillMessage.Status.Sending
-        state == DC_STATE_OUT_PREPARING -> TwillMessage.Status.Sending
-        else -> TwillMessage.Status.Sent
-    }
-
-    private fun JSONArray.ints(): List<Int> = (0 until length()).map { getInt(it) }
-
-    private fun JSONObject.optStringOrNull(name: String): String? =
-        if (has(name) && !isNull(name)) optString(name).takeIf { it.isNotEmpty() } else null
-
-    private companion object {
-        /** What Delta Chat for Android calls a voice recording. */
-        const val VOICE_FILE_NAME = "voice.m4a"
-        const val TAG = "DeltaChatProtocol"
-        const val DC_GCL_NO_SPECIALS = 0x02
-        const val DC_CONTACT_ID_SELF = 1
-        const val REPLY_SEND_TIMEOUT_MILLIS = 45_000L
-        const val DC_STATE_OUT_PREPARING = 18
-        const val DC_STATE_OUT_PENDING = 20
-        const val DC_STATE_OUT_FAILED = 24
-        const val DC_STATE_OUT_DELIVERED = 26
-        const val DC_STATE_OUT_MDN_RCVD = 28
-        const val DC_STATE_IN_SEEN = 16
-        val OUTGOING_STATES = 18..28
-        const val MESSAGE_CACHE_SIZE = 5_000
-        const val FETCH_CHUNK = 200
-        const val MAX_GLOBAL_HITS = 100
-        const val LIST_DEBOUNCE_MILLIS = 150L
-        const val CHAT_DEBOUNCE_MILLIS = 60L
-        const val BACKGROUND_FETCH_SECONDS = 20.0
-        const val SYNC_TIMEOUT_MILLIS = 30_000L
-        val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
-    }
 }
+
+private const val PER_MILLE = 1000
+
+/** What Delta Chat for Android calls a voice recording. */
+private const val VOICE_FILE_NAME = "voice.m4a"
+private const val TAG = "DeltaChatProtocol"
+private const val DC_GCL_NO_SPECIALS = 0x02
+private const val DC_CONTACT_ID_SELF = 1
+private const val REPLY_SEND_TIMEOUT_MILLIS = 45_000L
+private const val DC_STATE_IN_SEEN = 16
+private const val MESSAGE_CACHE_SIZE = 5_000
+private const val FETCH_CHUNK = 200
+private const val LIST_DEBOUNCE_MILLIS = 150L
+private const val CHAT_DEBOUNCE_MILLIS = 60L
+private const val BACKGROUND_FETCH_SECONDS = 20.0
+private const val SYNC_TIMEOUT_MILLIS = 30_000L
+private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")

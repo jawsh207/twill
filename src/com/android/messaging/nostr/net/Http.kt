@@ -10,6 +10,12 @@ import org.json.JSONObject
 internal object Http {
     private const val MAX_JSON = 256 * 1024
     private const val MAX_FILE = 64 * 1024 * 1024
+    private const val CONNECT_TIMEOUT_MS = 8_000
+    private const val READ_TIMEOUT_MS = 15_000
+
+    /** An upload can take a while to be stored and answered for. */
+    private const val UPLOAD_TIMEOUT_MS = 120_000
+    private val SUCCESS = 200..299
 
     /** Thrown for a server's error status, with the HTTP status. */
     class StatusException(
@@ -20,8 +26,8 @@ internal object Http {
     private fun open(url: String, followRedirects: Boolean): HttpURLConnection {
         require(url.startsWith("https://", ignoreCase = true)) { "only https is allowed" }
         return (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 8_000
-            readTimeout = 15_000
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
             instanceFollowRedirects = followRedirects
             setRequestProperty("User-Agent", "Twill")
         }
@@ -46,7 +52,7 @@ internal object Http {
      */
     private fun fetch(conn: HttpURLConnection, limit: Int): ByteArray = try {
         val code = conn.responseCode
-        if (code !in 200..299) {
+        if (code !in SUCCESS) {
             throw StatusException(code, conn.getHeaderField("X-Reason") ?: "HTTP $code")
         }
         read(conn, limit)
@@ -65,10 +71,11 @@ internal object Http {
     fun media(url: String, limit: Int): ByteArray? {
         val conn = open(url, true)
         return try {
-            if (conn.responseCode !in 200..299) return null
-            if (conn.contentType.orEmpty().startsWith("text/")) return null
-            read(conn, limit)
-        } catch (e: IOException) {
+            val isMedia = conn.responseCode in SUCCESS &&
+                !conn.contentType.orEmpty().startsWith("text/")
+            if (isMedia) read(conn, limit) else null
+        } catch (_: IOException) {
+            // Unreachable is what null means here.
             conn.disconnect()
             null
         }
@@ -79,7 +86,7 @@ internal object Http {
         val conn = open(url, true)
         conn.requestMethod = "PUT"
         conn.doOutput = true
-        conn.readTimeout = 120_000
+        conn.readTimeout = UPLOAD_TIMEOUT_MS
         conn.setFixedLengthStreamingMode(body.size)
         conn.setRequestProperty("Content-Type", type)
         headers.forEach { (name, value) -> conn.setRequestProperty(name, value) }

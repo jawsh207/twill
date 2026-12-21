@@ -964,13 +964,14 @@
     <string name="nostr_copy_nsec">Copy private key to back it up</string>
     <string name="nostr_nsec_copied">Private key copied. Store it somewhere safe and clear your clipboard</string>
     <string name="nostr_relays_header">Message relays</string>
-    <string name="nostr_relays_summary">Servers that carry your messages. They can\'t read them, but can see your IP address</string>
+    <string name="nostr_relays_summary">Servers that carry your messages. They can\'t read them, but can see your IP address. One to three is best. The list is shared with your other Nostr apps</string>
     <string name="nostr_add_relay">Add message relay</string>
     <string name="nostr_relays_section">Relays</string>
     <string name="nostr_add">Add</string>
     <string name="nostr_remove_relay">Remove relay</string>
     <string name="nostr_relay_invalid">That isn\'t a valid relay address</string>
     <string name="nostr_chat_subtitle">Nostr · %s</string>
+    <string name="nostr_chat_topic">Topic: <xliff:g id="topic">%s</xliff:g></string>
     <string name="nostr_chat_empty">Messages are end-to-end encrypted with Nostr (NIP-17). Say hello.</string>
     <string name="nostr_status_sending">Sending…</string>
     <string name="nostr_status_failed">Not sent. Tap to retry</string>
@@ -1030,6 +1031,8 @@
     <string name="nostr_upload_failed">Couldn\'t send the attachment. Check your media server in Nostr Settings</string>
     <string name="nostr_file_too_large">That file is too large. The limit is 25 MB</string>
     <string name="nostr_download_failed">Couldn\'t download the attachment</string>
+    <string name="nostr_no_message_relays">Not sent. Their Nostr app isn\'t set up to receive private messages yet</string>
+    <string name="nostr_not_everyone_reached">Not everyone in this group can get your message. Their Nostr app may not be set up for private messages</string>
     <string name="nostr_media_header">Media</string>
     <!-- Lightning invoices in messages (worded as in Struthio) -->
     <string name="twill_invoice_title">Lightning invoice</string>

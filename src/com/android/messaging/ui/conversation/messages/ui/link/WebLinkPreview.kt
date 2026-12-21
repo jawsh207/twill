@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.android.messaging.twill.catchingFailures
 import com.android.messaging.util.LogUtil
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -140,6 +141,10 @@ internal object WebLinkPreviewLoader {
     private const val MAX_IMAGE_BYTES = 2 * 1024 * 1024
     private const val TARGET_IMAGE_WIDTH = 720
     private const val MAX_REDIRECTS = 4
+    private const val MAX_TITLE_CHARS = 300
+    private const val MAX_DESCRIPTION_CHARS = 500
+    private val REDIRECTS = 300..399
+    private val SUCCESS = 200..299
 
     // Generic UA so sites serve their normal HTML with OG tags; nothing identifying is sent.
     private const val USER_AGENT = "Mozilla/5.0 (Linux; Android) LinkPreview"
@@ -154,23 +159,19 @@ internal object WebLinkPreviewLoader {
     private val cache = LruCache<String, Entry>(CACHE_SIZE)
     private val mutex = Mutex()
 
-    suspend fun load(url: String): WebLinkPreviewData? {
-        mutex.withLock {
-            when (val cached = cache.get(url)) {
-                is Entry.Loaded -> return cached.data
-                Entry.Failed -> return null
-                null -> Unit
-            }
+    suspend fun load(url: String): WebLinkPreviewData? =
+        when (val cached = mutex.withLock { cache.get(url) }) {
+            is Entry.Loaded -> cached.data
+            Entry.Failed -> null
+            null -> loadFresh(url)
         }
 
+    /** Fetches [url]'s preview and remembers it, or that there is none. */
+    private suspend fun loadFresh(url: String): WebLinkPreviewData? {
         val result = withContext(Dispatchers.IO) {
-            try {
-                fetch(url)
-            } catch (exception: IOException) {
-                LogUtil.w(TAG, "Preview fetch failed: ${exception.javaClass.simpleName}")
-                null
-            } catch (exception: RuntimeException) {
-                LogUtil.w(TAG, "Preview parse failed: ${exception.javaClass.simpleName}")
+            // Pages are anyone's: a broken one must only lose its preview.
+            catchingFailures { fetch(url) }.getOrElse { exception ->
+                LogUtil.w(TAG, "Preview failed: ${exception.javaClass.simpleName}")
                 null
             }
         }
@@ -184,9 +185,9 @@ internal object WebLinkPreviewLoader {
     private fun fetch(url: String): WebLinkPreviewData? {
         val pageUrl = toHttpsUrl(url) ?: return null
         val (finalUrl, html) = fetchHtml(pageUrl) ?: return null
-        val meta = parseMeta(html)
+        val meta = PageMeta.parseMeta(html)
 
-        val title = meta["og:title"] ?: meta["twitter:title"] ?: parseTitleTag(html)
+        val title = meta["og:title"] ?: meta["twitter:title"] ?: PageMeta.parseTitleTag(html)
         val description = meta["og:description"]
             ?: meta["twitter:description"]
             ?: meta["description"]
@@ -199,8 +200,8 @@ internal object WebLinkPreviewLoader {
         return WebLinkPreviewData(
             url = url,
             host = host,
-            title = title?.let(::decodeEntities)?.take(300),
-            description = description?.let(::decodeEntities)?.take(500),
+            title = title?.let(PageMeta::decodeEntities)?.take(MAX_TITLE_CHARS),
+            description = description?.let(PageMeta::decodeEntities)?.take(MAX_DESCRIPTION_CHARS),
             image = image,
         )
     }
@@ -232,11 +233,11 @@ internal object WebLinkPreviewLoader {
                 setRequestProperty("Accept", accept)
             }
             val code = connection.responseCode
-            if (code in 300..399) {
+            if (code in REDIRECTS) {
                 val location = connection.getHeaderField("Location")
                 connection.disconnect()
                 // Only follow redirects that stay on https.
-                current = location?.let { resolveHttpsUrl(current, it) }
+                current = location?.let { target -> resolveHttpsUrl(current, target) }
                     ?: throw IOException("Redirect to non-https location")
             } else {
                 return connection
@@ -247,45 +248,58 @@ internal object WebLinkPreviewLoader {
 
     private fun fetchHtml(url: URL): Pair<URL, String>? {
         val connection = open(url, accept = "text/html,application/xhtml+xml")
-        try {
-            if (connection.responseCode !in 200..299) return null
+        return try {
+            val isOk = connection.responseCode in SUCCESS
             val contentType = connection.contentType.orEmpty()
-            if (!contentType.contains("html", ignoreCase = true)) return null
-
-            val bytes = connection.inputStream.use { readLimited(it, MAX_HTML_BYTES) }
-            val charset = Regex("charset=([\\w-]+)", RegexOption.IGNORE_CASE)
-                .find(contentType)
-                ?.groupValues
-                ?.get(1)
-                ?.let { name -> runCatching { Charset.forName(name) }.getOrNull() }
-                ?: Charsets.UTF_8
-            return connection.url to String(bytes, charset)
+            if (isOk && contentType.contains("html", ignoreCase = true)) {
+                connection.url to readText(connection, contentType)
+            } else {
+                null
+            }
         } finally {
             connection.disconnect()
         }
     }
 
+    /** The page's text, in the charset its content type names (UTF-8 if none or unknown). */
+    private fun readText(connection: HttpURLConnection, contentType: String): String {
+        val bytes = connection.inputStream.use { readLimited(it, MAX_HTML_BYTES) }
+        val charset = Regex("charset=([\\w-]+)", RegexOption.IGNORE_CASE)
+            .find(contentType)
+            ?.groupValues
+            ?.get(1)
+            ?.let { name -> runCatching { Charset.forName(name) }.getOrNull() }
+            ?: Charsets.UTF_8
+        return String(bytes, charset)
+    }
+
     private fun fetchImage(url: URL): Bitmap? {
         val connection = open(url, accept = "image/*")
-        try {
-            if (connection.responseCode !in 200..299) return null
-            if (!connection.contentType.orEmpty().startsWith("image/", ignoreCase = true)) {
-                return null
+        return try {
+            val isOk = connection.responseCode in SUCCESS
+            if (isOk && connection.contentType.orEmpty().startsWith("image/", ignoreCase = true)) {
+                decodeForPreview(connection.inputStream.use { readLimited(it, MAX_IMAGE_BYTES) })
+            } else {
+                null
             }
-            val bytes = connection.inputStream.use { readLimited(it, MAX_IMAGE_BYTES) }
-
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-
-            var sampleSize = 1
-            while (bounds.outWidth / (sampleSize * 2) >= TARGET_IMAGE_WIDTH) {
-                sampleSize *= 2
-            }
-            val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-            return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
         } finally {
             connection.disconnect()
+        }
+    }
+
+    /** [bytes] decoded at about the preview's width; null if they aren't a picture. */
+    private fun decodeForPreview(bytes: ByteArray): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sampleSize = 1
+        while (bounds.outWidth / (sampleSize * 2) >= TARGET_IMAGE_WIDTH) {
+            sampleSize *= 2
+        }
+        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        return if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        } else {
+            null
         }
     }
 
@@ -301,7 +315,10 @@ internal object WebLinkPreviewLoader {
         }
         return output.toByteArray()
     }
+}
 
+/** Reads what a preview shows from a page's HTML, without a full parser. */
+private object PageMeta {
     private val metaTagRegex = Regex("<meta\\b[^>]*>", RegexOption.IGNORE_CASE)
     private val attributeRegex = Regex(
         "([a-zA-Z:-]+)\\s*=\\s*(\"([^\"]*)\"|'([^']*)')",
@@ -311,7 +328,8 @@ internal object WebLinkPreviewLoader {
         setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
     )
 
-    private fun parseMeta(html: String): Map<String, String> {
+    /** The page head's `<meta>` properties and names (Open Graph, Twitter), first one wins. */
+    fun parseMeta(html: String): Map<String, String> {
         val head = html.substringBefore("</head>", missingDelimiterValue = html)
         val result = LinkedHashMap<String, String>()
 
@@ -329,11 +347,11 @@ internal object WebLinkPreviewLoader {
         return result
     }
 
-    private fun parseTitleTag(html: String): String? {
+    fun parseTitleTag(html: String): String? {
         return titleRegex.find(html)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
     }
 
-    private fun decodeEntities(text: String): String {
+    fun decodeEntities(text: String): String {
         return Html.fromHtml(text, Html.FROM_HTML_MODE_LEGACY)
             .toString()
             .replace(Regex("\\s+"), " ")

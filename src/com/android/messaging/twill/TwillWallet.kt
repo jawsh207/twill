@@ -1,5 +1,6 @@
 package com.android.messaging.twill
 
+import android.content.Context
 import androidx.annotation.StringRes
 import kotlinx.coroutines.flow.StateFlow
 
@@ -17,8 +18,16 @@ internal interface TwillWallet {
     suspend fun pay(invoice: String)
 }
 
-/** A failure to show the user: [messageRes], formatted with [args]. */
+/**
+ * A failure to show the user: [messageRes], with [arg] (a name, host or the wallet's own
+ * words) filled in when the message has a placeholder, and what caused it.
+ */
 internal class TwillActionError(
     @StringRes val messageRes: Int,
-    vararg val args: String,
-) : Exception()
+    val arg: String? = null,
+    cause: Throwable? = null,
+) : Exception(cause)
+
+/** The message to show for [this] failure. */
+internal fun TwillActionError.text(context: Context): String =
+    arg?.let { context.getString(messageRes, it) } ?: context.getString(messageRes)

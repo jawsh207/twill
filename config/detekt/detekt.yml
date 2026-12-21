@@ -48,6 +48,11 @@ style:
           or safeDrawingContentPadding() from WindowInsetsExtensions instead.
         value: 'androidx.compose.foundation.layout.navigationBarsPadding'
 
+  ReturnCount:
+    # An early "?: return" or "if (…) return" at the top of a function states what it needs;
+    # it isn't one of the exits this rule is about.
+    excludeGuardClauses: true
+
   MagicNumber:
     ignoreCompanionObjectPropertyDeclaration: true
     ignorePropertyDeclaration: true

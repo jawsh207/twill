@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,39 +49,13 @@ internal fun TwillComposeBar(
     onPickPhoto: () -> Unit,
     onPickFile: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val recorder = remember(context) { TwillVoiceRecorder(context.applicationContext, scope) }
+    val recorder = rememberVoiceRecorder()
     val recording by recorder.state.collectAsStateWithLifecycle()
-    // As in SMS, a finished recording is attached, not sent: Send sends it.
-    var voice by remember { mutableStateOf<Pair<File, Long>?>(null) }
-    // While a send is held for undo, the recording belongs to it: don't delete it on leaving.
-    var isVoiceHandedOff by remember { mutableStateOf(false) }
-    DisposableEffect(recorder) {
-        onDispose {
-            recorder.cancel()
-            if (!isVoiceHandedOff) voice?.first?.delete()
-        }
-    }
+    val attached = rememberVoiceAttachment(recorder)
+    var voice by attached.voice
+    var isVoiceHandedOff by attached.isHandedOff
 
-    val permission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (!granted) {
-            Toast.makeText(context, R.string.twill_voice_needs_mic, Toast.LENGTH_SHORT).show()
-        }
-    }
-    val hasMic = {
-        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-            PackageManager.PERMISSION_GRANTED
-    }
-    val startRecording: (Boolean) -> Unit = { locked ->
-        when {
-            !hasMic() -> permission.launch(Manifest.permission.RECORD_AUDIO)
-            !recorder.start(isLocked = locked) ->
-                Toast.makeText(context, R.string.twill_voice_failed, Toast.LENGTH_SHORT).show()
-        }
-    }
+    val startRecording = rememberStartRecording(recorder)
     val finishRecording = {
         val duration = recording.durationMillis
         recorder.finish()?.let { file ->
@@ -91,22 +66,10 @@ internal fun TwillComposeBar(
 
     Column {
         voice?.let { (file, duration) ->
-            ConversationAttachmentPreview(
-                attachments = persistentListOf(
-                    ComposerAttachmentUiModel.Resolved.Audio(
-                        key = file.path,
-                        contentType = "audio/mp4",
-                        contentUri = Uri.fromFile(file).toString(),
-                        durationMillis = duration,
-                    ),
-                ),
-                onPendingAttachmentRemove = {},
-                onResolvedAttachmentClick = {},
-                onResolvedAttachmentRemove = {
-                    file.delete()
-                    voice = null
-                },
-            )
+            VoicePreview(file, duration) {
+                file.delete()
+                voice = null
+            }
         }
         ConversationComposeBar(
             audioRecording = recording,
@@ -139,12 +102,89 @@ internal fun TwillComposeBar(
             onSendActionLongClick = {},
             onSubjectChipClick = {},
             onSubjectChipClear = {},
-            attachmentItems = ConversationComposeAttachmentItems(
-                isAudioVisible = canSendVoice,
-                isContactVisible = false,
-                isFileVisible = true,
-            ),
+            // No contact cards here; files and (where the service takes them) voice messages.
+            attachmentItems = ConversationComposeAttachmentItems(canSendVoice, false, true),
             onFileAttachClick = onPickFile,
         )
     }
+}
+
+/** The voice recorder for this message box. */
+@Composable
+private fun rememberVoiceRecorder(): TwillVoiceRecorder {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    return remember(context) { TwillVoiceRecorder(context.applicationContext, scope) }
+}
+
+/**
+ * The recording attached to the message (as in SMS, a finished recording is attached, not
+ * sent: Send sends it) with its length, and whether a held send has taken it over.
+ */
+private class VoiceAttachment(
+    val voice: MutableState<Pair<File, Long>?>,
+    val isHandedOff: MutableState<Boolean>,
+)
+
+/**
+ * The attached recording; leaving deletes it, unless a send held for undo has it, and stops
+ * any recording.
+ */
+@Composable
+private fun rememberVoiceAttachment(recorder: TwillVoiceRecorder): VoiceAttachment {
+    val attachment = remember {
+        VoiceAttachment(mutableStateOf(null), mutableStateOf(false))
+    }
+    DisposableEffect(recorder) {
+        onDispose {
+            recorder.cancel()
+            if (!attachment.isHandedOff.value) attachment.voice.value?.first?.delete()
+        }
+    }
+    return attachment
+}
+
+/**
+ * Starts recording, locked (hands free) or while held; asks for the microphone first if
+ * needed, and says so if recording couldn't start.
+ */
+@Composable
+private fun rememberStartRecording(recorder: TwillVoiceRecorder): (isLocked: Boolean) -> Unit {
+    val context = LocalContext.current
+    val permission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (!granted) {
+            Toast.makeText(context, R.string.twill_voice_needs_mic, Toast.LENGTH_SHORT).show()
+        }
+    }
+    val hasMic = {
+        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+    return { locked ->
+        when {
+            !hasMic() -> permission.launch(Manifest.permission.RECORD_AUDIO)
+            !recorder.start(isLocked = locked) ->
+                Toast.makeText(context, R.string.twill_voice_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+/** The attached recording, as SMS shows one, with its remove button. */
+@Composable
+private fun VoicePreview(file: File, durationMillis: Long, onRemove: () -> Unit) {
+    ConversationAttachmentPreview(
+        attachments = persistentListOf(
+            ComposerAttachmentUiModel.Resolved.Audio(
+                key = file.path,
+                contentType = "audio/mp4",
+                contentUri = Uri.fromFile(file).toString(),
+                durationMillis = durationMillis,
+            ),
+        ),
+        onPendingAttachmentRemove = {},
+        onResolvedAttachmentClick = {},
+        onResolvedAttachmentRemove = { onRemove() },
+    )
 }

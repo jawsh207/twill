@@ -1,0 +1,52 @@
+name: Nostr protocol tests
+
+# The rules in NOSTR.md, checked on every push: the published test vectors, forged and broken
+# messages, and a misbehaving relay. Quick enough to run before the APK builds finish.
+on:
+  push:
+    branches:
+      - '**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Nostr tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+
+      - name: Set up JDKs
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+          cache: gradle
+
+      - name: Run the Nostr tests
+        run: >
+          .github/ci/gradle-report-errors.sh :app:testDebugUnitTest
+          --tests 'com.android.messaging.nostr.*' --no-daemon --console=plain
+
+      # Logs aren't always reachable, so failures are listed on the run itself.
+      - name: List failed tests
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+          for path in glob.glob("app/build/test-results/testDebugUnitTest/*nostr*.xml"):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  for failure in case.findall("failure"):
+                      text = (failure.text or "")[:1200].replace("%", "%25").replace("\n", "%0A")
+                      print(f"::error title={case.get('classname')}.{case.get('name')}::{text}")
+          PY

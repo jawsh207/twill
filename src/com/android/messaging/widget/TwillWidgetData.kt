@@ -23,6 +23,7 @@ import com.android.messaging.twill.TwillNotifications
 import com.android.messaging.twill.TwillProtocolId
 import com.android.messaging.twill.TwillProtocols
 import com.android.messaging.twill.TwillSms
+import com.android.messaging.twill.catchingFailures
 import com.android.messaging.ui.UIIntents
 import com.android.messaging.util.ContentType
 import com.android.messaging.util.OsUtil
@@ -65,10 +66,10 @@ internal sealed interface WidgetChatKey {
             if (value.isNullOrEmpty()) return null
             if (!value.startsWith(TWILL_PREFIX)) return Sms(value)
             val rest = value.removePrefix(TWILL_PREFIX)
-            val separator = rest.indexOf(':')
-            if (separator <= 0) return null
-            val protocol = TwillProtocolId.from(rest.substring(0, separator)) ?: return null
-            return Twill(protocol, rest.substring(separator + 1))
+            val protocol = rest.substringBefore(':', missingDelimiterValue = "")
+                .takeIf { it.isNotEmpty() }
+                ?.let(TwillProtocolId::from)
+            return protocol?.let { Twill(it, rest.substringAfter(':')) }
         }
     }
 }
@@ -122,7 +123,7 @@ internal class TwillWidgetData(
         val others = protocols.all.flatMap { protocol ->
             if (!protocol.isEnabled.value) return@flatMap emptyList()
             val chats = withTimeoutOrNull(PROTOCOL_TIMEOUT_MILLIS) { protocol.chats.first() }
-            chats.orEmpty().filter { !it.isRequest }.map { it.toWidgetChat() }
+            chats.orEmpty().filter { !it.isRequest }.map { it.twillWidgetChat() }
         }
         return (sms + others).sortedByDescending { it.timeMillis }.take(limit)
     }
@@ -144,7 +145,7 @@ internal class TwillWidgetData(
             } else {
                 withTimeoutOrNull(PROTOCOL_TIMEOUT_MILLIS) { protocol.chats.first() }
                     ?.firstOrNull { it.chatId == key.chatId }
-                    ?.toWidgetChat()
+                    ?.twillWidgetChat()
             }
         }
     }
@@ -166,7 +167,7 @@ internal class TwillWidgetData(
         selection: String = ConversationListData.WHERE_NOT_ARCHIVED,
         args: Array<String>? = null,
     ): List<WidgetChat> {
-        val cursor = try {
+        val cursor = catchingFailures {
             context.contentResolver.query(
                 MessagingContentProvider.CONVERSATIONS_URI,
                 ConversationListItemData.PROJECTION,
@@ -174,21 +175,19 @@ internal class TwillWidgetData(
                 args,
                 ConversationListData.SORT_ORDER,
             )
-        } catch (exception: RuntimeException) {
-            null
-        } ?: return emptyList()
+        }.getOrNull() ?: return emptyList()
         return cursor.use {
             buildList {
                 while (it.moveToNext() && size < MAX_CHATS) {
                     val conv = ConversationListItemData()
                     conv.bind(it)
-                    add(conv.toWidgetChat())
+                    add(conv.smsWidgetChat())
                 }
             }
         }
     }
 
-    private fun ConversationListItemData.toWidgetChat(): WidgetChat {
+    private fun ConversationListItemData.smsWidgetChat(): WidgetChat {
         val contactId = participantContactId
         val group = isGroup
         val body = snippetText?.takeIf { it.isNotBlank() }?.replace('\n', ' ')
@@ -210,7 +209,7 @@ internal class TwillWidgetData(
         )
     }
 
-    private fun TwillChat.toWidgetChat(): WidgetChat {
+    private fun TwillChat.twillWidgetChat(): WidgetChat {
         val last = lastMessage
         val attachment = last?.attachment
         val body = when {
@@ -248,7 +247,7 @@ internal class TwillWidgetData(
             conversationId,
             MAX_MESSAGES
         )
-        val cursor = try {
+        val cursor = catchingFailures {
             context.contentResolver.query(
                 uri,
                 ConversationMessageData.getProjection(),
@@ -256,9 +255,7 @@ internal class TwillWidgetData(
                 null,
                 null
             )
-        } catch (exception: RuntimeException) {
-            null
-        } ?: return emptyList()
+        }.getOrNull() ?: return emptyList()
         return cursor.use {
             buildList {
                 while (it.moveToNext()) {
@@ -338,14 +335,13 @@ internal class TwillWidgetData(
         },
     )
 
-    private fun contactPhoto(contactId: Long): Bitmap? = try {
+    /** Null with no photo, or when Contacts won't give it (no permission, say). */
+    private fun contactPhoto(contactId: Long): Bitmap? = catchingFailures {
         val uri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId)
         ContactsContract.Contacts.openContactPhotoInputStream(context.contentResolver, uri, false)
             ?.use(BitmapFactory::decodeStream)
             ?.let(::circle)
-    } catch (exception: Exception) {
-        null
-    }
+    }.getOrNull()
 
     /** [source] cropped to a circle, small enough for many rows in one widget. */
     private fun circle(source: Bitmap): Bitmap {

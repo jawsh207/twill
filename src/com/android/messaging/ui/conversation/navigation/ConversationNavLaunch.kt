@@ -14,7 +14,7 @@ internal fun conversationRoute(intent: Intent): List<NavKey>? {
 
     return when {
         // Twill: a Nostr or Delta Chat chat (its notification's bubble or shortcut).
-        twillChatRoute(intent) != null -> listOf(twillChatRoute(intent)!!)
+        twillChatRoute(intent) != null -> listOfNotNull(twillChatRoute(intent))
 
         conversationId != null -> {
             listOf(ConversationNavKey(conversationId))

@@ -2,10 +2,10 @@ package com.android.messaging.nostr
 
 import android.content.ContentValues
 import android.content.Context
-import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
 import androidx.compose.runtime.Immutable
+import com.android.messaging.nostr.core.MILLIS_PER_SECOND
+import com.android.messaging.nostr.core.nowSeconds
 import com.android.messaging.twill.TwillMessageHit
 import com.android.messaging.twill.TwillSearchHit
 import com.android.messaging.twill.escapeLike
@@ -168,7 +168,10 @@ internal object NostrPeopleSource {
     const val CLOSE = CHAT or FOLLOW or LEGACY_DM
 }
 
-/** A Nostr group chat's name, as set by its members (the NIP-17 `subject` tag). */
+/**
+ * A Nostr chat's name, as set by anyone in it (the NIP-17 `subject` tag): a group's name, or
+ * what a one-to-one chat is about.
+ */
 @Immutable
 internal data class NostrGroupInfo(
     val chatKey: String,
@@ -182,9 +185,18 @@ internal data class NostrGroupInfo(
 @Singleton
 internal class NostrMessageStore @Inject constructor(
     @param:ApplicationContext context: Context,
-) {
-    private val helper = Helper(context)
+) : StateStore {
+    private val helper = NostrMessageDatabase(context)
+
+    /** Messages on their way in and out (see [NostrInbox] and [NostrOutbox]). */
+    val delivery = NostrDeliveryTables { helper.writableDatabase }
     private val changes = MutableStateFlow(0L)
+
+    /** The people directory and the profiles fetched for it (see [NostrDirectory]). */
+    val people = NostrPeopleTables(
+        database = { helper.writableDatabase },
+        onChange = { notifyChanged() },
+    )
 
     /** Per-chat counters, so an open chat only re-reads its messages when they change. */
     private val chatVersions = ConcurrentHashMap<String, MutableStateFlow<Long>>()
@@ -201,7 +213,7 @@ internal class NostrMessageStore @Inject constructor(
      * startup and whenever a disappearing message is stored.
      */
     fun deleteExpired() {
-        val now = System.currentTimeMillis() / 1000
+        val now = nowSeconds()
         val db = helper.writableDatabase
         val expired = db.rawQuery(
             "SELECT id, peer FROM messages WHERE expires_at IS NOT NULL AND expires_at <= ?",
@@ -227,7 +239,7 @@ internal class NostrMessageStore @Inject constructor(
         expiryJob?.cancel()
         if (next != null) {
             expiryJob = expiryScope.launch {
-                delay(((next - now).coerceAtLeast(1)) * 1000)
+                delay(((next - now).coerceAtLeast(1)) * MILLIS_PER_SECOND)
                 deleteExpired()
             }
         }
@@ -277,7 +289,7 @@ internal class NostrMessageStore @Inject constructor(
         changes.map { queryProfile(pubKey) }.flowOn(Dispatchers.IO)
 
     fun profiles(pubKeys: List<String>): Flow<Map<String, NostrProfile>> =
-        changes.map { pubKeys.mapNotNull(::queryProfile).associateBy { it.pubKey } }
+        changes.map { pubKeys.mapNotNull(::queryProfile).associateBy(NostrProfile::pubKey) }
             .flowOn(Dispatchers.IO)
 
     fun group(chatKey: String): Flow<NostrGroupInfo> =
@@ -289,167 +301,7 @@ internal class NostrMessageStore @Inject constructor(
      * then the most interactions. Muted people are left out. Re-read when the store changes.
      */
     fun suggestPeople(query: String, limit: Int): Flow<List<NostrPerson>> =
-        changes.map { queryPeople(query.trim(), limit) }.flowOn(Dispatchers.IO)
-
-    /**
-     * Adds [pubKeys] to the directory with the [source] bit, adding [counts] (interactions)
-     * to their score. With [replaceSource], everyone else loses that bit (a new follow list).
-     */
-    fun addPeople(
-        pubKeys: Collection<String>,
-        source: Int,
-        counts: Map<String, Int> = emptyMap(),
-        replaceSource: Boolean = false,
-    ) {
-        val valid = pubKeys.filter { it.length == PUBKEY_HEX_LENGTH }.distinct()
-        if (valid.isEmpty() && !replaceSource) return
-        val db = helper.writableDatabase
-        val now = System.currentTimeMillis()
-        db.beginTransaction()
-        try {
-            if (replaceSource) {
-                db.execSQL("UPDATE people SET sources = sources & ~$source")
-            }
-            valid.forEach { pubKey -> insertPerson(db, pubKey, source, counts[pubKey] ?: 0, now) }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-        notifyChanged()
-    }
-
-    private fun insertPerson(
-        db: SQLiteDatabase,
-        pubKey: String,
-        source: Int,
-        count: Int,
-        now: Long,
-    ) {
-        val npub = runCatching { NostrSignerProvider.npubOf(pubKey) }.getOrNull() ?: return
-        db.execSQL(
-            "INSERT OR IGNORE INTO people (pubkey, npub, sources, score, seen_at) " +
-                "VALUES (?, ?, 0, 0, ?)",
-            arrayOf<Any>(pubKey, npub, now),
-        )
-        db.execSQL(
-            "UPDATE people SET sources = sources | ?, score = score + ?, seen_at = ? " +
-                "WHERE pubkey = ?",
-            arrayOf<Any>(source, count, now, pubKey),
-        )
-    }
-
-    /**
-     * Directory people with no profile, or one older than [maxAgeMillis]: the people the user
-     * knows first. At most [limit].
-     */
-    fun peopleNeedingProfiles(maxAgeMillis: Long, limit: Int): List<String> {
-        val cutoff = System.currentTimeMillis() - maxAgeMillis
-        helper.readableDatabase.rawQuery(
-            "SELECT p.pubkey FROM people p LEFT JOIN profiles pr ON pr.pubkey = p.pubkey " +
-                "WHERE (p.sources & ${NostrPeopleSource.MUTED}) = 0 " +
-                "AND (pr.pubkey IS NULL OR pr.updated_at < ?) " +
-                "ORDER BY (p.sources & ${NostrPeopleSource.CLOSE}) = 0, p.score DESC LIMIT ?",
-            arrayOf(cutoff.toString(), limit.toString()),
-        ).use { cursor ->
-            return buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
-        }
-    }
-
-    /**
-     * Saves profiles fetched in bulk. A NIP-05 address that changed is marked unchecked
-     * (shown once [markNip05Checked] confirms it); an unchanged one keeps its earlier check.
-     */
-    fun upsertProfiles(profiles: Collection<NostrProfile>) {
-        if (profiles.isEmpty()) return
-        val db = helper.writableDatabase
-        val now = System.currentTimeMillis()
-        db.beginTransaction()
-        try {
-            profiles.forEach { profile ->
-                val previous = db.rawQuery(
-                    "SELECT nip05, nip05_verified, nip05_checked FROM profiles WHERE pubkey = ?",
-                    arrayOf(profile.pubKey),
-                ).use { cursor ->
-                    if (cursor.moveToFirst()) {
-                        Triple(cursor.getString(0), cursor.getInt(1) == 1, cursor.getInt(2) == 1)
-                    } else {
-                        null
-                    }
-                }
-                val isSameAddress = previous != null &&
-                    previous.first.equals(profile.nip05, ignoreCase = true)
-                db.insertWithOnConflict(
-                    "profiles",
-                    null,
-                    ContentValues().apply {
-                        put("pubkey", profile.pubKey)
-                        put("name", profile.name)
-                        put("picture", profile.picture)
-                        put("nip05", profile.nip05)
-                        put("nip05_verified", if (isSameAddress && previous.second) 1 else 0)
-                        put(
-                            "nip05_checked",
-                            if (profile.nip05 == null ||
-                                (isSameAddress && previous.third)
-                            ) {
-                                1
-                            } else {
-                                0
-                            },
-                        )
-                        put("updated_at", now)
-                    },
-                    SQLiteDatabase.CONFLICT_REPLACE,
-                )
-            }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-        notifyChanged()
-    }
-
-    /**
-     * Notes that [pubKeys] were looked for in bulk without finding a profile, so the
-     * directory doesn't ask for them again for a few days. The time is set a day back, so
-     * opening a chat with one of them still tries again (see NostrMessenger.refreshProfile).
-     */
-    fun markProfilesFetched(pubKeys: Collection<String>) {
-        if (pubKeys.isEmpty()) return
-        val db = helper.writableDatabase
-        val at = System.currentTimeMillis() - BULK_MISS_AGE_MILLIS
-        db.beginTransaction()
-        try {
-            pubKeys.forEach { pubKey ->
-                db.execSQL(
-                    "INSERT OR IGNORE INTO profiles (pubkey, updated_at, nip05_checked) " +
-                        "VALUES (?, ?, 1)",
-                    arrayOf<Any>(pubKey, at),
-                )
-                db.execSQL(
-                    "UPDATE profiles SET updated_at = max(updated_at, ?) WHERE pubkey = ?",
-                    arrayOf<Any>(at, pubKey),
-                )
-            }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-    }
-
-    /** Records the result of checking [pubKey]'s NIP-05 address. */
-    fun markNip05Checked(pubKey: String, isVerified: Boolean) {
-        helper.writableDatabase.update(
-            "profiles",
-            ContentValues().apply {
-                put("nip05_verified", if (isVerified) 1 else 0)
-                put("nip05_checked", 1)
-            },
-            "pubkey = ?",
-            arrayOf(pubKey),
-        )
-        notifyChanged()
-    }
+        changes.map { people.search(query.trim(), limit) }.flowOn(Dispatchers.IO)
 
     /** Everyone with a chat (one-to-one or group member), for seeding the directory. */
     fun chatPeople(): List<String> {
@@ -460,86 +312,26 @@ internal class NostrMessageStore @Inject constructor(
         }
     }
 
-    private fun queryPeople(query: String, limit: Int): List<NostrPerson> {
-        if (query.isEmpty()) return emptyList()
-        val lowered = query.lowercase().removePrefix("nostr:")
-        val contains = "%" + escapeLike(lowered) + "%"
-        val prefix = escapeLike(lowered) + "%"
-        helper.readableDatabase.rawQuery(
-            "SELECT p.pubkey, p.npub, p.sources, pr.pubkey AS has_profile, pr.name, " +
-                "pr.picture, pr.nip05, pr.nip05_verified, pr.nip05_checked " +
-                "FROM people p LEFT JOIN profiles pr ON pr.pubkey = p.pubkey " +
-                "WHERE (p.sources & ${NostrPeopleSource.MUTED}) = 0 AND (" +
-                "lower(pr.name) LIKE ?1 ESCAPE '\\' OR lower(pr.nip05) LIKE ?1 ESCAPE '\\' " +
-                "OR p.npub LIKE ?2 ESCAPE '\\' OR p.pubkey LIKE ?2 ESCAPE '\\') " +
-                "ORDER BY " +
-                "(lower(pr.name) LIKE ?2 ESCAPE '\\' " +
-                "OR lower(pr.nip05) LIKE ?2 ESCAPE '\\') DESC, " +
-                "(p.sources & ${NostrPeopleSource.CLOSE}) = 0, " +
-                "(p.sources & ${NostrPeopleSource.SEARCH}) = p.sources, " +
-                "p.score DESC, lower(pr.name) LIMIT ?3",
-            arrayOf(contains, prefix, limit.toString()),
-        ).use { cursor ->
-            return buildList {
-                while (cursor.moveToNext()) {
-                    val pubKey = cursor.getString(0)
-                    val hasProfile = cursor.getStringOrNull("has_profile") != null
-                    val nip05 = cursor.getStringOrNull("nip05")
-                    add(
-                        NostrPerson(
-                            pubKey = pubKey,
-                            npub = cursor.getString(1),
-                            sources = cursor.getInt(2),
-                            profile = if (hasProfile) {
-                                NostrProfile(
-                                    pubKey = pubKey,
-                                    name = cursor.getStringOrNull("name"),
-                                    picture = cursor.getStringOrNull("picture"),
-                                    nip05 = nip05,
-                                    isNip05Verified = cursor.getIntOrNull("nip05_verified") == 1,
-                                )
-                            } else {
-                                null
-                            },
-                            isNip05Unchecked = nip05 != null &&
-                                cursor.getIntOrNull("nip05_checked") == 0,
-                        ),
-                    )
-                }
-            }
-        }
-    }
-
-    fun hasSeenWrap(wrapId: String): Boolean {
-        helper.readableDatabase.rawQuery(
-            "SELECT 1 FROM seen_wraps WHERE id = ? LIMIT 1",
-            arrayOf(wrapId),
-        ).use { return it.moveToFirst() }
-    }
-
-    fun markWrapSeen(wrapId: String) {
-        helper.writableDatabase.insertWithOnConflict(
-            "seen_wraps",
-            null,
-            ContentValues().apply { put("id", wrapId) },
-            SQLiteDatabase.CONFLICT_IGNORE,
-        )
-    }
-
-    /** Inserts a message unless one with the same id already exists. Returns true if added. */
-    fun insertMessage(message: NostrMessage): Boolean {
+    /**
+     * Inserts a message unless one with the same id already exists. Returns true if added. One
+     * that was deleted, even before it arrived, isn't added. [rumorJson] is what our own message
+     * said exactly, kept so trying again sends the same one.
+     */
+    fun insertMessage(message: NostrMessage, rumorJson: String? = null): Boolean {
+        if (isDeleted(message.id, message.chatKey, message.senderPubKey)) return false
         val rowId = helper.writableDatabase.insertWithOnConflict(
             "messages",
             null,
-            message.toValues(),
+            message.toValues().apply { put("rumor", rumorJson) },
             SQLiteDatabase.CONFLICT_IGNORE,
         )
         if (rowId != -1L) notifyChanged(message.chatKey)
         return rowId != -1L
     }
 
-    /** Adds a reaction in [chatKey] unless already stored. Returns true if added. */
+    /** Adds a reaction in [chatKey] unless stored or deleted already. True if added. */
     fun insertReaction(chatKey: String, reaction: NostrReaction): Boolean {
+        if (isDeleted(reaction.id, chatKey, reaction.sender)) return false
         val values = ContentValues().apply {
             put("id", reaction.id)
             put("peer", chatKey)
@@ -566,6 +358,27 @@ internal class NostrMessageStore @Inject constructor(
         ).use { cursor -> if (cursor.moveToFirst()) cursor.toMessage() else null }
     }
 
+    /** What our own message [id] said exactly, if it was kept. */
+    fun rumorJson(id: String): String? = helper.readableDatabase.rawQuery(
+        "SELECT rumor FROM messages WHERE id = ?",
+        arrayOf(id),
+    ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+
+    /**
+     * Marks messages cut off while sending (Twill was closed during an upload, say) as not sent.
+     * Those with copies still in the outbox are left alone: they go out by themselves.
+     */
+    fun failInterrupted(beforeSeconds: Long) {
+        val failed = ContentValues().apply { put("status", NostrMessage.Status.Failed.code) }
+        val changed = helper.writableDatabase.update(
+            "messages",
+            failed,
+            "status = ? AND created_at < ? AND id NOT IN (SELECT rumor_id FROM outbox)",
+            arrayOf(NostrMessage.Status.Sending.code.toString(), beforeSeconds.toString()),
+        )
+        if (changed > 0) notifyChanged()
+    }
+
     fun updateStatus(id: String, status: NostrMessage.Status) {
         helper.writableDatabase.update(
             "messages",
@@ -589,6 +402,7 @@ internal class NostrMessageStore @Inject constructor(
     fun deleteMessage(id: String) {
         val message = message(id)
         message?.attachment?.localPath?.let { File(it).delete() }
+        delivery.cancelOutgoing(id)
         helper.writableDatabase.delete("messages", "id = ?", arrayOf(id))
         helper.writableDatabase.delete("reactions", "target = ?", arrayOf(id))
         notifyChanged(message?.chatKey)
@@ -596,12 +410,14 @@ internal class NostrMessageStore @Inject constructor(
 
     /**
      * Removes the messages and reactions among [ids] that [sender] wrote in [chatKey]: a
-     * NIP-17 deletion, which may only take back the deleter's own messages.
+     * NIP-17 deletion, which may only take back the deleter's own messages. Relays send in no
+     * particular order, so one that arrives before its message is remembered until it does.
      */
     fun deleteFromSender(chatKey: String, ids: List<String>, sender: String) {
         if (ids.isEmpty()) return
         val db = helper.writableDatabase
         ids.forEach { id ->
+            rememberDeleted(id, chatKey, sender)
             val message = message(id)
             if (message != null && message.chatKey == chatKey && message.senderPubKey == sender) {
                 deleteMessage(id)
@@ -614,6 +430,33 @@ internal class NostrMessageStore @Inject constructor(
         }
         notifyChanged(chatKey)
     }
+
+    /** Deletes the message [id], which stays away even if it's ever sent to us again. */
+    fun deleteForGood(id: String) {
+        message(id)?.let { rememberDeleted(id, it.chatKey, it.senderPubKey) }
+        deleteMessage(id)
+    }
+
+    /** Kept with chat and sender, so nobody can delete what someone else wrote. */
+    private fun rememberDeleted(id: String, chatKey: String, sender: String) {
+        val values = ContentValues().apply {
+            put("id", id)
+            put("peer", chatKey)
+            put("sender", sender)
+        }
+        helper.writableDatabase.insertWithOnConflict(
+            "deleted",
+            null,
+            values,
+            SQLiteDatabase.CONFLICT_IGNORE,
+        )
+    }
+
+    private fun isDeleted(id: String, chatKey: String, sender: String): Boolean =
+        helper.readableDatabase.rawQuery(
+            "SELECT 1 FROM deleted WHERE id = ? AND peer = ? AND sender = ?",
+            arrayOf(id, chatKey, sender),
+        ).use { it.moveToFirst() }
 
     fun markConversationRead(chatKey: String) {
         val updated = helper.writableDatabase.update(
@@ -661,6 +504,10 @@ internal class NostrMessageStore @Inject constructor(
             "SELECT local_path FROM messages WHERE peer = ? AND local_path IS NOT NULL",
             arrayOf(chatKey),
         ).use { cursor -> while (cursor.moveToNext()) File(cursor.getString(0)).delete() }
+        db.execSQL(
+            "DELETE FROM outbox WHERE rumor_id IN (SELECT id FROM messages WHERE peer = ?)",
+            arrayOf(chatKey),
+        )
         db.delete("messages", "peer = ?", arrayOf(chatKey))
         db.delete("reactions", "peer = ?", arrayOf(chatKey))
         db.delete("pinned", "peer = ?", arrayOf(chatKey))
@@ -745,15 +592,7 @@ internal class NostrMessageStore @Inject constructor(
         )
     }
 
-    /** Newest gift wrap time seen, used as the `since` for the next subscription. */
-    fun lastSyncSeconds(): Long? = readState("last_sync")?.toLongOrNull()
-
-    fun setLastSyncSeconds(value: Long) {
-        val current = lastSyncSeconds() ?: 0L
-        if (value > current) writeState("last_sync", value.toString())
-    }
-
-    fun readState(key: String): String? {
+    override fun readState(key: String): String? {
         helper.readableDatabase.rawQuery(
             "SELECT value FROM state WHERE key = ?",
             arrayOf(key),
@@ -762,7 +601,7 @@ internal class NostrMessageStore @Inject constructor(
         }
     }
 
-    fun writeState(key: String, value: String) {
+    override fun writeState(key: String, value: String) {
         helper.writableDatabase.insertWithOnConflict(
             "state",
             null,
@@ -779,7 +618,7 @@ internal class NostrMessageStore @Inject constructor(
         val db = helper.writableDatabase
         db.rawQuery("SELECT local_path FROM messages WHERE local_path IS NOT NULL", null)
             .use { cursor -> while (cursor.moveToNext()) File(cursor.getString(0)).delete() }
-        listOf(
+        val tables = NostrDeliveryTables.TABLES + listOf(
             "messages",
             "seen_wraps",
             "profiles",
@@ -789,9 +628,9 @@ internal class NostrMessageStore @Inject constructor(
             "people",
             "reactions",
             "timers",
-        ).forEach { table ->
-            db.delete(table, null, null)
-        }
+            "deleted",
+        )
+        tables.forEach { table -> db.delete(table, null, null) }
         notifyChanged()
         chatVersions.values.forEach { it.value += 1 }
     }
@@ -902,11 +741,13 @@ internal class NostrMessageStore @Inject constructor(
                 while (cursor.moveToNext()) {
                     add(
                         TwillMessageHit(
-                            chatId = cursor.getString(1),
-                            messageId = cursor.getString(0),
-                            text = cursor.getString(2),
-                            timeMillis = cursor.getLong(3) * 1000,
-                            isOutgoing = cursor.getInt(4) != 0,
+                            chatId = cursor.getString(cursor.getColumnIndexOrThrow("peer")),
+                            messageId = cursor.getString(cursor.getColumnIndexOrThrow("id")),
+                            text = cursor.getString(cursor.getColumnIndexOrThrow("content")),
+                            timeMillis = MILLIS_PER_SECOND *
+                                cursor.getLong(cursor.getColumnIndexOrThrow("created_at")),
+                            isOutgoing =
+                                cursor.getInt(cursor.getColumnIndexOrThrow("outgoing")) != 0,
                         ),
                     )
                 }
@@ -975,183 +816,13 @@ internal class NostrMessageStore @Inject constructor(
         ).use { cursor -> return if (cursor.moveToFirst()) cursor.getString(0) else null }
     }
 
-    private fun NostrMessage.toValues() = ContentValues().apply {
-        put("id", id)
-        put("peer", chatKey)
-        put("sender", senderPubKey)
-        put("content", content)
-        put("created_at", createdAtSeconds)
-        put("expires_at", expiresAtSeconds)
-        put("outgoing", if (isOutgoing) 1 else 0)
-        put("is_read", if (isRead) 1 else 0)
-        put("status", status.code)
-        put("reply_to", replyTo)
-        val file = attachment
-        if (file == null) {
-            put("kind", KIND_TEXT)
-        } else {
-            put("kind", KIND_FILE)
-            put("file_url", file.url)
-            put("file_mime", file.mimeType)
-            put("file_key", file.keyHex)
-            put("file_nonce", file.nonceHex)
-            put("file_algo", file.algorithm)
-            put("file_hash", file.encryptedHash)
-            put("file_size", file.size)
-            put("file_width", file.width)
-            put("file_height", file.height)
-            put("file_name", file.fileName)
-            put("local_path", file.localPath)
-        }
-    }
+    companion object {
+        /** Older messages don't raise notifications (`state` key, seconds). */
+        const val STATE_NOTIFY_SINCE = "notify_since"
 
-    private fun Cursor.toMessage(): NostrMessage {
-        val isFile = getIntOrNull("kind") == KIND_FILE
-        return NostrMessage(
-            id = getString(getColumnIndexOrThrow("id")),
-            chatKey = getString(getColumnIndexOrThrow("peer")),
-            senderPubKey = getString(getColumnIndexOrThrow("sender")),
-            content = getString(getColumnIndexOrThrow("content")),
-            createdAtSeconds = getLong(getColumnIndexOrThrow("created_at")),
-            expiresAtSeconds = getLongOrNull("expires_at"),
-            isOutgoing = getInt(getColumnIndexOrThrow("outgoing")) == 1,
-            isRead = getInt(getColumnIndexOrThrow("is_read")) == 1,
-            status = NostrMessage.Status.from(getInt(getColumnIndexOrThrow("status"))),
-            replyTo = getStringOrNull("reply_to"),
-            attachment = if (isFile) {
-                NostrAttachment(
-                    url = getStringOrNull("file_url").orEmpty(),
-                    mimeType = getStringOrNull("file_mime"),
-                    keyHex = getStringOrNull("file_key").orEmpty(),
-                    nonceHex = getStringOrNull("file_nonce").orEmpty(),
-                    algorithm = getStringOrNull("file_algo") ?: "aes-gcm",
-                    encryptedHash = getStringOrNull("file_hash"),
-                    size = getLongOrNull("file_size"),
-                    width = getIntOrNull("file_width"),
-                    height = getIntOrNull("file_height"),
-                    fileName = getStringOrNull("file_name"),
-                    localPath = getStringOrNull("local_path"),
-                )
-            } else {
-                null
-            },
-        )
-    }
-
-    private fun Cursor.getStringOrNull(column: String): String? {
-        val index = getColumnIndex(column)
-        return if (index < 0 || isNull(index)) null else getString(index)
-    }
-
-    private fun Cursor.getIntOrNull(column: String): Int? {
-        val index = getColumnIndex(column)
-        return if (index < 0 || isNull(index)) null else getInt(index)
-    }
-
-    private fun Cursor.getLongOrNull(column: String): Long? {
-        val index = getColumnIndex(column)
-        return if (index < 0 || isNull(index)) null else getLong(index)
-    }
-
-    private class Helper(
-        context: Context,
-    ) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
-        override fun onCreate(db: SQLiteDatabase) {
-            db.execSQL(
-                "CREATE TABLE messages (" +
-                    "id TEXT PRIMARY KEY, peer TEXT NOT NULL, sender TEXT NOT NULL, " +
-                    "content TEXT NOT NULL, created_at INTEGER NOT NULL, " +
-                    "outgoing INTEGER NOT NULL, is_read INTEGER NOT NULL, status INTEGER NOT NULL)",
-            )
-            db.execSQL("CREATE INDEX messages_peer ON messages(peer, created_at)")
-            db.execSQL("CREATE TABLE seen_wraps (id TEXT PRIMARY KEY)")
-            db.execSQL(
-                "CREATE TABLE profiles (pubkey TEXT PRIMARY KEY, name TEXT, picture TEXT, " +
-                    "nip05 TEXT, updated_at INTEGER)",
-            )
-            db.execSQL("CREATE TABLE pinned (peer TEXT PRIMARY KEY)")
-            db.execSQL("CREATE TABLE state (key TEXT PRIMARY KEY, value TEXT)")
-            upgradeToVersion2(db)
-            upgradeToVersion3(db)
-            upgradeToVersion4(db)
-            upgradeToVersion5(db)
-        }
-
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-            if (oldVersion < 2) upgradeToVersion2(db)
-            if (oldVersion < 3) upgradeToVersion3(db)
-            if (oldVersion < 4) upgradeToVersion4(db)
-            if (oldVersion < 5) upgradeToVersion5(db)
-        }
-
-        /** Version 5: disappearing messages (NIP-17 with NIP-40 expiration), per-chat timers. */
-        private fun upgradeToVersion5(db: SQLiteDatabase) {
-            db.execSQL("ALTER TABLE messages ADD COLUMN expires_at INTEGER")
-            db.execSQL("CREATE TABLE timers (peer TEXT PRIMARY KEY, seconds INTEGER NOT NULL)")
-        }
-
-        /** Version 4: replies and reactions (NIP-17 carrying NIP-25), as in Zino. */
-        private fun upgradeToVersion4(db: SQLiteDatabase) {
-            db.execSQL("ALTER TABLE messages ADD COLUMN reply_to TEXT")
-            db.execSQL(
-                "CREATE TABLE reactions (id TEXT PRIMARY KEY, peer TEXT NOT NULL, " +
-                    "target TEXT NOT NULL, sender TEXT NOT NULL, content TEXT NOT NULL, " +
-                    "created_at INTEGER NOT NULL, outgoing INTEGER NOT NULL)",
-            )
-            db.execSQL("CREATE INDEX reactions_peer ON reactions(peer)")
-        }
-
-        /**
-         * Version 3: the people directory behind new-chat suggestions (filled from chats,
-         * follows and other clients' activity; see NostrDirectory).
-         */
-        private fun upgradeToVersion3(db: SQLiteDatabase) {
-            db.execSQL(
-                "CREATE TABLE people (pubkey TEXT PRIMARY KEY, npub TEXT NOT NULL, " +
-                    "sources INTEGER NOT NULL DEFAULT 0, score INTEGER NOT NULL DEFAULT 0, " +
-                    "seen_at INTEGER NOT NULL DEFAULT 0)",
-            )
-            // Profiles saved so far had their NIP-05 address checked when fetched.
-            db.execSQL("ALTER TABLE profiles ADD COLUMN nip05_checked INTEGER NOT NULL DEFAULT 1")
-        }
-
-        /** Version 2: attachments, group names and NIP-05 verification. */
-        private fun upgradeToVersion2(db: SQLiteDatabase) {
-            listOf(
-                "kind INTEGER NOT NULL DEFAULT $KIND_TEXT",
-                "file_url TEXT",
-                "file_mime TEXT",
-                "file_key TEXT",
-                "file_nonce TEXT",
-                "file_algo TEXT",
-                "file_hash TEXT",
-                "file_size INTEGER",
-                "file_width INTEGER",
-                "file_height INTEGER",
-                "file_name TEXT",
-                "local_path TEXT",
-            ).forEach { column -> db.execSQL("ALTER TABLE messages ADD COLUMN $column") }
-            db.execSQL("ALTER TABLE profiles ADD COLUMN nip05_verified INTEGER NOT NULL DEFAULT 0")
-            db.execSQL(
-                "CREATE TABLE groups (chat_key TEXT PRIMARY KEY, name TEXT, " +
-                    "name_at INTEGER NOT NULL DEFAULT 0, subject_pending INTEGER NOT NULL DEFAULT 0)",
-            )
-            // Profiles were cached without pictures or NIP-05 checks; refetch them.
-            db.execSQL("UPDATE profiles SET updated_at = 0")
-            // Version 1 skipped group and file messages; forget what was seen so they're fetched.
-            db.execSQL("DELETE FROM seen_wraps")
-            db.execSQL("DELETE FROM state WHERE key = 'last_sync'")
-        }
-    }
-
-    private companion object {
-        const val DATABASE_NAME = "nostr.db"
-        const val DATABASE_VERSION = 5
-        const val PUBKEY_HEX_LENGTH = 64
-        const val BULK_MISS_AGE_MILLIS = 24 * 60 * 60 * 1000L + 60_000L
-        const val MAX_SEARCH_HITS = 500
-        const val MAX_GLOBAL_SEARCH_HITS = 100
-        const val KIND_TEXT = 14
-        const val KIND_FILE = 15
+        /** When the user signed in: messages from before are history, not unread (seconds). */
+        const val STATE_SIGNED_IN_AT = "signed_in_at"
+        private const val MAX_SEARCH_HITS = 500
+        private const val MAX_GLOBAL_SEARCH_HITS = 100
     }
 }

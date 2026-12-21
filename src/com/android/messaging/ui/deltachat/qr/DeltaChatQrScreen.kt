@@ -112,7 +112,7 @@ internal class DeltaChatQrViewModel @Inject constructor(
      * isn't set up.
      */
     suspend fun inviteLink(groupChatId: String? = null): String? =
-        protocol.inviteLink(groupChatId?.toIntOrNull())
+        protocol.profile.inviteLink(groupChatId?.toIntOrNull())
 
     /** The chat for a scanned invite (contact or group) or address, or null if it isn't one. */
     suspend fun startChat(scanned: String): String? = protocol.startChat(scanned.trim())
@@ -193,7 +193,6 @@ internal fun DeltaChatQrScreen(
 /** Shows the invite QR code with Copy and Share for the invite link. */
 @Composable
 private fun MyQrCode(viewModel: DeltaChatQrViewModel, groupChatId: String?) {
-    val context = LocalContext.current
     val link by produceState<String?>(initialValue = null, groupChatId) {
         value = viewModel.inviteLink(groupChatId)
     }
@@ -226,9 +225,7 @@ private fun MyQrCode(viewModel: DeltaChatQrViewModel, groupChatId: String?) {
         }
         Text(
             text = stringResource(
-                if (groupChatId !=
-                    null
-                ) {
+                if (groupChatId != null) {
                     R.string.deltachat_qr_group_hint
                 } else {
                     R.string.deltachat_qr_mine_hint
@@ -238,40 +235,43 @@ private fun MyQrCode(viewModel: DeltaChatQrViewModel, groupChatId: String?) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            FilledTonalButton(
-                enabled = link != null,
-                onClick = { link?.let { shareText(context, it) } },
-            ) {
-                Icon(
-                    Icons.Rounded.Share,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    modifier = Modifier.padding(start = 8.dp),
-                    text = stringResource(R.string.deltachat_share_invite),
-                )
-            }
-            FilledTonalButton(
-                enabled = link != null,
-                onClick = {
-                    link?.let {
-                        copyText(context, it)
-                        UiUtils.showToastAtBottom(R.string.deltachat_copied)
-                    }
-                },
-            ) {
-                Icon(
-                    Icons.Rounded.ContentCopy,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    modifier = Modifier.padding(start = 8.dp),
-                    text = stringResource(R.string.deltachat_qr_copy),
-                )
-            }
+        InviteLinkButtons(link)
+    }
+}
+
+/** Share and Copy for the invite [link]; off until it has loaded. */
+@Composable
+private fun InviteLinkButtons(link: String?) {
+    val context = LocalContext.current
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FilledTonalButton(
+            enabled = link != null,
+            onClick = { link?.let { shareText(context, it) } },
+        ) {
+            Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(
+                modifier = Modifier.padding(start = 8.dp),
+                text = stringResource(R.string.deltachat_share_invite),
+            )
+        }
+        FilledTonalButton(
+            enabled = link != null,
+            onClick = {
+                link?.let {
+                    copyText(context, it)
+                    UiUtils.showToastAtBottom(R.string.deltachat_copied)
+                }
+            },
+        ) {
+            Icon(
+                Icons.Rounded.ContentCopy,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                modifier = Modifier.padding(start = 8.dp),
+                text = stringResource(R.string.deltachat_qr_copy),
+            )
         }
     }
 }
@@ -460,9 +460,10 @@ private fun decode(reader: QRCodeReader, image: ImageProxy): String? {
             BinaryBitmap(HybridBinarizer(source)),
             mapOf(DecodeHintType.TRY_HARDER to true),
         ).text
-    } catch (exception: ReaderException) {
+    } catch (_: ReaderException) {
+        // No code in this frame: the usual case, until the camera finds one.
         null
-    } catch (exception: IllegalArgumentException) {
+    } catch (_: IllegalArgumentException) {
         null
     } finally {
         reader.reset()

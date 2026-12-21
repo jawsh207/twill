@@ -93,7 +93,9 @@ internal class MainActivity : ComponentActivity() {
 
             // Twill: a Nostr or Delta Chat notification opens its chat.
             twillChatRoute(intent) != null -> {
-                launchDestinations.trySend(rootDestinations() + twillChatRoute(intent)!!)
+                launchDestinations.trySend(
+                    rootDestinations() + listOfNotNull(twillChatRoute(intent)),
+                )
             }
 
             else -> {
@@ -123,7 +125,8 @@ internal class MainActivity : ComponentActivity() {
             shouldShowOnboarding() -> listOf(OnboardingNavKey)
             intent.goToConversationList() -> rootDestinations()
             intent.goToSettings() -> rootDestinations() + SettingsNavKey
-            twillChatRoute(intent) != null -> rootDestinations() + twillChatRoute(intent)!!
+            twillChatRoute(intent) != null ->
+                rootDestinations() + listOfNotNull(twillChatRoute(intent))
             else -> rootDestinations() + conversationRoute(intent).orEmpty()
         }
     }

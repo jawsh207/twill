@@ -17,6 +17,7 @@ import com.android.messaging.ui.common.components.LocalIsListDetailPane
 import com.android.messaging.ui.common.components.consumeOppositePaneInsets
 import com.android.messaging.ui.contact.navigation.navigateToAddContact
 import com.android.messaging.ui.conversation.navigation.ConversationNavKey
+import com.android.messaging.ui.conversation.navigation.ConversationNavigator
 import com.android.messaging.ui.conversation.navigation.conversationListPaneMetadata
 import com.android.messaging.ui.conversation.navigation.rememberConversationNavigator
 import com.android.messaging.ui.conversationlist.archived.ArchivedConversationListScreen
@@ -58,22 +59,7 @@ private fun conversationListRouteContent(): @Composable (ConversationListNavKey)
         )
 
         // Twill: SMS + protocol sections in the list.
-        val inboxViewModel = hiltViewModel<TwillInboxViewModel>()
-        val inbox = remember(inboxViewModel, appNavigator, navigator) {
-            TwillInbox(
-                controller = inboxViewModel,
-                onOpenChat = { protocol, chatId ->
-                    appNavigator.push(TwillChatNavKey(protocol = protocol.key, chatId = chatId))
-                },
-                onOpenSettings = { appNavigator.push(destination = SettingsNavKey) },
-                onNewSms = { navigator.navigateToNewChat() },
-                onOpenSms = { id ->
-                    navigator.navigateToConversation(conversationId = ConversationId(id))
-                },
-                onOpenDeltaChatQr = { appNavigator.push(DeltaChatQrNavKey()) },
-            )
-        }
-        LaunchedEffect(inbox) { inbox.search.run() }
+        val inbox = rememberTwillInbox(navigator, appNavigator)
 
         val navigation = remember(navigator, appNavigator, inbox) {
             ConversationListNavigationCallbacks(
@@ -82,7 +68,7 @@ private fun conversationListRouteContent(): @Composable (ConversationListNavKey)
                 },
                 // Twill: SMS as upstream; with SMS off, a service picker; with the bottom bar,
                 // the selected tab's service.
-                onNavigateToNewChat = { inbox.startChat(inboxViewModel.uiState.value) },
+                onNavigateToNewChat = { inbox.startChat(inbox.controller.uiState.value) },
                 onNavigateToConversationSettings = { conversationId ->
                     navigator.navigateToConversationSettings(conversationId = conversationId)
                 },
@@ -113,6 +99,31 @@ private fun conversationListRouteContent(): @Composable (ConversationListNavKey)
             )
         }
     }
+}
+
+/** Twill: the inbox's sections, search and new-chat actions for the conversation list. */
+@Composable
+private fun rememberTwillInbox(
+    navigator: ConversationNavigator,
+    appNavigator: Navigator,
+): TwillInbox {
+    val inboxViewModel = hiltViewModel<TwillInboxViewModel>()
+    val inbox = remember(inboxViewModel, appNavigator, navigator) {
+        TwillInbox(
+            controller = inboxViewModel,
+            onOpenChat = { protocol, chatId ->
+                appNavigator.push(TwillChatNavKey(protocol = protocol.key, chatId = chatId))
+            },
+            onOpenSettings = { appNavigator.push(destination = SettingsNavKey) },
+            onNewSms = { navigator.navigateToNewChat() },
+            onOpenSms = { id ->
+                navigator.navigateToConversation(conversationId = ConversationId(id))
+            },
+            onOpenDeltaChatQr = { appNavigator.push(DeltaChatQrNavKey()) },
+        )
+    }
+    LaunchedEffect(inbox) { inbox.search.run() }
+    return inbox
 }
 
 @Composable

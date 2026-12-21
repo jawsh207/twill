@@ -112,7 +112,6 @@ internal fun ConversationTopAppBar(
     val presentation = rememberConversationTopAppBarPresentation(
         metadata = metadata,
     )
-    val isTitleClickable = metadata is ConversationMetadataUiState.Present
     val overflowVisibility = ConversationTopAppBarOverflowVisibility(
         isAddPeopleVisible = isAddPeopleVisible,
         isArchiveVisible = isArchiveVisible,
@@ -134,7 +133,7 @@ internal fun ConversationTopAppBar(
         ),
         title = {
             ConversationTopAppBarTitle(
-                isClickable = isTitleClickable,
+                isClickable = metadata is ConversationMetadataUiState.Present,
                 isLoading = metadata is ConversationMetadataUiState.Loading,
                 onClick = onTitleClick,
                 presentation = presentation,
@@ -429,15 +428,13 @@ private fun ConversationTopAppBarOverflowMenuContent(
         onClick = { onItemClick(onShowSubjectFieldClick) },
     )
 
-    visibility.onBubbleClick?.let { onBubbleClick ->
-        ConversationTopAppBarOverflowMenuItem(
-            isVisible = true,
-            testTag = CONVERSATION_BUBBLE_MENU_ITEM_TEST_TAG,
-            label = stringResource(id = R.string.twill_bubble_chat),
-            icon = Icons.Rounded.ChatBubbleOutline,
-            onClick = { onItemClick(onBubbleClick) },
-        )
-    }
+    ConversationTopAppBarOverflowMenuItem(
+        isVisible = visibility.onBubbleClick != null,
+        testTag = CONVERSATION_BUBBLE_MENU_ITEM_TEST_TAG,
+        label = stringResource(id = R.string.twill_bubble_chat),
+        icon = Icons.Rounded.ChatBubbleOutline,
+        onClick = { visibility.onBubbleClick?.let(onItemClick) },
+    )
 
     ConversationTopAppBarOverflowMenuItem(
         isVisible = visibility.isArchiveVisible,

@@ -49,16 +49,11 @@ internal class AppSettingsViewModel @Inject constructor(
                 appSettingsDelegate.onYouTubeLinkPreviewsChanged(action.enabled)
             }
 
-            is Action.WebLinkPreviewsChanged -> {
-                appSettingsDelegate.onWebLinkPreviewsChanged(action.enabled)
-            }
-
-            is Action.SendDelayChanged -> appSettingsDelegate.onSendDelayChanged(action.enabled)
-            is Action.UnreadOnTopChanged -> appSettingsDelegate.onUnreadOnTopChanged(action.enabled)
-
-            is Action.LongSmsAsMmsChanged -> {
-                appSettingsDelegate.onLongSmsAsMmsChanged(action.enabled)
-            }
+            is Action.WebLinkPreviewsChanged,
+            is Action.SendDelayChanged,
+            is Action.UnreadOnTopChanged,
+            is Action.LongSmsAsMmsChanged,
+            -> onTwillSwitch(action)
 
             is Action.NotificationsClicked -> _effects.trySend(Effect.OpenNotificationSettings)
 
@@ -71,6 +66,21 @@ internal class AppSettingsViewModel @Inject constructor(
             }
 
             is Action.LicensesClicked -> _navigationEvents.trySend(NavEvent.OpenLicenses)
+        }
+    }
+
+    /** Twill's switches on this page. */
+    private fun onTwillSwitch(action: Action) {
+        when (action) {
+            is Action.WebLinkPreviewsChanged ->
+                appSettingsDelegate.onWebLinkPreviewsChanged(action.enabled)
+
+            is Action.SendDelayChanged -> appSettingsDelegate.onSendDelayChanged(action.enabled)
+            is Action.UnreadOnTopChanged -> appSettingsDelegate.onUnreadOnTopChanged(action.enabled)
+            is Action.LongSmsAsMmsChanged ->
+                appSettingsDelegate.onLongSmsAsMmsChanged(action.enabled)
+
+            else -> Unit
         }
     }
 }

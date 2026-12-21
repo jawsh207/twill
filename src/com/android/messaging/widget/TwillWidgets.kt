@@ -46,9 +46,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal object TwillWidgets {
     private const val DEBOUNCE_MILLIS = 1_000L
     private const val UPDATE_TIMEOUT_MILLIS = 9_000L
-    private const val REQUEST_OPEN_APP = -1
-    private const val REQUEST_CHAT_TEMPLATE = -2
-    private const val REQUEST_NEW_CHAT = -3
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
@@ -131,9 +128,12 @@ internal object TwillWidgets {
 
     private suspend fun listViews(context: Context, data: TwillWidgetData): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.twill_widget_list)
-        val openApp = openAppIntent(context)
+        val openApp = WidgetIntents.openAppIntent(context)
         views.setOnClickPendingIntent(R.id.twill_widget_title, openApp)
-        views.setOnClickPendingIntent(R.id.twill_widget_new_chat, newChatIntent(context))
+        views.setOnClickPendingIntent(
+            R.id.twill_widget_new_chat,
+            WidgetIntents.newChatIntent(context),
+        )
 
         val chats = data.chats()
         val items = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(1)
@@ -141,7 +141,7 @@ internal object TwillWidgets {
             items.addItem(index.toLong(), chatRow(context, chat, rowBackground(index, chats.size)))
         }
         views.setRemoteAdapter(R.id.twill_widget_list, items.build())
-        views.setPendingIntentTemplate(R.id.twill_widget_list, chatTemplate(context))
+        views.setPendingIntentTemplate(R.id.twill_widget_list, WidgetIntents.chatTemplate(context))
         views.setEmptyView(R.id.twill_widget_list, R.id.twill_widget_empty)
         views.setTextViewText(
             R.id.twill_widget_empty,
@@ -183,14 +183,6 @@ internal object TwillWidgets {
         return row
     }
 
-    /** Cards grouped like the app's lists: rounded at the top and bottom of the group. */
-    private fun rowBackground(index: Int, count: Int): Int = when {
-        count == 1 -> R.drawable.twill_widget_row_single
-        index == 0 -> R.drawable.twill_widget_row_top
-        index == count - 1 -> R.drawable.twill_widget_row_bottom
-        else -> R.drawable.twill_widget_row_middle
-    }
-
     // "Conversation" widget.
 
     private suspend fun conversationViews(
@@ -205,31 +197,12 @@ internal object TwillWidgets {
 
         if (key == null || chat == null) {
             // Not set up yet, or the conversation is gone: tap to pick one.
-            val configure = UIIntents.get()
-                .getWidgetPendingIntentForConfigurationActivity(context, appWidgetId)
-            views.setViewVisibility(R.id.twill_widget_header_avatar, View.GONE)
-            views.setViewVisibility(R.id.twill_widget_protocol, View.GONE)
-            views.setViewVisibility(R.id.twill_widget_compose, View.GONE)
-            views.setTextViewText(
-                R.id.twill_widget_empty,
-                context.getString(
-                    if (key is WidgetChatKey.Sms && data.smsNeedsSetup) {
-                        R.string.twill_widget_needs_setup
-                    } else {
-                        R.string.twill_widget_choose
-                    },
-                ),
-            )
-            views.setRemoteAdapter(
-                R.id.twill_widget_list,
-                RemoteViews.RemoteCollectionItems.Builder().build(),
-            )
-            views.setOnClickPendingIntent(R.id.twill_widget_header, configure)
-            views.setOnClickPendingIntent(R.id.twill_widget_empty, configure)
+            val needsSetup = key is WidgetChatKey.Sms && data.smsNeedsSetup
+            views.showPicker(context, appWidgetId, needsSetup)
             return views
         }
 
-        val open = openChatIntent(context, chat.key, appWidgetId)
+        val open = WidgetIntents.openChatIntent(context, chat.key, appWidgetId)
         views.setTextViewText(R.id.twill_widget_title, chat.title)
         views.setImageViewResource(R.id.twill_widget_protocol, chat.iconRes)
         views.setAvatar(chat.title, chat.isGroup, chat.loadPhoto())
@@ -240,82 +213,29 @@ internal object TwillWidgets {
         val fillIn = chat.key.fillInIntent()
         val items = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(2)
         data.messages(chat.key, chat.isGroup).forEachIndexed { index, message ->
-            val item = RemoteViews(
-                context.packageName,
-                if (message.isOutgoing) {
-                    R.layout.twill_widget_message_out
-                } else {
-                    R.layout.twill_widget_message_in
-                },
-            )
-            item.setTextViewText(R.id.twill_widget_message_text, message.text)
-            item.setTextViewText(
-                R.id.twill_widget_message_time,
-                Dates.getWidgetTimeString(message.timeMillis, false),
-            )
-            if (message.sender != null) {
-                item.setViewVisibility(R.id.twill_widget_message_sender, View.VISIBLE)
-                item.setTextViewText(R.id.twill_widget_message_sender, message.sender)
-            }
-            item.setOnClickFillInIntent(R.id.twill_widget_message, fillIn)
-            items.addItem(index.toLong(), item)
+            items.addItem(index.toLong(), messageItem(context, message, fillIn))
         }
         views.setRemoteAdapter(R.id.twill_widget_list, items.build())
-        views.setPendingIntentTemplate(R.id.twill_widget_list, chatTemplate(context))
+        views.setPendingIntentTemplate(R.id.twill_widget_list, WidgetIntents.chatTemplate(context))
         views.setTextViewText(
             R.id.twill_widget_empty,
             context.getString(R.string.twill_widget_no_messages)
         )
         return views
     }
+}
 
-    // Shared pieces.
-
-    private fun RemoteViews.setAvatar(name: String, isGroup: Boolean, photo: Bitmap?) {
-        val letter = avatarLetter(name, isGroup)
-        setViewVisibility(
-            R.id.twill_widget_avatar_photo,
-            if (photo !=
-                null
-            ) {
-                View.VISIBLE
-            } else {
-                View.GONE
-            }
-        )
-        setViewVisibility(
-            R.id.twill_widget_avatar_letter,
-            if (photo == null && letter != null) View.VISIBLE else View.GONE,
-        )
-        setViewVisibility(
-            R.id.twill_widget_avatar_glyph,
-            if (photo == null && letter == null) View.VISIBLE else View.GONE,
-        )
-        when {
-            photo != null -> setImageViewBitmap(R.id.twill_widget_avatar_photo, photo)
-            letter != null -> setTextViewText(R.id.twill_widget_avatar_letter, letter)
-            else -> setImageViewResource(
-                R.id.twill_widget_avatar_glyph,
-                if (isGroup) {
-                    R.drawable.ic_twill_widget_group
-                } else {
-                    R.drawable.ic_twill_widget_person
-                },
-            )
-        }
-    }
-
-    private fun CharSequence.bold(isBold: Boolean): CharSequence {
-        if (!isBold || isEmpty()) return this
-        return SpannableString(this).apply {
-            setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-    }
+/** Where the widgets' taps go. */
+private object WidgetIntents {
+    // Negative so they never clash with a widget id, which openChatIntent uses.
+    private const val REQUEST_OPEN_APP = -1
+    private const val REQUEST_CHAT_TEMPLATE = -2
+    private const val REQUEST_NEW_CHAT = -3
 
     private fun mainIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
-    private fun openAppIntent(context: Context): PendingIntent = PendingIntent.getActivity(
+    fun openAppIntent(context: Context): PendingIntent = PendingIntent.getActivity(
         context,
         REQUEST_OPEN_APP,
         mainIntent(context),
@@ -323,14 +243,14 @@ internal object TwillWidgets {
     )
 
     /** List items fill in which conversation to open ([WidgetChatKey.fillInIntent]). */
-    private fun chatTemplate(context: Context): PendingIntent = PendingIntent.getActivity(
+    fun chatTemplate(context: Context): PendingIntent = PendingIntent.getActivity(
         context,
         REQUEST_CHAT_TEMPLATE,
         mainIntent(context),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
     )
 
-    private fun openChatIntent(
+    fun openChatIntent(
         context: Context,
         key: WidgetChatKey,
         appWidgetId: Int,
@@ -343,9 +263,95 @@ internal object TwillWidgets {
         )
 
     /** A new SMS when SMS is on (like the app's button); otherwise the inbox, to pick a service. */
-    private fun newChatIntent(context: Context): PendingIntent = if (TwillSms.isEnabled(context)) {
+    fun newChatIntent(context: Context): PendingIntent = if (TwillSms.isEnabled(context)) {
         UIIntents.get().getWidgetPendingIntentForNewConversation(context, REQUEST_NEW_CHAT)
     } else {
         openAppIntent(context)
     }
+}
+
+/** Cards grouped like the app's lists: rounded at the top and bottom of the group. */
+private fun rowBackground(index: Int, count: Int): Int = when {
+    count == 1 -> R.drawable.twill_widget_row_single
+    index == 0 -> R.drawable.twill_widget_row_top
+    index == count - 1 -> R.drawable.twill_widget_row_bottom
+    else -> R.drawable.twill_widget_row_middle
+}
+
+/** Shows [photo], else [name]'s letter, else the person or group glyph. */
+private fun RemoteViews.setAvatar(name: String, isGroup: Boolean, photo: Bitmap?) {
+    val letter = avatarLetter(name, isGroup)
+    setViewVisibility(
+        R.id.twill_widget_avatar_photo,
+        if (photo != null) View.VISIBLE else View.GONE,
+    )
+    setViewVisibility(
+        R.id.twill_widget_avatar_letter,
+        if (photo == null && letter != null) View.VISIBLE else View.GONE,
+    )
+    setViewVisibility(
+        R.id.twill_widget_avatar_glyph,
+        if (photo == null && letter == null) View.VISIBLE else View.GONE,
+    )
+    when {
+        photo != null -> setImageViewBitmap(R.id.twill_widget_avatar_photo, photo)
+        letter != null -> setTextViewText(R.id.twill_widget_avatar_letter, letter)
+        else -> setImageViewResource(
+            R.id.twill_widget_avatar_glyph,
+            if (isGroup) {
+                R.drawable.ic_twill_widget_group
+            } else {
+                R.drawable.ic_twill_widget_person
+            },
+        )
+    }
+}
+
+/** This text in bold when [isBold], as unread chats show. */
+private fun CharSequence.bold(isBold: Boolean): CharSequence {
+    if (!isBold || isEmpty()) return this
+    return SpannableString(this).apply {
+        setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+}
+
+/** The "Conversation" widget with no conversation: asks to pick one, or to set up SMS first. */
+private fun RemoteViews.showPicker(context: Context, appWidgetId: Int, needsSetup: Boolean) {
+    val configure = UIIntents.get()
+        .getWidgetPendingIntentForConfigurationActivity(context, appWidgetId)
+    setViewVisibility(R.id.twill_widget_header_avatar, View.GONE)
+    setViewVisibility(R.id.twill_widget_protocol, View.GONE)
+    setViewVisibility(R.id.twill_widget_compose, View.GONE)
+    setTextViewText(
+        R.id.twill_widget_empty,
+        context.getString(
+            if (needsSetup) R.string.twill_widget_needs_setup else R.string.twill_widget_choose,
+        ),
+    )
+    setRemoteAdapter(R.id.twill_widget_list, RemoteViews.RemoteCollectionItems.Builder().build())
+    setOnClickPendingIntent(R.id.twill_widget_header, configure)
+    setOnClickPendingIntent(R.id.twill_widget_empty, configure)
+}
+
+/** One message in the "Conversation" widget; tapping it opens the chat ([fillIn]). */
+private fun messageItem(context: Context, message: WidgetMessage, fillIn: Intent): RemoteViews {
+    val item = RemoteViews(
+        context.packageName,
+        if (message.isOutgoing) {
+            R.layout.twill_widget_message_out
+        } else {
+            R.layout.twill_widget_message_in
+        },
+    )
+    item.setTextViewText(R.id.twill_widget_message_text, message.text)
+    item.setTextViewText(
+        R.id.twill_widget_message_time,
+        Dates.getWidgetTimeString(message.timeMillis, false),
+    )
+    if (message.sender != null) {
+        item.setViewVisibility(R.id.twill_widget_message_sender, View.VISIBLE)
+        item.setTextViewText(R.id.twill_widget_message_sender, message.sender)
+    }
+    item.setOnClickFillInIntent(R.id.twill_widget_message, fillIn)
+    return item
 }

@@ -50,7 +50,7 @@ internal object DeltaChatNative {
     val isLoaded: Boolean = try {
         System.loadLibrary("twill_deltachat")
         true
-    } catch (error: UnsatisfiedLinkError) {
+    } catch (_: UnsatisfiedLinkError) {
         false
     }
 

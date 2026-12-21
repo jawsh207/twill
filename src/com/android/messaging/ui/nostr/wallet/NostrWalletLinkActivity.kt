@@ -26,10 +26,11 @@ import com.android.messaging.nostr.NostrAccountStore
 import com.android.messaging.nostr.NostrWallet
 import com.android.messaging.twill.TwillActionError
 import com.android.messaging.twill.TwillRuntime
+import com.android.messaging.twill.catchingFailures
+import com.android.messaging.twill.text
 import com.android.messaging.ui.core.AppTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -89,25 +90,7 @@ internal class NostrWalletLinkActivity : ComponentActivity() {
                                 error = null
                                 scope.launch {
                                     try {
-                                        wallet.connect(link)
-                                        Toast.makeText(
-                                            this@NostrWalletLinkActivity,
-                                            R.string.nostr_wallet_link_done,
-                                            Toast.LENGTH_SHORT,
-                                        ).show()
-                                        finish()
-                                    } catch (failure: TwillActionError) {
-                                        error = getString(failure.messageRes, *failure.args)
-                                    } catch (failure: CancellationException) {
-                                        Log.w(TAG, "Connecting cancelled", failure)
-                                        throw failure
-                                    } catch (failure: Exception) {
-                                        // Never leave the dialog hanging: say what went wrong.
-                                        Log.w(TAG, "Connecting failed", failure)
-                                        error = getString(
-                                            R.string.nostr_wallet_error,
-                                            failure.message ?: failure.javaClass.simpleName,
-                                        )
+                                        error = connect(link)
                                     } finally {
                                         isConnecting = false
                                     }
@@ -122,6 +105,21 @@ internal class NostrWalletLinkActivity : ComponentActivity() {
                     },
                 )
             }
+        }
+    }
+
+    /** Connects the wallet in [link] and closes; otherwise says what went wrong. */
+    private suspend fun connect(link: String): String? = catchingFailures {
+        wallet.connect(link)
+        Toast.makeText(this, R.string.nostr_wallet_link_done, Toast.LENGTH_SHORT).show()
+        finish()
+    }.exceptionOrNull()?.let { failure ->
+        // Never leave the dialog hanging: say what went wrong.
+        Log.w(TAG, "Connecting failed", failure)
+        if (failure is TwillActionError) {
+            failure.text(this)
+        } else {
+            getString(R.string.nostr_wallet_error, failure.message ?: failure.javaClass.simpleName)
         }
     }
 

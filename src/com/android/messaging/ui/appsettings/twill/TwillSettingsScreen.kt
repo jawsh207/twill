@@ -1,6 +1,7 @@
 package com.android.messaging.ui.appsettings.twill
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -56,35 +57,12 @@ internal fun TwillSettingsScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
         ) {
-            item(key = "services_header", contentType = SettingsGroupTitle) {
-                SettingsCategoryHeader(title = stringResource(R.string.twill_settings_services))
-            }
-            item(key = "sms_settings") {
-                SettingsClickableItem(
-                    title = stringResource(R.string.sms_settings_title),
-                    summary = stringResource(
-                        when {
-                            isSmsEnabled -> R.string.sms_settings_summary
-                            else -> R.string.twill_sms_off_summary
-                        },
-                    ),
-                    onClick = onSmsSettingsClick,
-                )
-            }
-            item(key = "nostr_settings") {
-                SettingsClickableItem(
-                    title = stringResource(R.string.nostr_settings_title),
-                    summary = stringResource(R.string.nostr_settings_summary),
-                    onClick = onNostrSettingsClick,
-                )
-            }
-            item(key = "deltachat_settings") {
-                SettingsClickableItem(
-                    title = stringResource(R.string.deltachat_settings_title),
-                    summary = stringResource(R.string.deltachat_settings_summary),
-                    onClick = onDeltaChatSettingsClick,
-                )
-            }
+            serviceItems(
+                isSmsEnabled = isSmsEnabled,
+                onSmsSettingsClick = onSmsSettingsClick,
+                onNostrSettingsClick = onNostrSettingsClick,
+                onDeltaChatSettingsClick = onDeltaChatSettingsClick,
+            )
             item(key = "inbox_divider", contentType = SettingsGroupBreak) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
@@ -99,27 +77,7 @@ internal fun TwillSettingsScreen(
                     onCheckedChange = onBottomBarChange,
                 )
             }
-            item(key = "about_divider", contentType = SettingsGroupBreak) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
-            item(key = "about_header", contentType = SettingsGroupTitle) {
-                SettingsCategoryHeader(title = stringResource(R.string.twill_settings_about))
-            }
-            item(key = "licenses") {
-                SettingsClickableItem(
-                    title = stringResource(R.string.menu_license),
-                    onClick = onLicensesClick,
-                )
-            }
-            if (onDebugClick != null) {
-                item(key = "debug") {
-                    SettingsClickableItem(
-                        title = stringResource(R.string.action_debug_options),
-                        summary = stringResource(R.string.twill_debug_summary),
-                        onClick = onDebugClick,
-                    )
-                }
-            }
+            aboutItems(onLicensesClick, onDebugClick)
         }
     }
 }
@@ -134,5 +92,68 @@ private fun TwillSettingsScreenPreview() {
             onSmsSettingsClick = {},
             onLicensesClick = {},
         )
+    }
+}
+
+/** One entry per messaging service, each opening that service's settings. */
+private fun LazyListScope.serviceItems(
+    isSmsEnabled: Boolean,
+    onSmsSettingsClick: () -> Unit,
+    onNostrSettingsClick: () -> Unit,
+    onDeltaChatSettingsClick: () -> Unit,
+) {
+    item(key = "services_header", contentType = SettingsGroupTitle) {
+        SettingsCategoryHeader(title = stringResource(R.string.twill_settings_services))
+    }
+    item(key = "sms_settings") {
+        SettingsClickableItem(
+            title = stringResource(R.string.sms_settings_title),
+            summary = stringResource(
+                when {
+                    isSmsEnabled -> R.string.sms_settings_summary
+                    else -> R.string.twill_sms_off_summary
+                },
+            ),
+            onClick = onSmsSettingsClick,
+        )
+    }
+    item(key = "nostr_settings") {
+        SettingsClickableItem(
+            title = stringResource(R.string.nostr_settings_title),
+            summary = stringResource(R.string.nostr_settings_summary),
+            onClick = onNostrSettingsClick,
+        )
+    }
+    item(key = "deltachat_settings") {
+        SettingsClickableItem(
+            title = stringResource(R.string.deltachat_settings_title),
+            summary = stringResource(R.string.deltachat_settings_summary),
+            onClick = onDeltaChatSettingsClick,
+        )
+    }
+}
+
+/** Open source licenses, and upstream's debug options in test builds. */
+private fun LazyListScope.aboutItems(onLicensesClick: () -> Unit, onDebugClick: (() -> Unit)?) {
+    item(key = "about_divider", contentType = SettingsGroupBreak) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+    item(key = "about_header", contentType = SettingsGroupTitle) {
+        SettingsCategoryHeader(title = stringResource(R.string.twill_settings_about))
+    }
+    item(key = "licenses") {
+        SettingsClickableItem(
+            title = stringResource(R.string.menu_license),
+            onClick = onLicensesClick,
+        )
+    }
+    if (onDebugClick != null) {
+        item(key = "debug") {
+            SettingsClickableItem(
+                title = stringResource(R.string.action_debug_options),
+                summary = stringResource(R.string.twill_debug_summary),
+                onClick = onDebugClick,
+            )
+        }
     }
 }

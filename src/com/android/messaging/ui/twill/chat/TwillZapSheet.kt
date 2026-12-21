@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.android.messaging.R
 import com.android.messaging.twill.TwillActionError
+import com.android.messaging.twill.text
 import kotlinx.coroutines.launch
 
 /**
@@ -71,28 +72,11 @@ internal fun TwillZapSheet(
                 text = stringResource(R.string.nostr_zap_title, name),
                 style = MaterialTheme.typography.titleLarge,
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PRESETS.forEach { value ->
-                    FilterChip(
-                        selected = amount == value.toString(),
-                        onClick = { amount = value.toString() },
-                        label = { Text(text = compact(value)) },
-                    )
-                }
-            }
-            OutlinedTextField(
-                modifier = Modifier.fillMaxWidth(),
-                value = amount,
-                onValueChange = { amount = it.filter(Char::isDigit).take(MAX_DIGITS) },
-                label = { Text(text = stringResource(R.string.nostr_zap_amount)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            )
-            OutlinedTextField(
-                modifier = Modifier.fillMaxWidth(),
-                value = comment,
-                onValueChange = { comment = it },
-                label = { Text(text = stringResource(R.string.nostr_zap_comment)) },
+            ZapAmountFields(
+                amount = amount,
+                onAmountChange = { amount = it },
+                comment = comment,
+                onCommentChange = { comment = it },
             )
             if (!isWalletConnected) {
                 Text(
@@ -110,44 +94,95 @@ internal fun TwillZapSheet(
                     val sats = amount.toLongOrNull() ?: return@Button
                     isBusy = true
                     scope.launch {
-                        try {
-                            prefs.edit().putLong(KEY_DEFAULT_AMOUNT, sats).apply()
-                            val invoice = onZap(sats, comment.trim())
-                            if (invoice != null) {
-                                openInWallet(context, invoice)
-                            } else {
-                                Toast.makeText(context, R.string.nostr_zap_sent, Toast.LENGTH_SHORT)
-                                    .show()
-                            }
-                            onDismiss()
-                        } catch (error: TwillActionError) {
-                            Toast.makeText(context, error.text(context), Toast.LENGTH_LONG).show()
-                        } finally {
-                            isBusy = false
-                        }
+                        prefs.edit().putLong(KEY_DEFAULT_AMOUNT, sats).apply()
+                        if (zapAndSay(context, sats, comment.trim(), onZap)) onDismiss()
+                        isBusy = false
                     }
                 },
             ) {
-                Icon(imageVector = Icons.Rounded.Bolt, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(
-                        if (isBusy) R.string.nostr_zap_zapping else R.string.nostr_zap,
-                    ),
-                )
+                ZapButtonLabel(isBusy)
             }
         }
     }
 }
 
+/** The amount (quick picks or typed) and an optional comment. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ZapAmountFields(
+    amount: String,
+    onAmountChange: (String) -> Unit,
+    comment: String,
+    onCommentChange: (String) -> Unit,
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PRESETS.forEach { value ->
+            FilterChip(
+                selected = amount == value.toString(),
+                onClick = { onAmountChange(value.toString()) },
+                label = { Text(text = compact(value)) },
+            )
+        }
+    }
+    OutlinedTextField(
+        modifier = Modifier.fillMaxWidth(),
+        value = amount,
+        onValueChange = { onAmountChange(it.filter(Char::isDigit).take(MAX_DIGITS)) },
+        label = { Text(text = stringResource(R.string.nostr_zap_amount)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+    )
+    OutlinedTextField(
+        modifier = Modifier.fillMaxWidth(),
+        value = comment,
+        onValueChange = onCommentChange,
+        label = { Text(text = stringResource(R.string.nostr_zap_comment)) },
+    )
+}
+
+/** The bolt and "Zap", or "Zapping…" while it's being paid. */
+@Composable
+private fun ZapButtonLabel(isBusy: Boolean) {
+    Icon(imageVector = Icons.Rounded.Bolt, contentDescription = null)
+    Spacer(modifier = Modifier.width(8.dp))
+    Text(
+        text = stringResource(
+            if (isBusy) R.string.nostr_zap_zapping else R.string.nostr_zap,
+        ),
+    )
+}
+
+/**
+ * Zaps [sats], then says it's sent, opens a wallet app for the invoice, or says why not.
+ * True unless it failed.
+ */
+private suspend fun zapAndSay(
+    context: Context,
+    sats: Long,
+    comment: String,
+    onZap: suspend (sats: Long, comment: String) -> String?,
+): Boolean = try {
+    val invoice = onZap(sats, comment)
+    if (invoice != null) {
+        openInWallet(context, invoice)
+    } else {
+        Toast.makeText(context, R.string.nostr_zap_sent, Toast.LENGTH_SHORT).show()
+    }
+    true
+} catch (error: TwillActionError) {
+    Toast.makeText(context, error.text(context), Toast.LENGTH_LONG).show()
+    false
+}
+
 /** 21, 100, 500, 1k, 5k. */
 private fun compact(sats: Long): String = when {
-    sats >= 1000 && sats % 1000 == 0L -> "${sats / 1000}k"
+    sats >= THOUSAND && sats % THOUSAND == 0L -> "${sats / THOUSAND}k"
     else -> sats.toString()
 }
 
 private const val PREFS_NAME = "nostr_zaps"
 private const val KEY_DEFAULT_AMOUNT = "default_amount"
 private const val DEFAULT_SATS = 100L
+private const val THOUSAND = 1_000L
 private const val MAX_DIGITS = 9
 private val PRESETS = listOf(21L, 100L, 500L, 1000L, 5000L)

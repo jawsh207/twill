@@ -10,7 +10,6 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,40 +50,15 @@ class TwillNotificationActionReceiver : BroadcastReceiver() {
         val protocol = entryPoint.protocols().byKey(protocolKey) ?: return
         val appContext = context.applicationContext
 
-        val work: suspend () -> Unit = when (intent.action) {
-            TwillNotifications.ACTION_MARK_READ -> suspend {
-                protocol.markReadFromNotification(chatId, messageIds)
-                TwillNotifications.cancelChat(appContext, protocol.id, chatId)
-            }
-
-            TwillNotifications.ACTION_DELETE -> suspend {
-                protocol.deleteMessages(chatId, messageIds)
-                protocol.markReadFromNotification(chatId, messageIds)
-                TwillNotifications.cancelChat(appContext, protocol.id, chatId)
-            }
-
-            TwillNotifications.ACTION_REPLY -> {
-                val text = RemoteInput.getResultsFromIntent(intent)
-                    ?.getCharSequence(TwillNotifications.EXTRA_REPLY)
-                    ?.toString()
-                    ?.trim()
-                if (text.isNullOrEmpty()) return
-                TwillNotifications.showReply(appContext, protocol.id, chatId, text)
-                suspend { protocol.sendFromNotification(chatId, text) }
-            }
-
-            else -> return
-        }
+        val work = workFor(intent, protocol, chatId, messageIds, appContext) ?: return
 
         // The work carries on in the app's scope; the broadcast is held open while it runs,
         // up to the time Android allows.
         val pending = goAsync()
         val job = entryPoint.appScope().launch(Dispatchers.IO) {
-            try {
+            catchingFailures {
                 work()
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
+            }.getOrElse { exception ->
                 LogUtil.w(TAG, "Notification action failed: ${exception.javaClass.simpleName}")
             }
         }
@@ -95,6 +69,38 @@ class TwillNotificationActionReceiver : BroadcastReceiver() {
                 pending.finish()
             }
         }
+    }
+
+    /** What the tapped button asks for; null for an empty reply or an unknown action. */
+    private fun workFor(
+        intent: Intent,
+        protocol: TwillProtocol,
+        chatId: String,
+        messageIds: List<String>,
+        appContext: Context,
+    ): (suspend () -> Unit)? = when (intent.action) {
+        TwillNotifications.ACTION_MARK_READ -> suspend {
+            protocol.markReadFromNotification(chatId, messageIds)
+            TwillNotifications.cancelChat(appContext, protocol.id, chatId)
+        }
+
+        TwillNotifications.ACTION_DELETE -> suspend {
+            protocol.deleteMessages(chatId, messageIds)
+            protocol.markReadFromNotification(chatId, messageIds)
+            TwillNotifications.cancelChat(appContext, protocol.id, chatId)
+        }
+
+        TwillNotifications.ACTION_REPLY -> RemoteInput.getResultsFromIntent(intent)
+            ?.getCharSequence(TwillNotifications.EXTRA_REPLY)
+            ?.toString()
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { text ->
+                TwillNotifications.showReply(appContext, protocol.id, chatId, text)
+                suspend { protocol.sendFromNotification(chatId, text) }
+            }
+
+        else -> null
     }
 
     private companion object {

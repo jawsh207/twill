@@ -48,7 +48,8 @@ class DeleteConversationActionTest {
             true
         mockkStatic(MessagingContentProvider::class)
         every { MessagingContentProvider.notifyConversationListChanged() } just runs
-        mockkStatic(WidgetConversationProvider::class)
+        // Twill's provider is Kotlin: the static is a @JvmStatic on its companion.
+        mockkObject(WidgetConversationProvider.Companion)
         every { WidgetConversationProvider.notifyConversationDeleted(any(), any()) } just runs
         mockkStatic(BugleNotifications::class)
         every { BugleNotifications.update(any(), any()) } just runs

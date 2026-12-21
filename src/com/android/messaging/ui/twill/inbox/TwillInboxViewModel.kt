@@ -11,10 +11,12 @@ import com.android.messaging.R
 import com.android.messaging.data.appsettings.model.AppBooleanPref
 import com.android.messaging.data.appsettings.repository.AppPreferenceReader
 import com.android.messaging.twill.SmsGlobalSearch
+import com.android.messaging.twill.SmsSearchHit
 import com.android.messaging.twill.TwillChat
 import com.android.messaging.twill.TwillGroupResult
 import com.android.messaging.twill.TwillInboxSettings
 import com.android.messaging.twill.TwillMember
+import com.android.messaging.twill.TwillProtocol
 import com.android.messaging.twill.TwillProtocolId
 import com.android.messaging.twill.TwillProtocolText
 import com.android.messaging.twill.TwillProtocols
@@ -243,7 +245,7 @@ internal class TwillInboxViewModel @Inject constructor(
     runtime: TwillRuntime,
     private val preferenceReader: AppPreferenceReader,
     private val sms: TwillSms,
-    private val inboxSettings: TwillInboxSettings,
+    inboxSettings: TwillInboxSettings,
 ) : ViewModel(),
     TwillInboxController {
 
@@ -365,48 +367,9 @@ internal class TwillInboxViewModel @Inject constructor(
             }
         }
         val others = protocols.all.filter { it.isEnabled.value }.map { protocol ->
-            async {
-                val chats = withTimeoutOrNull(PROTOCOL_TIMEOUT_MILLIS) { protocol.chats.first() }
-                    .orEmpty()
-                val titles = chats.associate { it.chatId to it.title }
-                val named = chats
-                    .filter { it.title.contains(query, ignoreCase = true) }
-                    .map { chat ->
-                        TwillInboxSearchItem(
-                            target = TwillSearchTarget.Chat(protocol.id, chat.chatId),
-                            title = chat.title,
-                            text = "",
-                            timeMillis = chat.lastMessage?.timeMillis ?: 0L,
-                            isOutgoing = false,
-                            messageId = null,
-                            iconRes = protocol.text.notificationIcon,
-                        )
-                    }
-                val messages = protocol.searchAllMessages(query).map { hit ->
-                    TwillInboxSearchItem(
-                        target = TwillSearchTarget.Chat(protocol.id, hit.chatId),
-                        title = titles[hit.chatId].orEmpty(),
-                        text = hit.text,
-                        timeMillis = hit.timeMillis,
-                        isOutgoing = hit.isOutgoing,
-                        messageId = hit.messageId,
-                        iconRes = protocol.text.notificationIcon,
-                    )
-                }
-                named to messages
-            }
+            async { searchProtocol(protocol, query) }
         }
-        val smsItems = smsHits.await().map { hit ->
-            TwillInboxSearchItem(
-                target = TwillSearchTarget.Sms(hit.conversationId),
-                title = hit.conversationName,
-                text = hit.text,
-                timeMillis = hit.timeMillis,
-                isOutgoing = hit.isOutgoing,
-                messageId = hit.messageId,
-                iconRes = R.drawable.ic_notification_sms,
-            )
-        }
+        val smsItems = smsHits.await().map { it.toSearchItem() }
         val protocolResults = others.awaitAll()
         TwillInboxSearchResults(
             conversations = (
@@ -419,6 +382,51 @@ internal class TwillInboxViewModel @Inject constructor(
                 ).sortedByDescending { it.timeMillis }.take(MAX_MESSAGE_RESULTS),
         )
     }
+
+    /** [protocol]'s chats whose name matches [query], and its messages that do. */
+    private suspend fun searchProtocol(
+        protocol: TwillProtocol,
+        query: String,
+    ): Pair<List<TwillInboxSearchItem>, List<TwillInboxSearchItem>> {
+        val chats = withTimeoutOrNull(PROTOCOL_TIMEOUT_MILLIS) { protocol.chats.first() }
+            .orEmpty()
+        val titles = chats.associate { it.chatId to it.title }
+        val named = chats
+            .filter { it.title.contains(query, ignoreCase = true) }
+            .map { chat ->
+                TwillInboxSearchItem(
+                    target = TwillSearchTarget.Chat(protocol.id, chat.chatId),
+                    title = chat.title,
+                    text = "",
+                    timeMillis = chat.lastMessage?.timeMillis ?: 0L,
+                    isOutgoing = false,
+                    messageId = null,
+                    iconRes = protocol.text.notificationIcon,
+                )
+            }
+        val messages = protocol.searchAllMessages(query).map { hit ->
+            TwillInboxSearchItem(
+                target = TwillSearchTarget.Chat(protocol.id, hit.chatId),
+                title = titles[hit.chatId].orEmpty(),
+                text = hit.text,
+                timeMillis = hit.timeMillis,
+                isOutgoing = hit.isOutgoing,
+                messageId = hit.messageId,
+                iconRes = protocol.text.notificationIcon,
+            )
+        }
+        return named to messages
+    }
+
+    private fun SmsSearchHit.toSearchItem() = TwillInboxSearchItem(
+        target = TwillSearchTarget.Sms(conversationId),
+        title = conversationName,
+        text = text,
+        timeMillis = timeMillis,
+        isOutgoing = isOutgoing,
+        messageId = messageId,
+        iconRes = R.drawable.ic_notification_sms,
+    )
 
     private companion object {
         const val PROTOCOL_TIMEOUT_MILLIS = 4_000L

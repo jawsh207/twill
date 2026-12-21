@@ -28,6 +28,7 @@ Twill can send and receive end-to-end encrypted Nostr direct messages (NIP-17: N
 - **Off until you sign in.** Nothing contacts a relay until you sign in under **Settings › Nostr Settings**.
 - **Sign in with Amber** (recommended): your key stays in the Amber signer app (NIP-55). Approve Twill's requests once in Amber and messages decrypt in the background.
 - **Or use a private key:** paste an nsec or create a new one. It is encrypted with the phone's Android Keystore and never leaves the device.
+- **Message relays:** where your messages arrive, shared with your other Nostr apps. Twill uses the list they published, and changing it in Nostr Settings changes it for them too.
 - **Conversation list:** when signed in, the list has collapsible **SMS** and **Nostr** sections. Long-press **Start chat** and choose Nostr to start a chat or a group, by NIP-05 address (`name@domain`), npub or public key. Long-press a Nostr chat to pin, mark unread or delete it.
 - **Group chats (NIP-17):** name a group when you create it, or rename it from the chat header; members see the new name with your next message. Group messages show who sent them.
 - **Attachments:** photos and files are encrypted on your phone (AES-GCM, NIP-17 kind 15) and uploaded to a Blossom media server, which only ever sees ciphertext. Photos are re-saved first so location and camera details never leave your phone. The server is set in Nostr Settings › Media (default `blossom.primal.net`); limit 25 MB.

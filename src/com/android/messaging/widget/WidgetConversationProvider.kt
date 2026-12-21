@@ -29,8 +29,11 @@ class WidgetConversationProvider : AppWidgetProvider() {
         appWidgetIds.forEach(WidgetConversationPrefs::deleteConversationIdPref)
     }
 
+    // Upstream's callers pass which conversation or widget changed; Twill redraws every widget
+    // instead, so those arguments go unused.
     companion object {
         /** Messages of an SMS conversation changed (null: possibly all of them). */
+        @Suppress("UnusedParameter")
         @JvmStatic
         fun notifyMessagesChanged(context: Context, conversationId: String?) {
             TwillWidgets.requestUpdate(context)
@@ -47,12 +50,14 @@ class WidgetConversationProvider : AppWidgetProvider() {
         }
 
         /** An SMS conversation was renamed. */
+        @Suppress("UnusedParameter")
         @JvmStatic
         fun notifyConversationRenamed(context: Context, conversationId: String) {
             TwillWidgets.requestUpdate(context)
         }
 
         /** Redraws the widgets now, e.g. after a conversation was picked. */
+        @Suppress("UnusedParameter")
         @JvmStatic
         fun rebuildWidget(context: Context, appWidgetId: Int) {
             TwillWidgets.update(context)

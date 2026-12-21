@@ -225,33 +225,15 @@ private fun ConversationScreenPresentContent(
         else -> null
     }
 
-    AutoScrollToLatestMessage(
+    ConversationMessagesScrollEffects(
         conversationId = conversationId,
         messages = messagesState.messages,
         listState = messagesListState,
         snackbarHostState = snackbarHostState,
-    )
-
-    ScrollToTargetMessage(
-        conversationId = conversationId,
         pendingScrollMessageId = pendingScrollMessageId,
-        messages = messagesState.messages,
-        listState = messagesListState,
-        onConsumed = onPendingScrollMessageIdConsumed,
-    )
-
-    LoadOlderMessagesOnScrollBack(
-        conversationId = conversationId,
-        listState = messagesListState,
+        onPendingScrollMessageIdConsumed = onPendingScrollMessageIdConsumed,
         onLoadOlderMessages = onLoadOlderMessages,
-    )
-
-    // Twill: scroll to the current search match, loading older messages until it's there.
-    TwillSearchScrollEffect(
-        messageIds = messagesState.messages.map { it.messageId.value },
-        listState = messagesListState,
-        onLoadOlder = { onLoadOlderMessages() },
-        indexOffset = if (currentSendSimDisplayName.isNullOrBlank()) 0 else 1,
+        searchIndexOffset = if (currentSendSimDisplayName.isNullOrBlank()) 0 else 1,
     )
 
     CompositionLocalProvider(
@@ -281,6 +263,47 @@ private fun ConversationScreenPresentContent(
             onSimSelectorClick = onSimSelectorClick,
         )
     }
+}
+
+@Composable
+private fun ConversationMessagesScrollEffects(
+    conversationId: ConversationId?,
+    messages: ImmutableList<ConversationMessageUiModel>,
+    listState: LazyListState,
+    snackbarHostState: SnackbarHostState,
+    pendingScrollMessageId: MessageId?,
+    onPendingScrollMessageIdConsumed: () -> Unit,
+    onLoadOlderMessages: () -> Unit,
+    searchIndexOffset: Int,
+) {
+    AutoScrollToLatestMessage(
+        conversationId = conversationId,
+        messages = messages,
+        listState = listState,
+        snackbarHostState = snackbarHostState,
+    )
+
+    ScrollToTargetMessage(
+        conversationId = conversationId,
+        pendingScrollMessageId = pendingScrollMessageId,
+        messages = messages,
+        listState = listState,
+        onConsumed = onPendingScrollMessageIdConsumed,
+    )
+
+    LoadOlderMessagesOnScrollBack(
+        conversationId = conversationId,
+        listState = listState,
+        onLoadOlderMessages = onLoadOlderMessages,
+    )
+
+    // Twill: scroll to the current search match, loading older messages until it's there.
+    TwillSearchScrollEffect(
+        messageIds = messages.map { it.messageId.value },
+        listState = listState,
+        onLoadOlder = { onLoadOlderMessages() },
+        indexOffset = searchIndexOffset,
+    )
 }
 
 @Composable

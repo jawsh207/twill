@@ -1,5 +1,11 @@
 package com.android.messaging.ui.conversation.composer.ui
 
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -33,3 +39,33 @@ internal data class DelayedSendUi(
 )
 
 internal val LocalDelayedSendUi = compositionLocalOf<DelayedSendUi?> { null }
+
+/** The send button's long-press menu: Twill's [actions], such as scheduling the message. */
+@Composable
+internal fun SendLongPressMenu(
+    actions: List<SendLongPressAction>,
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+) {
+    DropdownMenu(
+        containerColor = MaterialTheme.colorScheme.surfaceBright,
+        expanded = expanded && actions.isNotEmpty(),
+        onDismissRequest = onDismiss,
+    ) {
+        actions.forEach { action ->
+            DropdownMenuItem(
+                text = { Text(text = action.label) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = action.icon,
+                        contentDescription = null,
+                    )
+                },
+                onClick = {
+                    onDismiss()
+                    action.onClick()
+                },
+            )
+        }
+    }
+}

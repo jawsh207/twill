@@ -4,6 +4,27 @@ What's new in each Twill release. The Release workflow copies the section for th
 being released onto its GitHub release page, and refuses to release a version that has no
 section here. Write entries for people using the app, newest version first.
 
+## 1.4.0
+
+- Nostr: messages that can't go out yet, because you or a relay are offline, are kept for three
+  days and sent by themselves, reactions and deletions included. They show "Sending…" until then.
+- Nostr: "Sent" now means the other person's own relays have it. If their app isn't set up for
+  private messages, Twill says so instead of sending it where they'd never look.
+- Nostr: messages could be missed when a relay had been down, sent only part of them at a time,
+  or Twill was closed during its first sync. Each relay is now read to the end. The first start
+  after updating reads everything once, so older messages you never got may turn up as unread.
+- Nostr with Amber: a message Amber didn't open is kept and tried again instead of being lost.
+- Nostr: reconnects at once when you switch between Wi-Fi and mobile data.
+- Nostr: sending the same short message twice in a row no longer loses the second one.
+- Nostr: disappearing messages now also reach apps that are strict about the format.
+- Nostr: a message deleted for everyone no longer shows up if the deletion arrives first.
+- Nostr: reactions with custom emoji show the emoji's name, and one-to-one chats show their topic
+  when the other person's app sets one.
+- Nostr: Twill now uses the message relays you set up in other Nostr apps, instead of replacing
+  them with its own. Changing them in Twill changes them for your other apps too.
+- Nostr: two more default search relays, used to find where people receive messages. You can
+  remove them in Nostr Settings › Relays.
+
 ## 1.3.1
 
 - Colours now match the system Settings app: pages are a shade deeper, so cards stand out from

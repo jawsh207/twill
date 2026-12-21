@@ -2,69 +2,36 @@ package com.android.messaging.ui.conversation.screen
 
 import android.content.Context
 import android.widget.Toast
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Rect as ComposeRect
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.messaging.R
 import com.android.messaging.data.conversation.model.ConversationId
 import com.android.messaging.data.conversation.model.MessageId
 import com.android.messaging.data.conversation.model.ParticipantId
-import com.android.messaging.data.conversation.model.draft.ConversationDraft
 import com.android.messaging.data.conversation.model.metadata.ConversationComposerDisabledReason
-import com.android.messaging.twill.SmsMessageSearch
 import com.android.messaging.twill.TwillNotifications
-import com.android.messaging.twill.TwillSmsBubble
 import com.android.messaging.ui.common.components.snackbar.MessagingSnackbarHost
 import com.android.messaging.ui.contact.model.AddContactRequest
 import com.android.messaging.ui.conversation.composer.ui.ConversationComposerSection
 import com.android.messaging.ui.conversation.composer.ui.ConversationReadOnlyNotice
 import com.android.messaging.ui.conversation.composer.ui.ConversationSimSelectorSheet
-import com.android.messaging.ui.conversation.composer.ui.DelayedSendUi
-import com.android.messaging.ui.conversation.composer.ui.LocalDelayedSendUi
-import com.android.messaging.ui.conversation.composer.ui.LocalSendLongPressActions
-import com.android.messaging.ui.conversation.composer.ui.SendLongPressAction
 import com.android.messaging.ui.conversation.mediapicker.rememberConversationMediaPickerPermissionState
 import com.android.messaging.ui.conversation.mediapicker.rememberConversationMediaPickerState
-import com.android.messaging.ui.conversation.metadata.model.ConversationMetadataUiState
 import com.android.messaging.ui.conversation.metadata.ui.ConversationTopAppBar
-import com.android.messaging.ui.conversation.metadata.ui.LocalConversationBubbleAction
-import com.android.messaging.ui.conversation.scheduled.LocalConversationTopBarExtraActions
-import com.android.messaging.ui.conversation.scheduled.LocalScheduledMessagesController
-import com.android.messaging.ui.conversation.scheduled.ScheduleMessageDialog
-import com.android.messaging.ui.conversation.scheduled.ScheduledMessagesListDialog
-import com.android.messaging.ui.conversation.scheduled.ScheduledMessagesTopBarAction
-import com.android.messaging.ui.conversation.scheduled.rememberScheduledMessagesFor
 import com.android.messaging.ui.conversation.screen.model.ConversationPendingLaunchPayload
 import com.android.messaging.ui.conversation.screen.model.ConversationScreenScaffoldUiState
 import com.android.messaging.ui.photoviewer.model.PhotoViewerLaunchRequest
-import com.android.messaging.ui.twill.search.LocalTwillSearch
-import com.android.messaging.ui.twill.search.TwillPendingSearch
-import com.android.messaging.ui.twill.search.TwillSearchAction
 import com.android.messaging.ui.twill.search.TwillSearchTopBar
-import com.android.messaging.ui.twill.search.rememberTwillConversationSearch
-import com.android.messaging.util.UiUtils
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 @Suppress("LongMethod") // Long arguments list, not too much logic, so it's ok to suppress
@@ -180,122 +147,14 @@ internal fun ConversationScreenScaffold(
         simSheetState = simSheetState,
         isAvailable = isSimSelectorAvailable,
     )
-    val scheduledMessagesController = LocalScheduledMessagesController.current
-    var isScheduleDialogVisible by rememberSaveable { mutableStateOf(false) }
-    val canScheduleMessages = scheduledMessagesController != null &&
-        conversationId != null &&
-        uiState.composer.isMessageFieldEnabled
-
-    val scheduleLabel = stringResource(R.string.schedule_message_menu)
-    val switchSimLabel = stringResource(R.string.conversation_switch_sims)
-    val twillLongPressActions = remember(
-        canScheduleMessages,
-        isSimSelectorAvailable,
-        showSimSelectorSheet,
-        scheduleLabel,
-        switchSimLabel,
-    ) {
-        buildList {
-            if (canScheduleMessages) {
-                add(
-                    SendLongPressAction(
-                        label = scheduleLabel,
-                        icon = Icons.Rounded.Schedule,
-                        onClick = { isScheduleDialogVisible = true },
-                    ),
-                )
-            }
-            if (isSimSelectorAvailable) {
-                add(
-                    SendLongPressAction(
-                        label = switchSimLabel,
-                        icon = Icons.Rounded.SimCard,
-                        onClick = showSimSelectorSheet,
-                    ),
-                )
-            }
-        }
-    }
-    // Only the real app route provides the scheduler; previews and tests keep upstream behaviour.
-    val sendLongPressActions = twillLongPressActions.takeIf { scheduledMessagesController != null }
-
-    val delayedSendState by screenModel.delayedSend.collectAsStateWithLifecycle()
-    val delayedSendUi = delayedSendState
-        ?.takeIf { state -> state.conversationId == conversationId }
-        ?.let { state ->
-            DelayedSendUi(
-                startedAtElapsedMillis = state.startedAtElapsedMillis,
-                durationMillis = state.durationMillis,
-                onCancel = screenModel::onUndoDelayedSendClick,
-            )
-        }
-
-    var isScheduledListVisible by rememberSaveable { mutableStateOf(false) }
-    val scheduledHere = when {
-        scheduledMessagesController != null && conversationId != null -> {
-            rememberScheduledMessagesFor(
-                controller = scheduledMessagesController,
-                conversationId = conversationId,
-            )
-        }
-
-        else -> emptyList()
-    }
-    val scheduledCount = scheduledHere.size
-    // Twill: search this conversation (real app route only, like scheduling).
-    val search = rememberTwillConversationSearch(
-        key = conversationId,
-        pendingKey = conversationId?.let { TwillPendingSearch.smsKey(it.value) },
-    ) { query ->
-        conversationId?.let { SmsMessageSearch.search(it.value, query) }.orEmpty()
-    }
-    val topBarExtraActions: (@Composable () -> Unit)? =
-        if (scheduledMessagesController != null) {
-            {
-                TwillSearchAction(onClick = search::open)
-                ScheduledMessagesTopBarAction(
-                    count = scheduledCount,
-                    onClick = { isScheduledListVisible = true },
-                )
-            }
-        } else {
-            null
-        }
-
-    // Twill: the menu's Bubble item floats this conversation (not offered inside a bubble).
-    val bubbleContext = LocalContext.current
-    val isInBubble = LocalActivity.current?.isLaunchedFromBubble == true
-    val bubbleScope = rememberCoroutineScope()
-    val bubbleTarget = uiState.metadata as? ConversationMetadataUiState.Present
-    val bubbleAction: (() -> Unit)? =
-        if (conversationId != null && bubbleTarget != null && !isInBubble) {
-            {
-                bubbleScope.launch {
-                    val single = bubbleTarget.avatar as? ConversationMetadataUiState.Avatar.Single
-                    val result = withContext(Dispatchers.IO) {
-                        TwillSmsBubble.open(
-                            context = bubbleContext.applicationContext,
-                            conversationId = conversationId.value,
-                            title = bubbleTarget.title,
-                            isGroup = bubbleTarget.participantCount > 1,
-                            photoUri = single?.photoUri,
-                            destination = single?.normalizedDestination,
-                        )
-                    }
-                    showBubbleResult(bubbleContext, result)
-                }
-            }
-        } else {
-            null
-        }
-
-    CompositionLocalProvider(
-        LocalConversationBubbleAction provides bubbleAction,
-        LocalSendLongPressActions provides sendLongPressActions,
-        LocalDelayedSendUi provides delayedSendUi,
-        LocalConversationTopBarExtraActions provides topBarExtraActions,
-        LocalTwillSearch provides search.takeIf { it.isActive },
-    ) {
+    // Twill: scheduling, delayed sending, search and bubbles (the real app route only).
+    TwillConversationExtras(
+        conversationId = conversationId,
+        uiState = uiState,
+        screenModel = screenModel,
+        isSimSelectorAvailable = isSimSelectorAvailable,
+        showSimSelectorSheet = showSimSelectorSheet,
+    ) { search ->
         Scaffold(
             modifier = modifier,
             snackbarHost = { MessagingSnackbarHost(hostState = snackbarHostState) },
@@ -355,48 +214,6 @@ internal fun ConversationScreenScaffold(
         uiState = uiState,
         screenModel = screenModel,
     )
-
-    // Close the list once the last scheduled message is cancelled or sent.
-    LaunchedEffect(scheduledCount) {
-        if (scheduledCount == 0) {
-            isScheduledListVisible = false
-        }
-    }
-
-    if (isScheduledListVisible &&
-        scheduledMessagesController != null &&
-        scheduledHere.isNotEmpty()
-    ) {
-        ScheduledMessagesListDialog(
-            messages = scheduledHere,
-            onCancel = scheduledMessagesController::cancel,
-            onDismiss = { isScheduledListVisible = false },
-        )
-    }
-
-    if (isScheduleDialogVisible && scheduledMessagesController != null && conversationId != null) {
-        val composer = uiState.composer
-
-        ScheduleMessageDialog(
-            conversationId = conversationId,
-            controller = scheduledMessagesController,
-            messageText = composer.messageText,
-            subjectText = composer.subjectText,
-            selfParticipantId = composer.selfParticipantId,
-            hasAttachments = composer.attachments.isNotEmpty() ||
-                composer.pendingAttachmentCount > 0,
-            onScheduled = {
-                isScheduleDialogVisible = false
-                // The message now lives in the schedule, so empty the composer.
-                screenModel.onSeedDraft(
-                    conversationId = conversationId,
-                    draft = ConversationDraft(selfParticipantId = composer.selfParticipantId),
-                )
-                UiUtils.showToastAtBottom(R.string.schedule_message_scheduled_toast)
-            },
-            onDismiss = { isScheduleDialogVisible = false },
-        )
-    }
 }
 
 @Composable

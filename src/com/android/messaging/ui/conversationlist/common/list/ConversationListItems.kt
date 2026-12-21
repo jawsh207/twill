@@ -40,6 +40,8 @@ import com.android.messaging.ui.conversationlist.model.ConversationListItemUiMod
 import com.android.messaging.ui.twill.inbox.ConversationListSections
 import com.android.messaging.ui.twill.inbox.LocalTwillCardShape
 import com.android.messaging.ui.twill.inbox.TwillCards
+import com.android.messaging.ui.twill.inbox.smsSectionHeader
+import com.android.messaging.ui.twill.inbox.visibleSmsItems
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 
@@ -101,18 +103,8 @@ internal fun ConversationListItems(
         verticalArrangement = Arrangement.spacedBy(ListVerticalSpacing),
     ) {
         // Twill: collapsible SMS section header when another protocol is on (none if SMS is off).
-        val smsHeader = sections?.smsHeader
-        if (sections != null && !sections.isSmsHidden && smsHeader != null) {
-            item(key = "twill_sms_header", contentType = "twill_section_header") {
-                smsHeader()
-            }
-        }
-
-        val visibleItems = if (sections?.isSmsCollapsed == true || sections?.isSmsHidden == true) {
-            emptyList()
-        } else {
-            items
-        }
+        smsSectionHeader(sections)
+        val visibleItems = sections.visibleSmsItems(items)
         itemsIndexed(
             items = visibleItems,
             key = { _, item -> item.conversationId.value },

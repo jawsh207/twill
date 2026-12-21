@@ -279,11 +279,8 @@ private fun Modifier.swipeActions(
                 val slopChange = awaitTouchSlopOrCancellation(down.id) { change, overSlop ->
                     // Twill: only take drags towards a side that has an action, so others reach
                     // the parent (the inbox's tab pager).
-                    val hasAction = when {
-                        overSlop.x > 0 -> startToEndAction() != null
-                        else -> endToStartAction() != null
-                    }
-                    if (isHorizontalDrag(overSlop) && hasAction) {
+                    val action = if (overSlop.x > 0) startToEndAction() else endToStartAction()
+                    if (isHorizontalDrag(overSlop) && action != null) {
                         change.consume()
                         initialOverSlop = overSlop.x
                     }
