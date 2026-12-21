@@ -909,6 +909,8 @@
     <!-- Extra messaging options -->
     <string name="web_link_previews_pref_title">Website link previews</string>
     <string name="web_link_previews_pref_summary">Show a title, description and image for website links in conversations. Enabling this fetches the linked page, which reveals your IP address to that website and may reduce privacy</string>
+    <string name="custom_emoji_pref_title">Custom emoji pictures</string>
+    <string name="custom_emoji_pref_summary">Show the pictures in custom emoji that people send on Nostr, instead of their names. Each picture is loaded from a server the sender chose, which reveals your IP address to that server and may reduce privacy</string>
     <string name="send_delay_pref_title">Delay sending</string>
     <string name="send_delay_pref_summary">Wait 3 seconds before sending. Tap the send button during the countdown to cancel</string>
     <string name="send_delay_cancel">Cancel sending</string>

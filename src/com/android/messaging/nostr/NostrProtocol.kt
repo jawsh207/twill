@@ -318,6 +318,9 @@ internal class NostrProtocol @Inject constructor(
     override suspend fun loadAvatar(ref: String): Bitmap? =
         if (accountStore.loadProfilePictures.value) media.loadAvatar(ref) else null
 
+    // As small and cached as profile pictures, and https only.
+    override suspend fun loadCustomEmoji(url: String): Bitmap? = media.loadAvatar(url)
+
     override suspend fun syncOnce() = messenger.syncOnce()
 
     override fun setKeepConnectedInBackground(enabled: Boolean) =
@@ -350,6 +353,7 @@ internal class NostrProtocol @Inject constructor(
 
     private fun NostrMessage.toTwill() = TwillMessage(
         replyToId = replyTo,
+        customEmoji = customEmoji,
         // Each emoji once, with how many sent it, most used first (as in Zino).
         reactions = reactions.groupBy { it.emoji }
             .map { (emoji, by) ->
@@ -357,6 +361,8 @@ internal class NostrProtocol @Inject constructor(
                     emoji = emoji,
                     count = by.distinctBy { it.sender }.size,
                     isMine = by.any { it.isOutgoing },
+                    // The first picture for a name, as tapping it sends that one on.
+                    emojiUrl = by.firstNotNullOfOrNull { it.emojiUrl },
                 )
             }
             .sortedByDescending { it.count },

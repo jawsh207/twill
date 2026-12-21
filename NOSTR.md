@@ -28,7 +28,8 @@ every push (`nostr-tests.yml`).
 | **NIP-17** deletions, only of the author's own messages, in any order | `NostrMessageStore.deleteFromSender` | `NostrMessageStoreTest` | Done |
 | **NIP-17** the newest `subject` names the chat: a group's title, or a line under the person's name | `NostrMessageStore.setGroupName`, `NostrProtocol.details` | `PrivateMessagesTest` | Done |
 | **NIP-40** disappearing messages carry an expiration on the wrap, and are deleted on time | `GiftWrap.wrap`, `NostrMessageStore.deleteExpired` | `GiftWrapTest` | Done |
-| **NIP-25** emoji reactions, likes, dislikes, and custom emoji (NIP-30) by name | `PrivateMessages.read` | `PrivateMessagesTest` | Done |
+| **NIP-25** emoji reactions, likes and dislikes | `PrivateMessages.read` | `PrivateMessagesTest` | Done |
+| **NIP-30** custom emoji in messages and reactions: `:name:` with an `emoji` tag giving its picture; a reaction to one sends the same tag on | `CustomEmoji`, `PrivateMessages`, `NostrMessageStore.customEmojiOn` | `PrivateMessagesTest`, `NostrMessageStoreTest` | Done |
 | **NIP-01** ids and signatures of everything received | `RelayPool` | `RelayPoolTest` | Done |
 | **NIP-01** every stored message is fetched from every relay, however few it sends at once | `NostrInbox` | `NostrInboxTest` | Done |
 | **NIP-01** "not now" answers are tried again, refusals aren't | `PublishResult`, `NostrOutbox` | `NostrOutboxTest` | Done |
@@ -48,8 +49,11 @@ every push (`nostr-tests.yml`).
   matters more.
 - **One-to-one subjects** are shown as a topic, never as the title, or anyone could pose as
   someone else. Twill doesn't set them.
-- **Custom emoji** show their name, not their picture, which would be fetched from a server the
-  sender picked. They can't be tapped to send the same one.
+- **Custom emoji pictures** are off by default (Settings › SMS Settings › Privacy) and show
+  their names until turned on, as each picture comes from a server the sender picked. Only
+  `https` pictures count, at most 50 per message, kept as small as profile pictures (an animated
+  one shows its first frame). Twill sends custom emoji only by tapping someone's reaction; it
+  has no emoji sets (kinds 10030 and 30030) of its own.
 - **Two messages with one second's timestamp** and more of them than a relay sends at once could
   still be cut short, as NIP-01 paging can't split a second.
 
@@ -68,6 +72,7 @@ Where another app doesn't support something, write that down here rather than wo
 
 - [ ] Text, one to one and in a group of three
 - [ ] Reply, reaction, and taking a reaction's message back
+- [ ] Custom emoji from the other app, in a message and as a reaction, with pictures on and off
 - [ ] Photo and another file
 - [ ] Naming a group
 - [ ] Delete for everyone

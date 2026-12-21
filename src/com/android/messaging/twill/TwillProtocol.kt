@@ -105,6 +105,11 @@ internal data class TwillMessage(
     val quote: TwillQuote? = null,
     /** Emoji reactions, most used first. */
     val reactions: List<TwillReaction> = emptyList(),
+    /**
+     * Pictures for the custom emoji (`:name:`) in [text], by name (Nostr's NIP-30). They're on
+     * servers the sender picked, so they're shown only when the user turns that on.
+     */
+    val customEmoji: Map<String, String> = emptyMap(),
 ) {
     enum class Status { Sending, Sent, Delivered, Read, Failed }
 }
@@ -122,6 +127,8 @@ internal data class TwillReaction(
     val emoji: String,
     val count: Int,
     val isMine: Boolean,
+    /** The picture when [emoji] is a custom emoji's `:name:`, as for [TwillMessage.customEmoji]. */
+    val emojiUrl: String? = null,
 )
 
 /**
@@ -394,6 +401,13 @@ internal interface TwillProtocol {
     ): TwillGroupResult
 
     suspend fun loadAvatar(ref: String): Bitmap?
+
+    /**
+     * The picture of a custom emoji, from [TwillMessage.customEmoji] or
+     * [TwillReaction.emojiUrl]; the screen asks only when the user turned them on. Protocols
+     * without custom emoji have none.
+     */
+    suspend fun loadCustomEmoji(url: String): Bitmap? = null
 
     /** Collects anything new, for the periodic background check. */
     suspend fun syncOnce()

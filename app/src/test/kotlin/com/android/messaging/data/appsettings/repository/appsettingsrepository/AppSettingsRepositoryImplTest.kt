@@ -96,6 +96,8 @@ internal class AppSettingsRepositoryImplTest {
             (R.bool.unread_on_top_pref_default to false),
         (R.string.long_sms_as_mms_pref_key to LONG_SMS_AS_MMS_PREF_KEY) to
             (R.bool.long_sms_as_mms_pref_default to false),
+        (R.string.custom_emoji_pref_key to CUSTOM_EMOJI_PREF_KEY) to
+            (R.bool.custom_emoji_pref_default to false),
     )
 
     @After
@@ -128,6 +130,7 @@ internal class AppSettingsRepositoryImplTest {
             every { appPrefs.getBoolean(SEND_DELAY_PREF_KEY, false) } returns false
             every { appPrefs.getBoolean(UNREAD_ON_TOP_PREF_KEY, false) } returns true
             every { appPrefs.getBoolean(LONG_SMS_AS_MMS_PREF_KEY, false) } returns false
+            every { appPrefs.getBoolean(CUSTOM_EMOJI_PREF_KEY, false) } returns true
 
             val result = createRepository(
                 ioDispatcher = UnconfinedTestDispatcher(testScheduler),
@@ -145,6 +148,7 @@ internal class AppSettingsRepositoryImplTest {
             assertFalse(result.sendDelayEnabled)
             assertTrue(result.unreadOnTopEnabled)
             assertFalse(result.longSmsAsMmsEnabled)
+            assertTrue(result.customEmojiEnabled)
             verify(exactly = 1) {
                 appPrefs.getBoolean(SEND_SOUND_PREF_KEY, SEND_SOUND_DEFAULT)
                 appPrefs.getBoolean(
@@ -268,6 +272,7 @@ internal class AppSettingsRepositoryImplTest {
         private const val SEND_SOUND_PREF_KEY = "send_sound"
         private const val YOUTUBE_LINK_PREVIEWS_DEFAULT = false
         private const val YOUTUBE_LINK_PREVIEWS_PREF_KEY = "youtube_link_previews"
+        private const val CUSTOM_EMOJI_PREF_KEY = "custom_emoji"
         private const val WEB_LINK_PREVIEWS_PREF_KEY = "web_link_previews"
         private const val SEND_DELAY_PREF_KEY = "send_delay"
         private const val UNREAD_ON_TOP_PREF_KEY = "unread_on_top"

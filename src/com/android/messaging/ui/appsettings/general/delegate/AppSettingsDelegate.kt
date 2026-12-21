@@ -21,6 +21,7 @@ internal interface AppSettingsDelegate : SettingsScreenDelegate<AppSettingsUiSta
     fun onInConversationSoundChanged(enabled: Boolean)
     fun onYouTubeLinkPreviewsChanged(enabled: Boolean)
     fun onWebLinkPreviewsChanged(enabled: Boolean)
+    fun onCustomEmojiChanged(enabled: Boolean)
     fun onSendDelayChanged(enabled: Boolean)
     fun onUnreadOnTopChanged(enabled: Boolean)
     fun onLongSmsAsMmsChanged(enabled: Boolean)
@@ -86,6 +87,13 @@ internal class AppSettingsDelegateImpl @Inject constructor(
     override fun onWebLinkPreviewsChanged(enabled: Boolean) {
         setBooleanPref(
             pref = AppBooleanPref.WEB_LINK_PREVIEWS,
+            enabled = enabled,
+        )
+    }
+
+    override fun onCustomEmojiChanged(enabled: Boolean) {
+        setBooleanPref(
+            pref = AppBooleanPref.CUSTOM_EMOJI,
             enabled = enabled,
         )
     }

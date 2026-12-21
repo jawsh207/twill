@@ -15,6 +15,7 @@ Everything from GrapheneOS Messaging, plus the features below. Settings are grou
 | **Scheduled messages.** Pick a date and time for the message in the composer. When a chat has pending scheduled messages, a clock with a count appears next to the call button; tap it to see and cancel them. Text only. | Long-press the send button (on dual-SIM phones, pick Schedule message from the menu) | — |
 | **Keep unread at top.** Unread chats, including ones marked as unread, sort above read ones. Pinned chats stay first. | Settings › SMS Settings | Off |
 | **Website link previews.** Shows a title, description and image under links. | Settings › SMS Settings › Privacy, next to YouTube link previews | Off |
+| **Custom emoji pictures.** Nostr custom emoji in messages and reactions show their pictures instead of their names. Each picture comes from a server the sender chose, which sees your IP address. | Settings › SMS Settings › Privacy | Off |
 | **Send long messages as MMS.** Text that needs more than one SMS is sent as a single MMS instead of several parts. | Settings › SMS Settings › Advanced, last in the MMS section | Off |
 
 ## Using Twill without SMS

@@ -1,6 +1,7 @@
 package com.android.messaging.ui.twill.chat
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
@@ -58,15 +59,27 @@ internal class TwillChatViewModel @Inject constructor(
     /** SMS's link preview settings (both off by default), which Twill chats follow too. */
     val linkPreviews: StateFlow<TwillLinkPreviews> = _linkPreviews.asStateFlow()
 
-    /** Re-reads the link preview settings, which may have changed while the chat was hidden. */
+    private val _showsCustomEmoji = MutableStateFlow(false)
+
+    /** Whether custom emoji show their pictures (Settings > Privacy, off by default). */
+    val showsCustomEmoji: StateFlow<Boolean> = _showsCustomEmoji.asStateFlow()
+
+    /**
+     * Re-reads the link preview and custom emoji settings, which may have changed while the
+     * chat was hidden.
+     */
     fun refreshSettings() {
         viewModelScope.launch {
             _linkPreviews.value = TwillLinkPreviews(
                 websites = appSettings.isWebLinkPreviewsEnabled(),
                 youTube = appSettings.isYouTubeLinkPreviewsEnabled(),
             )
+            _showsCustomEmoji.value = appSettings.isCustomEmojiEnabled()
         }
     }
+
+    /** A custom emoji's picture, for [TwillCustomEmojiLoader]. */
+    suspend fun loadCustomEmoji(url: String): Bitmap? = target.value?.protocol?.loadCustomEmoji(url)
 
     val isWalletConnected: StateFlow<Boolean> = wallet.isConnected
     val paidInvoices: StateFlow<Set<String>> = wallet.paidInvoices

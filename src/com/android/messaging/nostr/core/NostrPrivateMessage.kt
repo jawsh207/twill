@@ -48,6 +48,8 @@ internal sealed interface PrivateMessage : RumorHeader {
         val replyTo: String?,
         /** The chat's name, when this message sets one. */
         val subject: String?,
+        /** NIP-30 pictures for the `:name:`s in [text], by name. */
+        val customEmoji: Map<String, String> = emptyMap(),
     ) : PrivateMessage,
         RumorHeader by HeaderOf(rumor)
 
@@ -56,6 +58,8 @@ internal sealed interface PrivateMessage : RumorHeader {
         rumor: Draft,
         val target: String,
         val emoji: String,
+        /** The picture when [emoji] is a custom emoji's `:name:` (NIP-30). */
+        val emojiUrl: String? = null,
     ) : PrivateMessage,
         RumorHeader by HeaderOf(rumor)
 
@@ -73,9 +77,6 @@ internal object PrivateMessages {
 
     /** A like ("+" or nothing) shows as a purple heart. */
     const val LIKE = "\uD83D\uDC9C"
-
-    /** A custom emoji's name between colons (NIP-30). */
-    private val CUSTOM_EMOJI = Regex(":[A-Za-z0-9_-]+:")
 
     /** A text message to [members], answering [replyTo] and naming the chat [subject] if given. */
     fun text(
@@ -114,14 +115,22 @@ internal object PrivateMessages {
         content = file.url,
     )
 
-    /** [emoji] on the message [target], which is a file message if [isFile]. */
+    /**
+     * [emoji] on the message [target], which is a file message if [isFile]. A custom emoji's
+     * `:name:` needs its picture, [emojiUrl], which goes in an `emoji` tag (NIP-30).
+     */
     fun reaction(
         author: String,
         members: List<String>,
         target: String,
         isFile: Boolean,
         emoji: String,
-    ) = about(author, members, Kind.REACTION, target, isFile, emoji)
+        emojiUrl: String? = null,
+    ): Draft {
+        val picture = emojiUrl?.takeIf { isCustomEmoji(emoji) }
+            ?.let { CustomEmoji.tag(emoji.trim(':'), it) }
+        return about(author, members, Kind.REACTION, target, isFile, emoji, listOfNotNull(picture))
+    }
 
     /** Asks everyone in the chat to remove our message [target]. */
     fun deletion(author: String, members: List<String>, target: String, isFile: Boolean) =
@@ -134,6 +143,7 @@ internal object PrivateMessages {
         target: String,
         isFile: Boolean,
         content: String,
+        extraTags: Tags = emptyList(),
     ): Draft {
         val targetKind = if (isFile) Kind.FILE_DM else Kind.DM
         return Draft(
@@ -141,7 +151,7 @@ internal object PrivateMessages {
             createdAt = nowSeconds(),
             kind = kind,
             tags = people(members) +
-                listOf(listOf("e", target), listOf("k", targetKind.toString())),
+                listOf(listOf("e", target), listOf("k", targetKind.toString())) + extraTags,
             content = content,
         )
     }
@@ -152,7 +162,7 @@ internal object PrivateMessages {
     fun read(rumor: Draft): PrivateMessage? = RumorReader.read(rumor)
 
     /** Whether [text] is a custom emoji's `:name:` (NIP-30). */
-    fun isCustomEmoji(text: String): Boolean = CUSTOM_EMOJI.matches(text)
+    fun isCustomEmoji(text: String): Boolean = CustomEmoji.isOne(text)
 }
 
 /** Reads the rumors [PrivateMessages] builds, and other apps' rumors of the same kinds. */
@@ -177,6 +187,7 @@ private object RumorReader {
         replyTo = eventIds(rumor).firstOrNull(),
         subject = rumor.tags.value("subject")
             ?.replace(WHITESPACE, " ")?.trim()?.take(MAX_SUBJECT_LENGTH),
+        customEmoji = CustomEmoji.usedIn(text, CustomEmoji.fromTags(rumor.tags)),
     )
 
     private fun eventIds(rumor: Draft) = rumor.tags.values("e").filter(Hex::isKey)
@@ -185,12 +196,17 @@ private object RumorReader {
     private fun reactionOf(rumor: Draft): PrivateMessage? {
         val target = eventIds(rumor).lastOrNull() ?: return null
         val emoji = reactionGlyph(rumor) ?: return null
-        return PrivateMessage.Reaction(rumor, target, emoji)
+        val picture = if (PrivateMessages.isCustomEmoji(emoji)) {
+            CustomEmoji.fromTags(rumor.tags)[emoji.trim(':')]
+        } else {
+            null
+        }
+        return PrivateMessage.Reaction(rumor, target, emoji, picture)
     }
 
     /**
-     * What a reaction shows; dislikes ("-") show nothing. A custom emoji shows its name, since
-     * its picture is on a server that would learn who's reading.
+     * What a reaction shows; dislikes ("-") show nothing. A custom emoji counts only when the
+     * reaction defines its picture (NIP-30).
      */
     private fun reactionGlyph(rumor: Draft): String? {
         val content = rumor.content
@@ -198,13 +214,10 @@ private object RumorReader {
             content == "+" || content.isEmpty() -> PrivateMessages.LIKE
             content == "-" -> null
             PrivateMessages.isCustomEmoji(content) ->
-                content.takeIf { content.trim(':') in customEmoji(rumor) }
+                content.takeIf { content.trim(':') in CustomEmoji.fromTags(rumor.tags) }
             else -> content
         }
     }
-
-    /** The names a message defines in its `emoji` tags. */
-    private fun customEmoji(rumor: Draft): List<String> = rumor.tags.values("emoji")
 
     private fun fileOf(rumor: Draft): PrivateFile? {
         val tags = rumor.tags
