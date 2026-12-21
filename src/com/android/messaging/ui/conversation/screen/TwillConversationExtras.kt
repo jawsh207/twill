@@ -149,7 +149,11 @@ private fun rememberSendLongPressActions(
             }
             if (isSimSelectorAvailable) {
                 add(
-                    SendLongPressAction(switchSimLabel, Icons.Rounded.SimCard, showSimSelectorSheet),
+                    SendLongPressAction(
+                        label = switchSimLabel,
+                        icon = Icons.Rounded.SimCard,
+                        onClick = showSimSelectorSheet,
+                    ),
                 )
             }
         }
