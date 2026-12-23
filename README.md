@@ -52,8 +52,8 @@ Twill can send and receive [Delta Chat](https://delta.chat) messages: end-to-end
 - **Off until you set it up** under **Settings › Delta Chat Settings**. Choose one:
   - **Create a new profile:** a free, anonymous address on a relay (default `nine.testrun.org`). No phone number or email needed.
   - **Use a setup code:** a `dcaccount:` or `dclogin:` code from a relay's website.
-  - **Use an existing email address:** works with most providers. Messages to people who don't use Delta Chat aren't encrypted.
-- **Start chats** by long-pressing **Start chat** and choosing Delta Chat: paste someone's invite link (or an email address). Share your own invite link from Delta Chat Settings.
+  - **Use an existing email address:** works with most providers. Chats are always end-to-end encrypted, so you can't write to people who don't use Delta Chat, and plain email from them isn't shown.
+- **Start chats** by long-pressing **Start chat** and choosing Delta Chat: paste someone's invite link. Share your own invite link from Delta Chat Settings.
 - **Contact requests:** a chat from someone new shows **Accept** and **Block** instead of the message box.
 - **Groups, photos and files** work like the other sections; sent messages show ✓ when delivered and ✓✓ when read (read receipts can be turned off).
 - **Message delivery:** the same three choices as Nostr. If both use "Always connected", they share one permanent notification.

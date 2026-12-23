@@ -6,6 +6,10 @@ section here. Write entries for people using the app, newest version first.
 
 ## 1.4.0
 
+- Delta Chat: updated to chatmail core 2.72.0, with fixes for sending when a mail server fails,
+  reading received images, and marking messages read. All Delta Chat chats are now end-to-end
+  encrypted: chats start from an invite link, not an email address, and plain email from people
+  without Delta Chat isn't shown.
 - Nostr: messages that can't go out yet, because you or a relay are offline, are kept for three
   days and sent by themselves, reactions and deletions included. They show "Sending…" until then.
 - Nostr: "Sent" now means the other person's own relays have it. If their app isn't set up for

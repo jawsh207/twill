@@ -17,8 +17,8 @@
 # To upgrade: change VERSION and COMMIT (the tag's full commit hash, checked after cloning).
 set -euo pipefail
 
-VERSION="2.63.0"
-COMMIT="de6f46971002c64b293d6095e66d8a1b7a11fd43"
+VERSION="2.72.0"
+COMMIT="7411de1fd65c19b418146e62f065a460d1f792e1"
 ABI="arm64-v8a"
 RUST_TARGET="aarch64-linux-android"
 API_LEVEL=26

@@ -71,7 +71,17 @@ internal class DeltaChatProfile(
             }
         }
 
-    /** A core setting of the profile ("displayname", "configured_addr", "mdns_enabled"...). */
+    /**
+     * The profile's email address: its first transport's. The core dropped the
+     * "configured_addr" setting in 2.66; transports replaced it.
+     */
+    suspend fun address(): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            rpc.callArray("list_transports", account()).optJSONObject(0)?.optString("addr")
+        }.getOrNull()?.takeIf { it.isNotEmpty() }
+    }
+
+    /** A core setting of the profile ("displayname", "mdns_enabled"...). */
     suspend fun getConfig(key: String): String? = withContext(Dispatchers.IO) {
         runCatching { rpc.call("get_config", account(), key) as? String }.getOrNull()
     }

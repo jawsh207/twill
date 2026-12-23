@@ -23,7 +23,7 @@ tasks.register<GenerateLicensesTask>("generateLicenses") {
         // Twill: the Delta Chat core (chatmail core), built from source by
         // scripts/build-deltachat-core.sh. Its source code is at the URL below.
         ExtraNotice(
-            name = "Delta Chat core (chatmail core) 2.63.0",
+            name = "Delta Chat core (chatmail core) 2.72.0",
             url = "https://github.com/chatmail/core",
             spdxId = "MPL-2.0",
             text = "Copyright (c) 2019 by Bjoern Petersen and contributors",
