@@ -1,0 +1,14 @@
+wallet info on wss://nos.lol ["AUTH","rG6ChXqseKslNYBxwZYAkj"]
+wallet info on wss://relay.primal.net ["OK","5cd968c1fe825e6a57bdde171ed8b5f39deb4570d08cf0696fbe9a380fe9750e",true,""]
+wallet relay wss://relay.damus.io failed: server rejected WebSocket connection: HTTP 503
+wallet relay wss://relay.nostr.band failed: timed out during opening handshake
+wallet relay wss://relay.primal.net ['EOSE', 'nwc']
+wallet relay wss://relay.primal.net ['EVENT', 'nwc', {'content': 'AjxsQQJ6bT88oF+wktH2o/l62ouA7OtAIGRkL4G8ZaFc4EhU4pPPyEskPmnuS6vn2+7bDwiuF9hCGpEDwIXGI98MJH12Xiuwfd88i/3y0s9J46uNUN18pbnUbZdJJ0t+S7
+wallet request: get_info
+wallet relay wss://relay.primal.net ['OK', '8d338fa03d948b96faf45a05266b617aed7d5475dc9a8a89e2adaaccd04a03d0', True, '']
+wallet relay wss://relay.primal.net ['EVENT', 'nwc', {'content': 'AmnJBy4C3kEc49cFJ8Im8DFSxibjBCD/ErP3LLQXXiSc5HR6w+Jhu6IJmLhVkVr8PvXjZFnuTFOalRwvXuq6lqZcOcf+iaAcVnEHleihmUooKNBMJAGWCo1WqqgMQAEdUE
+wallet request: get_info
+wallet relay wss://relay.primal.net ['OK', '0011d7850d4d04bb4748eed920a7dcf4978eb81efc40c5ccf8fdaf20f476a13c', True, '']
+wallet relay wss://relay.primal.net ['EVENT', 'nwc', {'content': 'AnGq9P0I5Ucl1tAp9lvbDyXunVZKsfz8PfsfVbwQf+EILh2WO03z3uZiazfesuBo39f7HEZ0lH3jDkKReEB90IWiXiOuyntQHk4sSywqcxqMN3grrsGk0AQLPMMSazYTJ3
+wallet request: get_balance
+wallet relay wss://relay.primal.net ['OK', 'cff06a9bb4e3219ed151ee41ae6b472906512912fd976cdf8d8f22acc37817fd', True, '']

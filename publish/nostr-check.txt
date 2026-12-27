@@ -1,0 +1,7 @@
+wss://relay.damus.io failed: server rejected WebSocket connection: HTTP 503
+ACCOUNT npub16vwymvgvt6cet6d3zuzpkjk4fegx7z7rn8ln2l4akkcv37trqytsdg0gjl
+OPENED (1798386276, 14, 'Sounds good', [], [])
+OPENED (1798386357, 7, '👍', [['e', '7e7bed4ce42d07e3661d2111cf296a58803bdf7d43cb9461cf731751f4f6f09e'], ['k', '14']], [])
+OPENED (1798386382, 14, '1 works', [['e', 'a88eafa5fd033fbf3927f4642ae8ed9c941f203fdcd91d0336e8166c6bff3fb0']], [])
+OPENED (1798386434, 5, '', [['e', '32cc9548570fd8b0fe40e91c0d4ffde6904773dc67d3629c5ada65980b2af554'], ['k', '14']], [])
+RELAY LIST kept ['wss://nos.lol', 'wss://relay.primal.net']
