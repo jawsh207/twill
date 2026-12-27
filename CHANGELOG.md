@@ -4,6 +4,11 @@ What's new in each Twill release. The Release workflow copies the section for th
 being released onto its GitHub release page, and refuses to release a version that has no
 section here. Write entries for people using the app, newest version first.
 
+## 1.4.1
+
+- The open source licenses page now lists every library inside the Delta Chat core, with its
+  license.
+
 ## 1.4.0
 
 - Delta Chat: updated to chatmail core 2.72.0, with fixes for sending when a mail server fails,
