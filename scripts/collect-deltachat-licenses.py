@@ -29,6 +29,7 @@ LICENSE_FILE = re.compile(r"^(licen[sc]e|copying|copyright|notice|unlicense)([-_
 SOURCE_CODE = {".rs", ".c", ".h", ".py", ".pl", ".pm", ".pod", ".toml", ".json"}
 # Build-time crates that carry C code which ends up in the library.
 CARRIES_CODE = {"openssl-src"}
+SKIPPED = {".git", "tests", "test", "target", "fuzz", "external"}
 
 script = (ROOT / "scripts/build-deltachat-core.sh").read_text()
 version = re.search(r'^VERSION="(.+)"', script, re.M).group(1)
@@ -78,7 +79,8 @@ for package in libraries:
     folder = pathlib.Path(package["manifest_path"]).parent
     found = []
     for base, dirs, files in os.walk(folder):
-        dirs[:] = sorted(d for d in dirs if d not in {".git", "tests", "test", "target", "fuzz"})
+        # "external" is where OpenSSL keeps the Perl tools it is built with, which aren't in the app.
+        dirs[:] = sorted(d for d in dirs if d not in SKIPPED)
         for name in sorted(files):
             path = pathlib.Path(base, name)
             if LICENSE_FILE.match(name) and path.suffix.lower() not in SOURCE_CODE:
