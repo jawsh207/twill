@@ -6,8 +6,8 @@ section here. Write entries for people using the app, newest version first.
 
 ## 1.4.1
 
-- Inbox: conversations now scroll behind the search bar along a straight line, instead of being
-  cut off with rounded corners.
+- Conversations now scroll behind the search bar along a straight line, instead of being cut off
+  with rounded corners. The same goes for the Archived list and for messages in every chat.
 
 ## 1.4.0
 
