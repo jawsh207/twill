@@ -4,6 +4,7 @@
   ui.py tap <text>           tap the first view whose text or content-desc equals <text>
   ui.py tapcontains <text>   ... contains <text>
   ui.py longpress <text>     long-press the first view whose text or content-desc equals <text>
+  ui.py longpresscontains <text>   ... contains <text>
   ui.py dump <file>          save the current view hierarchy (for debugging taps)
   ui.py palette <style>      set the system colour style (MONOCHROMATIC or TONAL_SPOT)
   ui.py report <dir>         sample colours of every PNG in <dir> into <dir>/report.md
@@ -111,6 +112,8 @@ if __name__ == "__main__":
         sys.exit(0 if tap(argument, contains=True) else 1)
     elif command == "longpress":
         sys.exit(0 if tap(argument, hold_ms=1500) else 1)
+    elif command == "longpresscontains":
+        sys.exit(0 if tap(argument, contains=True, hold_ms=1500) else 1)
     elif command == "dump":
         adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
         with open(argument, "w") as out:

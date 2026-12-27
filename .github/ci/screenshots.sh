@@ -500,25 +500,29 @@ for i in 1 2; do
     adb shell input swipe 540 900 540 1090 2000
     shot "chat-scrolled-sms-$i"
 done
+for i in 1 2 3 4 5 6; do
+    python3 .github/ci/nostr_dm.py send "$KEYS" "Line $i of a long chat, with enough words in it to wrap onto a second line of the bubble" >> "$OUT/log.txt" 2>&1
+done
 launch
 $UI tap "Nostr"
-sleep 2
+sleep 8
 $UI tap "Robin Test" || $UI dump "$OUT/scrolled-nostr.xml"
-sleep 3
+sleep 5
 for i in 1 2; do
     adb shell input swipe 540 900 540 1090 2000
     shot "chat-scrolled-nostr-$i"
 done
 launch
-$UI longpress "555-2025"
-for i in $(seq 24 -1 18); do $UI tap "555-20$i"; done
+# Long-press one row, then tap the others' pictures to select them too.
+$UI longpresscontains "Message from 555-2025"
+for i in $(seq 24 -1 18); do $UI tapcontains "selection for 555-20$i"; done
 shot "inbox-selected"
 $UI tap "Archive" || $UI dump "$OUT/scrolled-archive.xml"
 sleep 3
 # A second batch, so Archived is longer than the screen.
 launch
-$UI longpress "555-2017"
-for i in $(seq 16 -1 11); do $UI tap "555-20$i"; done
+$UI longpresscontains "Message from 555-2017"
+for i in $(seq 16 -1 11); do $UI tapcontains "selection for 555-20$i"; done
 $UI tap "Archive"
 sleep 3
 launch
