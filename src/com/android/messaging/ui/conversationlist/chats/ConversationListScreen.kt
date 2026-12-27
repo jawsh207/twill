@@ -23,7 +23,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -35,7 +35,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.messaging.R
 import com.android.messaging.data.conversation.model.ConversationId
-import com.android.messaging.ui.common.components.contentSurfaceShape
 import com.android.messaging.ui.common.components.horizontalSafeDrawingInsets
 import com.android.messaging.ui.common.components.reorder.OverlayReorderAnimation
 import com.android.messaging.ui.common.components.reorder.OverlayReorderAnimationController
@@ -423,7 +422,9 @@ private fun ConversationListScaffold(
                     pinAnimationController?.updateContentTop(coordinates.boundsInRoot().top)
                 }
                 .background(backdropColor)
-                .clip(MaterialTheme.contentSurfaceShape)
+                // Twill: a straight edge; upstream's rounded one cut curves into the cards
+                // as they scrolled under the search bar.
+                .clipToBounds()
                 .background(listPaneContentColor()),
         ) {
             ConversationListBody(

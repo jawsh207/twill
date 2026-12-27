@@ -469,6 +469,20 @@ for style in MONOCHROMATIC TONAL_SPOT; do
     done
 done
 
+# A full inbox, stopped part-way through a scroll: cards must be cut off in a straight line
+# under the search bar. Slow drags, so the list stays where the finger leaves it.
+for i in $(seq 10 25); do
+    adb emu sms send "55520$i" "Message number $i"
+    sleep 1
+done
+adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$PKG" >> "$OUT/log.txt" 2>&1
+sleep 5
+for i in 1 2 3; do
+    adb shell input swipe 540 1500 540 1310 2000
+    shot "inbox-scrolled-$i"
+done
+adb shell am force-stop "$PKG"
+
 adb shell settings get secure theme_customization_overlay_packages >> "$OUT/log.txt"
 adb logcat -d -b crash > "$OUT/crash.txt"
 adb logcat -d | grep -iE "AndroidRuntime|twill|FATAL" | grep -v AccessibilityNodeInfoDumper | tail -300 > "$OUT/logcat.txt"
