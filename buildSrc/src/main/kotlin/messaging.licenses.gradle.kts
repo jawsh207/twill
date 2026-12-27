@@ -28,6 +28,20 @@ tasks.register<GenerateLicensesTask>("generateLicenses") {
             spdxId = "MPL-2.0",
             text = "Copyright (c) 2019 by Bjoern Petersen and contributors",
         ),
+        // Twill: everything the Delta Chat core is built from, collected by
+        // scripts/collect-deltachat-licenses.py.
+        ExtraNotice(
+            name = "libraries in the Delta Chat core",
+            url = "https://github.com/chatmail/core",
+            text = rootProject.file("config/licenses/deltachat-libraries.txt").readText(),
+        ),
+        // Twill: the C library inside secp256k1-kmp, which only carries its own license.
+        ExtraNotice(
+            name = "libsecp256k1",
+            url = "https://github.com/bitcoin-core/secp256k1",
+            spdxId = "MIT",
+            text = "Copyright (c) 2013 Pieter Wuille",
+        ),
         // Twill: Google Sans Flex (res/font/google_sans_flex.ttf), the app's font.
         ExtraNotice(
             name = "Google Sans Flex",
