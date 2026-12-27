@@ -26,7 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import com.android.messaging.R
 import com.android.messaging.data.conversation.model.ConversationId
 import com.android.messaging.data.conversation.model.MessageId
-import com.android.messaging.ui.common.components.contentSurfaceShape
 import com.android.messaging.ui.common.components.rememberIsLoadingIndicatorVisible
 import com.android.messaging.ui.conversation.CONVERSATION_LOADING_INDICATOR_TEST_TAG
 import com.android.messaging.ui.conversation.messages.model.message.ConversationMessageUiModel
@@ -317,7 +316,8 @@ private fun Modifier.conversationScreenContentModifier(
             bottom = contentPadding.calculateBottomPadding(),
         )
         .background(color = backdropColor)
-        .clip(shape = MaterialTheme.contentSurfaceShape)
+        // Twill: a straight top edge instead of upstream's rounded one, as in the inbox.
+        .clipToBounds()
         .background(color = MaterialTheme.colorScheme.background)
 }
 

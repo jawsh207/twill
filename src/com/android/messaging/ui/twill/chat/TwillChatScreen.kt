@@ -40,7 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -62,7 +62,6 @@ import com.android.messaging.twill.TwillMessage
 import com.android.messaging.twill.TwillProtocolId
 import com.android.messaging.twill.TwillProtocolText
 import com.android.messaging.twill.TwillScheduledTarget
-import com.android.messaging.ui.common.components.contentSurfaceShape
 import com.android.messaging.ui.conversation.composer.ui.DelayedSendUi
 import com.android.messaging.ui.conversation.composer.ui.LocalDelayedSendUi
 import com.android.messaging.ui.conversation.composer.ui.LocalSendLongPressActions
@@ -477,7 +476,7 @@ internal fun senderNameOf(message: TwillMessage, details: TwillChatDetails?): St
 
 /**
  * The messages' area, as in SMS chats: between the title bar and the message box rather than
- * under them, so messages don't scroll behind the message box, with the same rounded corners.
+ * under them, so messages don't scroll behind the message box, with the same straight edges.
  */
 @Composable
 internal fun Modifier.chatContentArea(contentPadding: PaddingValues): Modifier = this
@@ -486,5 +485,5 @@ internal fun Modifier.chatContentArea(contentPadding: PaddingValues): Modifier =
         bottom = contentPadding.calculateBottomPadding(),
     )
     .background(MaterialTheme.colorScheme.surfaceContainer)
-    .clip(MaterialTheme.contentSurfaceShape)
+    .clipToBounds()
     .background(MaterialTheme.colorScheme.background)

@@ -21,7 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.messaging.R
 import com.android.messaging.data.conversation.model.ConversationId
-import com.android.messaging.ui.common.components.contentSurfaceShape
 import com.android.messaging.ui.common.components.snackbar.MessagingSnackbarHost
 import com.android.messaging.ui.common.components.snackbar.showActionSnackbar
 import com.android.messaging.ui.conversationlist.archived.model.ArchivedConversationListAction as Action
@@ -221,7 +220,8 @@ private fun ArchivedConversationListScaffold(
                 .fillMaxSize()
                 .padding(top = contentPadding.calculateTopPadding())
                 .background(archivedBackdropColor(isSelectionMode))
-                .clip(MaterialTheme.contentSurfaceShape)
+                // Twill: a straight top edge instead of upstream's rounded one, as in the inbox.
+                .clipToBounds()
                 .background(listPaneContentColor()),
         ) {
             ArchivedConversationListContent(

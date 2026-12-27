@@ -483,6 +483,59 @@ for i in 1 2 3; do
 done
 adb shell am force-stop "$PKG"
 
+# The same straight line in the other lists: an SMS chat, a Nostr chat and Archived.
+launch() {
+    adb shell am force-stop "$PKG"
+    adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$PKG" >> "$OUT/log.txt" 2>&1
+    sleep 4
+}
+for i in $(seq 1 14); do
+    adb emu sms send 5551234 "Line $i of a long chat, with enough words in it to wrap onto a second line of the bubble"
+    sleep 1
+done
+launch
+$UI tapcontains "555-1234" || $UI dump "$OUT/scrolled-sms.xml"
+sleep 3
+for i in 1 2; do
+    adb shell input swipe 540 900 540 1090 2000
+    shot "chat-scrolled-sms-$i"
+done
+for i in 1 2 3 4 5 6; do
+    python3 .github/ci/nostr_dm.py send "$KEYS" "Line $i of a long chat, with enough words in it to wrap onto a second line of the bubble" >> "$OUT/log.txt" 2>&1
+done
+launch
+$UI tap "Nostr"
+sleep 8
+$UI tap "Robin Test" || $UI dump "$OUT/scrolled-nostr.xml"
+sleep 5
+for i in 1 2; do
+    adb shell input swipe 540 900 540 1090 2000
+    shot "chat-scrolled-nostr-$i"
+done
+launch
+# Long-press one row, then tap the others' pictures to select them too.
+$UI longpresscontains "Message from 555-2025"
+for i in $(seq 24 -1 18); do $UI tapcontains "selection for 555-20$i"; done
+shot "inbox-selected"
+$UI tap "Archive" || $UI dump "$OUT/scrolled-archive.xml"
+sleep 3
+# A second batch, so Archived is longer than the screen.
+launch
+$UI longpresscontains "Message from 555-2017"
+for i in $(seq 16 -1 11); do $UI tapcontains "selection for 555-20$i"; done
+$UI tap "Archive"
+sleep 3
+launch
+$UI tap "Settings"
+$UI tap "SMS Settings"
+$UI tap "Archived"
+sleep 2
+for i in 1 2; do
+    adb shell input swipe 540 1500 540 1310 2000
+    shot "archived-scrolled-$i"
+done
+adb shell am force-stop "$PKG"
+
 adb shell settings get secure theme_customization_overlay_packages >> "$OUT/log.txt"
 adb logcat -d -b crash > "$OUT/crash.txt"
 adb logcat -d | grep -iE "AndroidRuntime|twill|FATAL" | grep -v AccessibilityNodeInfoDumper | tail -300 > "$OUT/logcat.txt"
